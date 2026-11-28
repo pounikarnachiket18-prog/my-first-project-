@@ -1,0 +1,973 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>How a Recharge Card Worked</title>
+<!--
+  "How a ₹10 scratch card worked": 60 s explainer reel (plays after the hook clip).
+  Render (from reels/):
+    node tools/render.mjs projects/recharge-card --preview
+    node tools/render.mjs projects/recharge-card
+-->
+<script src="../../node_modules/gsap/dist/gsap.min.js"></script>
+<style>
+  @font-face { font-family: "VT323"; src: url(fonts/vt323-latin-400-normal.woff2) format("woff2"); }
+  @font-face { font-family: "Bebas Neue"; src: url(fonts/bebas-neue-latin-400-normal.woff2) format("woff2"); }
+  @font-face { font-family: "Caveat"; font-weight: 700; src: url(fonts/caveat-latin-700-normal.woff2) format("woff2"); }
+  @font-face { font-family: "Playfair Display"; font-weight: 400; src: url(fonts/playfair-display-latin-400-normal.woff2) format("woff2"); }
+  @font-face { font-family: "Playfair Display"; font-weight: 400; font-style: italic; src: url(fonts/playfair-display-latin-400-italic.woff2) format("woff2"); }
+  @font-face { font-family: "Playfair Display"; font-weight: 700; src: url(fonts/playfair-display-latin-700-normal.woff2) format("woff2"); }
+  @font-face { font-family: "Playfair Display"; font-weight: 900; src: url(fonts/playfair-display-latin-900-normal.woff2) format("woff2"); }
+
+  :root {
+    --ink: #05070b; --navy: #0a1522; --navy2: #102034;
+    --cyan: #5ad1e6; --cyan-d: rgba(90,209,230,.35);
+    --amber: #f4b544; --amber2: #ffd98a;
+    --red: #e0362c; --green: #57d68d; --paper: #f4eee2;
+    --mute: rgba(222,232,244,.62);
+    --serif: "Playfair Display", Georgia, serif;
+    --ui: "Inter", system-ui, sans-serif;
+    --mono: "JetBrains Mono", "DejaVu Sans Mono", monospace;
+    --bebas: "Bebas Neue", "Inter", sans-serif;
+    --lcd: "VT323", monospace;
+    --hand: "Caveat", cursive;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1080px; height: 1920px; overflow: hidden; background: var(--ink); }
+  body { font-family: var(--ui); color: #fff; -webkit-font-smoothing: antialiased; }
+  .abs { position: absolute; }
+
+  #stage { position: absolute; inset: 0; overflow: hidden; }
+  #bg { position: absolute; inset: 0; background: radial-gradient(ellipse 100% 70% at 50% 40%, #12243a 0%, #08111c 55%, var(--ink) 100%); }
+  #grid { position: absolute; inset: -80px; opacity: .5;
+    background-image: linear-gradient(rgba(90,209,230,.07) 1px, transparent 1px), linear-gradient(90deg, rgba(90,209,230,.07) 1px, transparent 1px),
+      linear-gradient(rgba(90,209,230,.035) 1px, transparent 1px), linear-gradient(90deg, rgba(90,209,230,.035) 1px, transparent 1px);
+    background-size: 120px 120px, 120px 120px, 24px 24px, 24px 24px; }
+  #dust { position: absolute; inset: 0; }
+  .scene { position: absolute; inset: 0; visibility: hidden; }
+  .cam { position: absolute; inset: 0; transform-origin: 50% 45%; }
+
+  /* ---------------- step tag + progress */
+  .step { position: absolute; left: 80px; top: 170px; right: 80px; }
+  .step .n { display: flex; align-items: center; gap: 20px; font: 600 28px var(--mono); letter-spacing: .32em; color: var(--amber); }
+  .step .n i { display: block; width: 80px; height: 3px; background: var(--amber); transform-origin: 0 50%; }
+  .step .t { margin-top: 18px; font: 900 84px/1.02 var(--serif); letter-spacing: -.01em; }
+  .step .t em { font-style: italic; font-weight: 400; color: var(--amber2); }
+  #prog { position: absolute; left: 80px; right: 80px; top: 96px; display: flex; gap: 10px; opacity: 0; }
+  #prog div { flex: 1; height: 5px; border-radius: 4px; background: rgba(255,255,255,.14); overflow: hidden; }
+  #prog div b { display: block; height: 100%; background: var(--amber); transform-origin: 0 50%; transform: scaleX(0); }
+
+  /* ---------------- captions */
+  #capbg { position: absolute; left: 0; right: 0; bottom: 0; height: 620px; background: linear-gradient(transparent, rgba(0,0,0,.72)); pointer-events: none; }
+  .cap { position: absolute; left: 70px; right: 70px; top: 1580px; text-align: center; font: 600 50px/1.28 var(--ui); letter-spacing: -.012em;
+    text-shadow: 0 4px 24px rgba(0,0,0,.8); }
+  .cap span { display: inline-block; opacity: 0; }
+  .cap .hl { color: var(--amber); }
+  #handle { position: absolute; left: 0; right: 0; bottom: 64px; text-align: center; font: 500 26px var(--mono); letter-spacing: .14em; color: rgba(255,255,255,.4); }
+
+  /* ---------------- overlays */
+  #grain { position: absolute; inset: -200px; pointer-events: none; opacity: .11; mix-blend-mode: overlay;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='300' height='300'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .5  0 0 0 0 .5  0 0 0 0 .5  0 0 0 1.5 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"); }
+  #vignette { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse 80% 65% at 50% 46%, transparent 50%, rgba(0,0,0,.7) 100%); }
+  #leak { position: absolute; inset: 0; pointer-events: none; opacity: 0; mix-blend-mode: screen;
+    background: radial-gradient(ellipse 60% 45% at 12% 18%, rgba(255,150,60,.85), transparent 70%), radial-gradient(ellipse 50% 40% at 95% 70%, rgba(255,90,40,.6), transparent 70%); }
+  #flash { position: absolute; inset: 0; background: #fff6e2; opacity: 0; pointer-events: none; }
+  #black { position: absolute; inset: 0; background: #000; opacity: 0; pointer-events: none; }
+
+  /* ---------------- voucher card */
+  .card { position: absolute; width: 900px; height: 400px; border-radius: 22px; overflow: hidden; background: var(--paper); display: flex;
+    box-shadow: 0 40px 90px rgba(0,0,0,.55), 0 0 0 1px rgba(0,0,0,.1); }
+  .card .cl { width: 300px; height: 100%; position: relative; color: #fff; padding: 34px 30px;
+    background: radial-gradient(circle at 20% 15%, #ff5a4a, #d42a20 55%, #a3160f); }
+  .card .cl::after { content: ""; position: absolute; right: -40px; top: 0; bottom: 0; width: 80px; background: var(--paper); border-radius: 50%; }
+  .card .brand { font: 800 34px var(--ui); letter-spacing: -.02em; }
+  .card .brand b { font-weight: 300; }
+  .card .mrp { font: 400 150px/1 var(--bebas); margin-top: 26px; letter-spacing: .01em; }
+  .card .pr { font: 700 19px/1.25 var(--ui); letter-spacing: .06em; margin-top: 8px; opacity: .92; }
+  .card .cr { flex: 1; position: relative; padding: 34px 30px 0 40px; color: #3a2a22; }
+  .card .hint { font: 600 22px var(--ui); color: #b0261d; letter-spacing: .01em; }
+  .card .panel { position: absolute; left: 30px; top: 92px; width: 540px; height: 116px; border-radius: 12px; background: #fbf8f1; overflow: hidden;
+    box-shadow: inset 0 0 0 2px rgba(0,0,0,.06); }
+  .card .digits { position: absolute; inset: 0; display: grid; place-items: center; white-space: nowrap; font: 600 44px var(--mono); letter-spacing: 0; color: #1b1b1b; }
+  .card .panel canvas { position: absolute; inset: 0; }
+  .card .meta { position: absolute; left: 40px; right: 30px; top: 236px; display: flex; justify-content: space-between; font: 500 20px var(--mono); color: #6a5a50; }
+  .card .terms { position: absolute; left: 40px; right: 30px; top: 282px; font: 400 17px/1.4 var(--ui); color: #8a7a70; }
+  .card .mrpline { position: absolute; left: 40px; bottom: 26px; font: 700 20px var(--ui); color: #3a2a22; }
+  .damage { position: absolute; width: 22px; height: 64px; background: #fbf8f1; border-radius: 40% 60% 50% 40%; filter: blur(1px); }
+
+  .coin { position: absolute; width: 130px; height: 130px; margin: -65px 0 0 -65px; border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #ffffff 0%, #d9dde3 30%, #9aa1ab 70%, #6c737d 100%);
+    box-shadow: 0 18px 30px rgba(0,0,0,.45), inset 0 0 0 7px rgba(255,255,255,.25), inset 0 0 0 9px rgba(60,66,76,.35); }
+  .coin::before { content: ""; position: absolute; inset: 0; border-radius: 50%;
+    background: repeating-conic-gradient(rgba(60,66,76,.35) 0 2deg, transparent 2deg 5deg); -webkit-mask: radial-gradient(circle, transparent 60px, #000 61px); }
+  .coin span { position: absolute; inset: 0; display: grid; place-items: center; font: 800 58px var(--ui); color: #6b727c; text-shadow: 1px 1px 0 #fff, -1px -1px 0 rgba(0,0,0,.25); }
+
+  /* ---------------- phone */
+  .phone { position: absolute; width: 420px; height: 900px; }
+  .phone .body { position: absolute; inset: 0; border-radius: 48% 48% 42% 42% / 15% 15% 11% 11%;
+    background: linear-gradient(100deg, #1b2a4a 0%, #2d4370 35%, #22355a 60%, #111c33 100%);
+    box-shadow: inset 0 0 0 4px rgba(255,255,255,.08), inset 18px 0 30px rgba(255,255,255,.06), 0 50px 100px rgba(0,0,0,.6); }
+  .phone .face { position: absolute; left: 34px; right: 34px; top: 80px; height: 430px; border-radius: 44% 44% 30% 30% / 20% 20% 26% 26%;
+    background: linear-gradient(180deg, #c9d2de, #9ca9ba); box-shadow: inset 0 3px 8px rgba(255,255,255,.5); }
+  .phone .spk { position: absolute; left: 50%; top: 104px; width: 90px; height: 12px; margin-left: -45px; border-radius: 8px;
+    background: repeating-linear-gradient(90deg, #2a3446 0 6px, transparent 6px 11px); }
+  .phone .scr { position: absolute; left: 70px; right: 70px; top: 150px; height: 250px; border-radius: 14px; background: #1d2a1a; padding: 10px; }
+  .phone .lcd { position: absolute; inset: 10px; border-radius: 8px; background: linear-gradient(160deg, #b8d17a, #93b35c); color: #1f2c12;
+    font: 400 38px/1.05 var(--lcd); padding: 14px 18px; overflow: hidden; box-shadow: inset 0 0 18px rgba(0,0,0,.25); }
+  .phone .lcd::after { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(0deg, rgba(0,0,0,.05) 0 2px, transparent 2px 4px); }
+  .phone .lcd .bar { display: flex; justify-content: space-between; font-size: 26px; opacity: .8; }
+  .phone .nav { position: absolute; left: 50%; top: 432px; width: 150px; height: 54px; margin-left: -75px; border-radius: 50%;
+    background: linear-gradient(180deg, #e6ebf2, #aab5c4); box-shadow: 0 3px 0 rgba(0,0,0,.3); }
+  .phone .keys { position: absolute; left: 62px; right: 62px; top: 540px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px 26px; }
+  .phone .key { height: 58px; border-radius: 50%; background: linear-gradient(180deg, #e3e8ef, #a7b2c1); color: #1c2433;
+    font: 700 28px var(--ui); display: grid; place-items: center; box-shadow: 0 4px 0 rgba(0,0,0,.35); }
+  .phone.bp .body, .phone.bp .face, .phone.bp .nav, .phone.bp .key, .phone.bp .scr { background: transparent; box-shadow: none; border: 2.5px solid var(--cyan); }
+  .phone.bp .lcd { background: rgba(90,209,230,.08); color: var(--cyan); box-shadow: none; }
+  .phone.bp .key { color: var(--cyan); }
+  .phone.bp .spk { background: repeating-linear-gradient(90deg, var(--cyan) 0 6px, transparent 6px 11px); }
+
+  /* ---------------- generic UI pieces */
+  .panelbox { position: absolute; border-radius: 26px; background: rgba(12,26,42,.86); border: 2px solid rgba(90,209,230,.28);
+    box-shadow: 0 30px 70px rgba(0,0,0,.45); }
+  .label { font: 600 26px var(--mono); letter-spacing: .2em; color: var(--cyan); }
+  .pill { display: inline-block; padding: 6px 16px; border-radius: 30px; font: 700 24px var(--mono); letter-spacing: .08em; }
+
+  /* S0 title */
+  #s0 .q { position: absolute; left: 80px; right: 80px; top: 330px; text-align: center; font: italic 400 64px/1.2 var(--serif); color: var(--mute); }
+  #s0 .title { position: absolute; left: 50px; right: 50px; top: 1020px; text-align: center; font: 900 120px/.98 var(--serif); letter-spacing: -.02em;
+    background: linear-gradient(100deg, #d9dee6 40%, #fff 48%, var(--amber2) 52%, #d9dee6 60%) 0 0 / 300% 100%; -webkit-background-clip: text; color: transparent; }
+  #s0 .title em { font-style: italic; font-weight: 400; }
+  #s0 .sub { position: absolute; left: 0; right: 0; top: 1420px; text-align: center; font: 500 30px var(--mono); letter-spacing: .3em; color: var(--amber); }
+
+  /* S1 PIN generator */
+  .vms { position: absolute; left: 80px; right: 80px; top: 470px; display: flex; align-items: center; gap: 18px; }
+  .vms .dot { width: 16px; height: 16px; border-radius: 50%; background: var(--green); box-shadow: 0 0 16px var(--green); }
+  .roller { position: absolute; left: 0; right: 0; top: 540px; display: flex; justify-content: center; gap: 24px; }
+  .roller .g { display: flex; gap: 6px; }
+  .roller .c { width: 48px; height: 104px; border-radius: 10px; border: 2px solid var(--cyan-d); background: rgba(90,209,230,.06);
+    display: grid; place-items: center; font: 400 88px/1 var(--bebas); color: rgba(255,255,255,.55); padding-top: 8px; }
+  .roller .c.on { color: var(--amber); border-color: var(--amber); background: rgba(244,181,68,.1); box-shadow: 0 0 24px rgba(244,181,68,.35); }
+  .rtag { position: absolute; left: 0; right: 0; top: 672px; text-align: center; font: 500 26px var(--mono); letter-spacing: .18em; color: var(--mute); }
+  .db { position: absolute; left: 60px; right: 60px; top: 770px; padding: 22px 26px; }
+  .db .row { display: grid; grid-template-columns: 170px 1fr 90px 150px; gap: 14px; align-items: center; padding: 16px 14px; border-radius: 14px;
+    font: 500 26px var(--mono); color: var(--mute); }
+  .db .row.h { font: 700 20px var(--mono); letter-spacing: .2em; color: var(--cyan); padding-top: 4px; }
+  .db .row.me { color: #fff; background: rgba(244,181,68,.12); box-shadow: inset 0 0 0 2px var(--amber); }
+  .db .st { text-align: center; padding: 5px 0; border-radius: 20px; font: 700 20px var(--mono); letter-spacing: .1em; background: rgba(90,209,230,.15); color: var(--cyan); }
+  .combo { position: absolute; left: 0; right: 0; top: 1190px; text-align: center; }
+  .combo .big { font: 400 104px/1 var(--bebas); color: var(--amber); letter-spacing: .02em; }
+  .combo .lb { font: 600 32px var(--ui); color: #fff; margin-top: 10px; }
+  .combo .lb small { display: block; font: 500 26px var(--mono); color: var(--mute); margin-top: 10px; letter-spacing: .04em; }
+
+  /* S2 layers */
+  .stage3d { position: absolute; left: 540px; top: 800px; width: 0; height: 0; perspective: 2600px; }
+  .stack { position: absolute; left: 0; top: 0; transform-style: preserve-3d; }
+  .layer { position: absolute; width: 760px; height: 338px; left: -380px; top: -169px; border-radius: 20px; }
+  .layer .badge { position: absolute; right: -26px; top: -26px; width: 60px; height: 60px; border-radius: 50%; background: var(--amber); color: #1a1206;
+    font: 800 32px var(--ui); display: grid; place-items: center; box-shadow: 0 6px 20px rgba(0,0,0,.4); }
+  .l0 { overflow: hidden; }
+  .l0 .card { transform: scale(.8444); transform-origin: 0 0; box-shadow: none; }
+  .ghost { border: 2px dashed rgba(255,255,255,.28); }
+  .l1 .pin { position: absolute; left: 279px; top: 78px; width: 456px; height: 98px; display: grid; place-items: center; white-space: nowrap; font: 600 38px var(--mono); color: #e8e8e8;
+    text-shadow: 0 0 12px rgba(255,255,255,.3); }
+  .l2 .glass { position: absolute; left: 279px; top: 78px; width: 456px; height: 98px; border-radius: 10px;
+    background: linear-gradient(120deg, rgba(255,255,255,.08), rgba(255,255,255,.32) 45%, rgba(255,255,255,.08) 55%); box-shadow: inset 0 0 0 2px rgba(255,255,255,.4); }
+  .l3 .silver { position: absolute; left: 279px; top: 78px; width: 456px; height: 98px; border-radius: 10px;
+    background: linear-gradient(120deg, #8e959f, #e9ecef 35%, #a9b0ba 55%, #f2f4f6 75%, #8e959f); box-shadow: 0 0 30px rgba(255,255,255,.15); }
+  .legend { position: absolute; left: 70px; right: 70px; top: 1140px; display: flex; flex-direction: column; gap: 16px; }
+  .legend .it { display: flex; align-items: center; gap: 24px; font: 700 36px var(--ui); letter-spacing: -.01em; opacity: 0; }
+  .legend .it b { flex: none; width: 54px; height: 54px; border-radius: 50%; background: var(--amber); color: #1a1206; font: 800 28px var(--ui); display: grid; place-items: center; }
+  .legend .it em { font-style: normal; font-weight: 500; color: var(--mute); }
+
+  /* S3 route */
+  .route { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; }
+  .node { position: absolute; width: 140px; height: 140px; margin: -70px 0 0 -70px; border-radius: 50%; background: var(--navy2); border: 3px solid var(--cyan);
+    display: grid; place-items: center; box-shadow: 0 0 40px rgba(90,209,230,.2); }
+  .node svg { width: 74px; height: 74px; }
+  .nlab { position: absolute; left: 290px; font: 400 66px/1 var(--bebas); letter-spacing: .03em; }
+  .nlab small { display: block; font: 500 24px var(--mono); letter-spacing: .08em; color: var(--mute); margin-top: 6px; }
+  .nlab .chip { display: inline-block; margin-top: 14px; padding: 8px 18px; border-radius: 30px; font: 700 24px var(--mono); letter-spacing: .1em; }
+  .box { position: absolute; width: 96px; height: 70px; margin: -35px 0 0 -48px; border-radius: 10px; background: #c58a43; border: 3px solid #e8b66f;
+    box-shadow: 0 10px 24px rgba(0,0,0,.5); display: grid; place-items: center; font: 800 18px var(--mono); color: #3b240b; }
+  .note { position: absolute; font: 700 52px/1.05 var(--hand); color: var(--amber2); transform: rotate(-4deg); }
+
+  /* S5 dial + network */
+  .code { position: absolute; left: 0; right: 0; top: 470px; display: flex; justify-content: center; font: 700 56px var(--mono); }
+  .code .seg { position: relative; padding: 0 6px; }
+  .code .seg .ch { opacity: 0; }
+  .code .seg .br { position: absolute; left: 8px; right: 8px; top: 86px; height: 18px; border: 3px solid var(--amber); border-top: none; border-radius: 0 0 10px 10px;
+    transform-origin: 50% 0; transform: scaleX(0); }
+  .code .seg .bl { position: absolute; left: 50%; top: 118px; transform: translateX(-50%); white-space: nowrap; font: 700 22px var(--mono); letter-spacing: .14em; color: var(--amber); opacity: 0; }
+  .nwl { position: absolute; top: 0; width: 220px; margin-left: -110px; text-align: center; font: 600 24px/1.2 var(--mono); letter-spacing: .06em; color: #fff; }
+  .nwl small { display: block; color: var(--mute); font-weight: 500; font-size: 20px; margin-top: 4px; }
+  .packet { position: absolute; width: 34px; height: 34px; margin: -17px; border-radius: 50%; background: #fff;
+    box-shadow: 0 0 20px 8px var(--amber), 0 0 60px 20px rgba(244,181,68,.5); }
+  .trail { position: absolute; width: 18px; height: 18px; margin: -9px; border-radius: 50%; background: var(--amber); }
+
+  /* S6 check */
+  .chk { position: absolute; left: 80px; right: 80px; top: 480px; padding: 34px 40px; }
+  .chk .pinl { font: 700 44px var(--mono); color: #fff; margin: 14px 0 22px; letter-spacing: .03em; }
+  .chk .li { display: flex; align-items: center; gap: 24px; font: 600 40px var(--ui); padding: 12px 0; color: rgba(255,255,255,.4); }
+  .chk .li .tk { width: 52px; height: 52px; border-radius: 50%; border: 3px solid rgba(255,255,255,.25); display: grid; place-items: center; font: 800 30px var(--ui); color: transparent; }
+  .bal { position: absolute; left: 80px; right: 80px; top: 1060px; padding: 26px 40px; display: flex; justify-content: space-between; align-items: center; }
+  .bal .v { font: 400 104px/1 var(--bebas); color: #fff; }
+  .bal .plus { position: absolute; right: 44px; top: -40px; font: 400 64px var(--bebas); color: var(--green); opacity: 0; }
+  .dbrow { position: absolute; left: 80px; right: 80px; top: 1260px; padding: 24px 32px; display: flex; justify-content: space-between; align-items: center; font: 600 32px var(--mono); }
+  .stamp { position: absolute; right: 100px; top: 1246px; padding: 8px 26px; border: 6px solid var(--red); border-radius: 14px; color: var(--red);
+    font: 400 92px/1 var(--bebas); letter-spacing: .08em; transform: rotate(-12deg); opacity: 0; background: rgba(224,54,44,.08); }
+  .invalid { position: absolute; left: 0; right: 0; top: 1440px; text-align: center; font: 600 34px var(--mono); color: var(--red); opacity: 0; }
+
+  /* S7 wallets */
+  .vcol { position: absolute; top: 470px; width: 440px; text-align: center; }
+  .mini { margin: 0 auto; width: 340px; height: 160px; border-radius: 16px; display: flex; flex-direction: column; justify-content: center; padding-left: 26px; text-align: left;
+    box-shadow: 0 20px 40px rgba(0,0,0,.5); }
+  .mini b { font: 400 76px/1 var(--bebas); color: #fff; }
+  .mini span { font: 700 20px var(--ui); letter-spacing: .12em; color: rgba(255,255,255,.88); }
+  .arrow { width: 6px; height: 100px; margin: 18px auto; background: linear-gradient(var(--cyan), transparent); transform-origin: 50% 0; }
+  .wallet { margin: 0 auto; width: 380px; padding: 24px 20px; border-radius: 22px; background: rgba(12,26,42,.9); border: 2px solid var(--cyan-d); }
+  .wallet .k { font: 700 20px var(--mono); letter-spacing: .2em; color: var(--cyan); }
+  .wallet .v { font: 400 84px/1.05 var(--bebas); margin-top: 8px; }
+  .split { position: absolute; left: 80px; right: 80px; top: 1170px; }
+  .split .ttl { font: 700 40px var(--ui); margin-bottom: 22px; }
+  .split .bar { display: flex; height: 84px; border-radius: 16px; overflow: hidden; }
+  .split .bar div { height: 100%; transform-origin: 0 50%; transform: scaleX(0); display: grid; place-items: center; font: 800 26px var(--ui); color: #1a1206; }
+  .split .keys { display: flex; justify-content: space-between; margin-top: 18px; font: 600 24px var(--mono); color: var(--mute); }
+  .split .keys i { display: inline-block; width: 18px; height: 18px; border-radius: 4px; margin-right: 10px; vertical-align: -2px; }
+  .split .fine { margin-top: 14px; font: 500 22px var(--mono); color: rgba(255,255,255,.4); }
+
+  /* S8 reply */
+  .timer { position: absolute; left: 0; right: 0; top: 400px; text-align: center; }
+  .timer .k { font: 600 26px var(--mono); letter-spacing: .3em; color: var(--cyan); }
+  .timer .v { font: 400 190px/1 var(--bebas); color: var(--amber); margin-top: 6px; }
+  .beam { position: absolute; left: 538px; top: 0; width: 5px; height: 760px; background: linear-gradient(transparent, var(--amber)); transform-origin: 50% 0; transform: scaleY(0);
+    box-shadow: 0 0 30px var(--amber); }
+  .sms { position: absolute; left: 520px; top: 980px; width: 480px; padding: 24px 28px; border-radius: 28px 28px 28px 6px; background: #f2f5f8; color: #182230;
+    font: 600 32px/1.3 var(--ui); box-shadow: 0 30px 60px rgba(0,0,0,.5); opacity: 0; }
+  .sms small { display: block; font: 700 20px var(--mono); letter-spacing: .14em; color: #5a6b80; margin-bottom: 8px; }
+
+  /* S9 outro */
+  #s9 .warm { position: absolute; inset: 0; background: radial-gradient(ellipse 90% 60% at 50% 40%, #6b3f1c, #3a210f 50%, #140b05 100%); }
+  #s9 .wood { position: absolute; inset: 0; opacity: .35; mix-blend-mode: multiply;
+    background: repeating-linear-gradient(8deg, rgba(0,0,0,.25) 0 3px, transparent 3px 22px), repeating-linear-gradient(8deg, rgba(0,0,0,.15) 0 1px, transparent 1px 9px); }
+  #s9 .sun { position: absolute; inset: 0; mix-blend-mode: screen; background: linear-gradient(120deg, transparent 30%, rgba(255,190,110,.25) 42%, transparent 48%, transparent 52%, rgba(255,190,110,.18) 60%, transparent 68%); }
+  .o1 { position: absolute; left: 60px; right: 60px; text-align: center; font: 900 86px/1.08 var(--serif); opacity: 0; text-shadow: 0 10px 40px rgba(0,0,0,.6); }
+  .o1 em { font-style: italic; font-weight: 400; color: var(--amber2); }
+  .cta { position: absolute; left: 0; right: 0; top: 1500px; text-align: center; font: 700 44px var(--ui); opacity: 0; }
+  .cta small { display: block; margin-top: 18px; font: 600 32px var(--mono); letter-spacing: .12em; color: var(--amber); }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="bg"></div>
+  <div id="grid"></div>
+  <canvas id="dust" width="1080" height="1920"></canvas>
+
+  <!-- S0: TITLE ======================================================= -->
+  <section class="scene" id="s0"><div class="cam">
+    <div class="q">What actually happened<br>in those <span style="color:var(--amber2)">5 seconds</span>?</div>
+    <div id="bpPhone"></div>
+    <div class="title">How a <span style="color:var(--amber)">₹10</span><br>scratch card<br><em>really worked</em></div>
+    <div class="sub">THE HIDDEN JOURNEY OF 16 DIGITS</div>
+  </div></section>
+
+  <!-- S1: BORN IN A COMPUTER ========================================== -->
+  <section class="scene" id="s1"><div class="cam">
+    <div class="step"><div class="n"><span>STEP 01</span><i></i></div><div class="t">Born in a <em>computer</em></div></div>
+    <div class="vms"><div class="dot"></div><div class="label">VOUCHER MANAGEMENT SYSTEM · GENERATING PIN</div></div>
+    <div class="roller" id="roller"></div>
+    <div class="rtag">RANDOM · UNIQUE · 16 DIGITS</div>
+    <div class="panelbox db" id="db">
+      <div class="row h"><span>SERIAL</span><span>PIN</span><span>VALUE</span><span>STATUS</span></div>
+      <div class="row"><span>SR0049216</span><span>•••• •••• •••• 7741</span><span>₹10</span><span class="st">UNUSED</span></div>
+      <div class="row me"><span>SR0049217</span><span>8413 2097 5562 3108</span><span>₹10</span><span class="st">UNUSED</span></div>
+      <div class="row"><span>SR0049218</span><span>•••• •••• •••• 0294</span><span>₹10</span><span class="st">UNUSED</span></div>
+    </div>
+    <div class="combo" id="combo"><div class="big" id="comboN">0</div>
+      <div class="lb">possible 16-digit PINs<small>Guessing a real one by luck? Practically impossible.</small></div></div>
+  </div></section>
+
+  <!-- S2: PRINTED & HIDDEN ============================================ -->
+  <section class="scene" id="s2"><div class="cam">
+    <div class="step"><div class="n"><span>STEP 02</span><i></i></div><div class="t">Printed &amp; <em>hidden</em></div></div>
+    <div class="stage3d"><div class="stack" id="stack">
+      <div class="layer l0" id="L0"><div class="badge">4</div></div>
+      <div class="layer l1 ghost" id="L1"><div class="pin">8413 2097 5562 3108</div><div class="badge">3</div></div>
+      <div class="layer l2 ghost" id="L2"><div class="glass"></div><div class="badge">2</div></div>
+      <div class="layer l3 ghost" id="L3"><div class="silver"></div><div class="badge">1</div></div>
+    </div></div>
+    <div class="legend" id="legend">
+      <div class="it"><b>1</b><span>Silver scratch ink <em>· opaque latex</em></span></div>
+      <div class="it"><b>2</b><span>Clear varnish <em>· lets silver peel off</em></span></div>
+      <div class="it"><b>3</b><span>Your PIN <em>· printed in ink</em></span></div>
+      <div class="it"><b>4</b><span>Card + design <em>· the base</em></span></div>
+    </div>
+  </div></section>
+
+  <!-- S3: SWITCHED ON IN TRANSIT ====================================== -->
+  <section class="scene" id="s3"><div class="cam">
+    <div class="step"><div class="n"><span>STEP 03</span><i></i></div><div class="t">Switched on <em>in transit</em></div></div>
+    <svg class="route" id="routeSvg" viewBox="0 0 1080 1920"></svg>
+    <div id="routeNodes"></div>
+  </div></section>
+
+  <!-- S4: THE SCRATCH ================================================= -->
+  <section class="scene" id="s4"><div class="cam">
+    <div class="step"><div class="n"><span>STEP 04</span><i></i></div><div class="t">The <em>scratch</em></div></div>
+    <div id="cardHost"></div>
+    <canvas id="flakes" class="abs" width="1080" height="1920" style="left:0;top:0"></canvas>
+    <div class="coin" id="coin"><span>₹1</span></div>
+    <svg class="abs" id="s4svg" viewBox="0 0 1080 1920" style="left:0;top:0;width:1080px;height:1920px;overflow:visible"></svg>
+    <div class="note" id="eightNote" style="left:150px;top:1030px;opacity:0;color:#ff6b5e">"8… or 3??"</div>
+  </div></section>
+
+  <!-- S5: THE DIAL ==================================================== -->
+  <section class="scene" id="s5"><div class="cam">
+    <div class="step"><div class="n"><span>STEP 05</span><i></i></div><div class="t">The <em>dial</em></div></div>
+    <div class="code" id="code"></div>
+    <svg class="abs" id="netSvg" viewBox="0 0 1080 1920" style="left:0;top:0;width:1080px;height:1920px"></svg>
+    <div id="netNodes"></div>
+    <div class="trail" id="tr0"></div><div class="trail" id="tr1"></div><div class="trail" id="tr2"></div><div class="trail" id="tr3"></div>
+    <div class="packet" id="packet"></div>
+  </div></section>
+
+  <!-- S6: THE CHECK =================================================== -->
+  <section class="scene" id="s6"><div class="cam">
+    <div class="step"><div class="n"><span>STEP 06</span><i></i></div><div class="t">The <em>check</em></div></div>
+    <div class="panelbox chk" id="chk">
+      <div class="label">OPERATOR SERVER · VOUCHER CHECK</div>
+      <div class="pinl">8413 2097 5562 3108</div>
+      <div class="li"><div class="tk">✓</div>PIN exists</div>
+      <div class="li"><div class="tk">✓</div>Batch is active</div>
+      <div class="li"><div class="tk">✓</div>Never used before</div>
+      <div class="li"><div class="tk">✓</div>Not expired</div>
+    </div>
+    <div class="panelbox bal" id="bal"><div><div class="label">MAIN BALANCE</div></div><div class="v" id="balV">₹4.54</div><div class="plus" id="balPlus">+ ₹7.80</div></div>
+    <div class="panelbox dbrow" id="dbrow"><span>8413 2097 5562 3108</span><span class="pill" id="dbst" style="background:rgba(90,209,230,.15);color:var(--cyan)">UNUSED</span></div>
+    <div class="stamp" id="stamp">USED</div>
+    <div class="invalid" id="invalid">Same card again?  ✕ "INVALID PIN"</div>
+  </div></section>
+
+  <!-- S7: TALKTIME OR DATA ============================================ -->
+  <section class="scene" id="s7"><div class="cam">
+    <div class="step"><div class="n"><span>STEP 07</span><i></i></div><div class="t">Talktime <em>or data?</em></div></div>
+    <div class="vcol" id="vcolA" style="left:80px">
+      <div class="mini" style="background:linear-gradient(135deg,#ff5a4a,#b41d14)"><span>TALKTIME VOUCHER</span><b>₹10</b></div>
+      <div class="arrow"></div>
+      <div class="wallet"><div class="k">MAIN BALANCE</div><div class="v" style="color:var(--amber)">+ ₹ for calls</div></div>
+    </div>
+    <div class="vcol" id="vcolB" style="left:560px">
+      <div class="mini" style="background:linear-gradient(135deg,#3a8dde,#174a8b)"><span>DATA VOUCHER</span><b>2G / GPRS</b></div>
+      <div class="arrow"></div>
+      <div class="wallet"><div class="k">DATA BALANCE</div><div class="v" style="color:var(--cyan)">+ MB for net</div></div>
+    </div>
+    <div class="split" id="split">
+      <div class="ttl">So where did your <span style="color:var(--amber)">₹10</span> go?</div>
+      <div class="bar"><div style="width:76%;background:var(--amber)">TALKTIME</div><div style="width:13%;background:#c9ced6">TAX</div><div style="width:11%;background:#7d8794"></div></div>
+      <div class="keys"><span><i style="background:var(--amber)"></i>Your talktime</span><span><i style="background:#c9ced6"></i>Govt. tax</span><span><i style="background:#7d8794"></i>Fees + shop margin</span></div>
+      <div class="fine">Approximate · varied by operator and year</div>
+    </div>
+  </div></section>
+
+  <!-- S8: THE REPLY =================================================== -->
+  <section class="scene" id="s8"><div class="cam">
+    <div class="step"><div class="n"><span>STEP 08</span><i></i></div><div class="t">The <em>reply</em></div></div>
+    <div class="timer" id="timer"><div class="k">THE WHOLE ROUND TRIP</div><div class="v" id="timerV">0.0 s</div></div>
+    <div class="beam" id="beam"></div>
+    <div id="replyPhone"></div>
+    <div class="sms" id="sms"><small>MESSAGE · OPERATOR</small>Recharge successful.<br>Main Bal: Rs 12.34</div>
+  </div></section>
+
+  <!-- S9: OUTRO ======================================================= -->
+  <section class="scene" id="s9"><div class="cam">
+    <div class="warm"></div><div class="wood"></div><div class="sun"></div>
+    <div id="outroCard"></div>
+    <div class="o1" id="o1" style="top:330px">Today it's a <em>UPI tap.</em></div>
+    <div class="o1" id="o2" style="top:520px">Back then, a <em>coin</em><br>and <span style="color:var(--amber)">16 digits.</span></div>
+    <div class="cta" id="cta">Coin or nail? Tell me below<small>FOLLOW @NACHIIIIIIIKET</small></div>
+  </div></section>
+
+  <div id="capbg"></div>
+  <div id="caps"></div>
+  <div id="prog"></div>
+  <div id="handle">@nachiiiiiiiket</div>
+  <div id="leak"></div>
+  <div id="grain"></div>
+  <div id="vignette"></div>
+  <div id="flash"></div>
+  <div id="black"></div>
+</div>
+
+<script>
+/* =========================================================== config */
+const CONFIG = { fps: 30, duration: 60 };
+const PIN = "8413 2097 5562 3108";
+
+/* =========================================================== helpers */
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+let seed = 1008;
+const rnd = () => ((seed = (seed * 1664525 + 1013904223) % 4294967296) / 4294967296);
+const R = (a, b) => a + rnd() * (b - a);
+const hash = (a, b) => { let h = (a * 374761393 + b * 668265263) >>> 0; h = ((h ^ (h >>> 13)) * 1274126177) >>> 0; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+const clamp01 = (x) => Math.max(0, Math.min(1, x));
+const easeIO = (x) => (x < 0.5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2);
+const easeOut = (x) => 1 - Math.pow(1 - x, 3);
+const prog = (t, a, b) => clamp01((t - a) / (b - a));
+
+const tl = gsap.timeline({ paused: true, defaults: { ease: "power3.out" } });
+const cues = [];
+const updaters = [];
+const sfx = (t, name, gain = 1, extra = {}) => cues.push({ t: +Math.max(0, t).toFixed(3), sfx: name, gain, ...extra });
+
+/* scene in/out with a soft blur-dissolve and a slow camera push */
+function scene(id, t0, t1, { push = 0.045, first = false, last = false } = {}) {
+  const el = $(`#${id}`), cam = $(".cam", el);
+  tl.set(el, { visibility: "visible" }, t0);
+  if (!first) tl.fromTo(el, { opacity: 0, filter: "blur(18px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.45, ease: "power2.out", immediateRender: false }, t0);
+  tl.fromTo(cam, { scale: 1 }, { scale: 1 + push, duration: t1 - t0, ease: "none", immediateRender: false }, t0);
+  if (!last) {
+    tl.to(el, { opacity: 0, filter: "blur(18px)", duration: 0.4, ease: "power2.in" }, t1 - 0.4);
+    tl.set(el, { visibility: "hidden" }, t1);
+    sfx(t1 - 0.45, "whoosh", 0.45);
+    tl.fromTo("#leak", { opacity: 0 }, { opacity: 0.55, duration: 0.3, ease: "power1.out", yoyo: true, repeat: 1, immediateRender: false }, t1 - 0.35);
+  }
+}
+
+/* step header: tag line wipes, title rises */
+function step(id, t0) {
+  const s = $(`#${id} .step`);
+  tl.fromTo($(".n", s), { opacity: 0, x: -30 }, { opacity: 1, x: 0, duration: 0.4 }, t0 + 0.15);
+  tl.fromTo($(".n i", s), { scaleX: 0 }, { scaleX: 1, duration: 0.6, ease: "power4.out" }, t0 + 0.25);
+  tl.fromTo($(".t", s), { opacity: 0, y: 40, clipPath: "inset(0 0 100% 0)" }, { opacity: 1, y: 0, clipPath: "inset(0 0 0% 0)", duration: 0.7, ease: "expo.out" }, t0 + 0.25);
+  sfx(t0 + 0.25, "swish", 0.35);
+}
+
+/* captions: word-by-word fade-up; *word* = amber highlight */
+function cap(text, t0, t1) {
+  const el = document.createElement("div");
+  el.className = "cap";
+  el.innerHTML = text.split(" ").map((w) => {
+    const hl = /^\*.*\*[.,!?]*$/.test(w);
+    const clean = w.replace(/\*/g, "");
+    return `<span class="${hl ? "hl" : ""}">${clean}</span>`;
+  }).join(" ");
+  $("#caps").appendChild(el);
+  tl.fromTo($$("span", el), { opacity: 0, y: 18, filter: "blur(6px)" }, { opacity: 1, y: 0, filter: "blur(0px)", duration: 0.35, stagger: 0.045, ease: "power2.out" }, t0);
+  tl.to(el, { opacity: 0, duration: 0.3 }, t1 - 0.3);
+}
+
+function pop(el, t, extra = {}) {
+  tl.fromTo(el, { opacity: 0, scale: 0.7, ...(extra.from || {}) }, { opacity: 1, scale: 1, duration: 0.5, ease: "back.out(2)", ...(extra.to || {}) }, t);
+}
+function shake(t, dur = 0.3, amp = 16) {
+  const steps = Math.round(dur / 0.033);
+  for (let i = 0; i < steps; i++) {
+    const k = 1 - i / steps;
+    tl.set("#stage", { x: R(-amp, amp) * k, y: R(-amp, amp) * k }, t + i * 0.033);
+  }
+  tl.set("#stage", { x: 0, y: 0 }, t + dur);
+}
+function flash(t, peak = 0.7, dur = 0.4) {
+  tl.fromTo("#flash", { opacity: peak }, { opacity: 0, duration: dur, ease: "power2.out", immediateRender: false }, t);
+}
+
+/* ---------------------------------------------------- builders */
+function cardHTML() {
+  return `<div class="card"><div class="cl"><div class="brand">TALK<b>TIME</b></div><div class="mrp">₹10</div><div class="pr">PREPAID<br>RECHARGE<br>VOUCHER</div></div>
+    <div class="cr"><div class="hint">Scratch here to get your recharge PIN ▶</div>
+    <div class="panel"><div class="digits">${PIN}</div><canvas width="540" height="116"></canvas></div>
+    <div class="meta"><span>SR0049217</span><span>VALID TILL 31-12-2008</span></div>
+    <div class="terms">Dial *120*PIN# or call customer care to recharge.<br>Do not accept if scratched. Not for resale.</div>
+    <div class="mrpline">MRP ₹10.00 (incl. of all taxes)</div></div></div>`;
+}
+function phoneHTML(cls = "") {
+  const keys = ["1", "2 abc", "3 def", "4 ghi", "5 jkl", "6 mno", "7 pqrs", "8 tuv", "9 wxyz", "*", "0", "#"];
+  return `<div class="phone ${cls}"><div class="body"></div><div class="face"></div><div class="spk"></div>
+    <div class="scr"><div class="lcd"></div></div><div class="nav"></div>
+    <div class="keys">${keys.map((k) => `<div class="key">${k.split(" ")[0]}</div>`).join("")}</div></div>`;
+}
+const LCD_OK = `<div class="bar"><span>▮▮▮▯</span><span>▭</span></div><div style="text-align:center;margin-top:10px">✓<br>RECHARGE<br>SUCCESSFUL<br>Rs.10.00</div>`;
+
+/* silver scratch layer (redrawn every frame from scratch progress) */
+function makeScratch(canvas) {
+  const W = canvas.width, H = canvas.height;
+  const base = document.createElement("canvas");
+  base.width = W; base.height = H;
+  const b = base.getContext("2d");
+  const g = b.createLinearGradient(0, 0, W, H);
+  g.addColorStop(0, "#8f969f"); g.addColorStop(0.3, "#e6e9ec"); g.addColorStop(0.55, "#a5acb6"); g.addColorStop(0.8, "#eef0f2"); g.addColorStop(1, "#8f969f");
+  b.fillStyle = g; b.fillRect(0, 0, W, H);
+  for (let i = 0; i < 1800; i++) { b.fillStyle = `rgba(${rnd() < 0.5 ? "255,255,255" : "60,66,76"},${R(0.05, 0.22)})`; b.fillRect(R(0, W), R(0, H), R(1, 3), R(1, 3)); }
+  b.font = "700 26px Inter"; b.fillStyle = "rgba(80,86,96,.35)"; b.textAlign = "center";
+  for (let x = 90; x < W; x += 180) b.fillText("SCRATCH", x, H / 2 + 9);
+  const ctx = canvas.getContext("2d");
+  const path = (u) => ({ x: 22 + u * (W - 44), y: H / 2 + (H / 2 - 18) * Math.sin(u * Math.PI * 2 * 7.5) });
+  function draw(p) {
+    ctx.globalCompositeOperation = "source-over";
+    ctx.clearRect(0, 0, W, H);
+    ctx.drawImage(base, 0, 0);
+    if (p <= 0) return;
+    ctx.globalCompositeOperation = "destination-out";
+    ctx.lineWidth = 44; ctx.lineCap = "round"; ctx.lineJoin = "round";
+    ctx.beginPath();
+    const n = Math.max(2, Math.round(400 * p));
+    for (let i = 0; i <= n; i++) { const q = path((i / n) * p); i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y); }
+    ctx.stroke();
+    if (p >= 1) { ctx.fillRect(0, 0, W, H); }
+  }
+  return { draw, path };
+}
+
+/* =========================================================== TIMELINE */
+// [t0, t1] per scene
+const T = { s0: [0, 4.4], s1: [4.4, 12.2], s2: [12.2, 19.4], s3: [19.4, 25.6], s4: [25.6, 30.4], s5: [30.4, 38.2], s6: [38.2, 45.6], s7: [45.6, 51.6], s8: [51.6, 56], s9: [56, 60] };
+
+sfx(0, "score_explainer", 0.5);
+
+/* progress bar of 8 steps */
+const PROG = $("#prog");
+for (let i = 0; i < 8; i++) PROG.insertAdjacentHTML("beforeend", "<div><b></b></div>");
+tl.to(PROG, { opacity: 1, duration: 0.4 }, T.s1[0] + 0.2);
+tl.to(PROG, { opacity: 0, duration: 0.4 }, T.s9[0] - 0.4);
+["s1", "s2", "s3", "s4", "s5", "s6", "s7", "s8"].forEach((s, i) => {
+  tl.fromTo($$("#prog b")[i], { scaleX: 0 }, { scaleX: 1, duration: T[s][1] - T[s][0], ease: "none", immediateRender: false }, T[s][0]);
+});
+
+/* ---------------- S0 title (0 - 4.4) */
+{
+  const [a, b] = T.s0;
+  scene("s0", a, b, { first: true, push: 0.06 });
+  const host = $("#bpPhone");
+  host.innerHTML = phoneHTML("bp");
+  const ph = $(".phone", host);
+  Object.assign(ph.style, { left: "330px", top: "560px", transform: "scale(.62)", transformOrigin: "50% 0" });
+  $(".lcd", ph).innerHTML = LCD_OK;
+  tl.fromTo("#black", { opacity: 1 }, { opacity: 0, duration: 0.6, ease: "power1.out" }, 0);
+  tl.fromTo($$(".body,.face,.scr,.nav,.key,.spk", ph), { opacity: 0, scale: 0.9 }, { opacity: 1, scale: 1, duration: 0.5, stagger: 0.025 }, 0.15);
+  tl.fromTo($(".lcd", ph), { opacity: 0 }, { opacity: 1, duration: 0.1, repeat: 3, yoyo: true }, 0.7);
+  tl.set($(".lcd", ph), { opacity: 1 }, 1.2);
+  tl.fromTo("#s0 .q", { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.8 }, 0.2);
+  tl.to("#s0 .q", { opacity: 0, y: -20, duration: 0.4 }, 1.9);
+  tl.to(ph, { top: 380, scale: 0.42, opacity: 0.35, duration: 0.8, ease: "power3.inOut" }, 1.8);
+  tl.fromTo("#s0 .title", { opacity: 0, y: 50, letterSpacing: "0.04em" }, { opacity: 1, y: 0, letterSpacing: "-0.02em", duration: 1.0, ease: "expo.out" }, 2.0);
+  tl.fromTo("#s0 .title", { backgroundPosition: "100% 0" }, { backgroundPosition: "0% 0", duration: 1.6, ease: "power1.inOut" }, 2.2);
+  tl.fromTo("#s0 .sub", { opacity: 0, letterSpacing: "0.6em" }, { opacity: 1, letterSpacing: "0.3em", duration: 1.0 }, 2.6);
+  sfx(0.1, "sms_tone", 0.35);
+  sfx(1.8, "riser_short", 0.35);
+  sfx(2.0, "boom", 0.75);
+  sfx(2.0, "projector", 0.3);
+  flash(2.0, 0.35, 0.5);
+}
+
+/* ---------------- S1 born in a computer (4.4 - 12.2) */
+{
+  const [a, b] = T.s1;
+  scene("s1", a, b);
+  step("s1", a);
+  const roller = $("#roller");
+  const digits = PIN.replace(/ /g, "").split("");
+  for (let g = 0; g < 4; g++) {
+    const gr = document.createElement("div"); gr.className = "g";
+    for (let k = 0; k < 4; k++) gr.insertAdjacentHTML("beforeend", `<div class="c">0</div>`);
+    roller.appendChild(gr);
+  }
+  const cells = $$(".c", roller);
+  const lockAt = (i) => a + 1.3 + i * 0.085;
+  tl.fromTo(".vms", { opacity: 0 }, { opacity: 1, duration: 0.4 }, a + 0.5);
+  tl.fromTo(".vms .dot", { opacity: 1 }, { opacity: 0.2, duration: 0.25, repeat: 13, yoyo: true, ease: "none" }, a + 0.6);
+  tl.fromTo(cells, { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.4, stagger: 0.02 }, a + 0.6);
+  tl.fromTo(".rtag", { opacity: 0 }, { opacity: 1, duration: 0.5 }, a + 2.8);
+  updaters.push((t) => {
+    cells.forEach((c, i) => {
+      const locked = t >= lockAt(i);
+      c.textContent = locked ? digits[i] : String(Math.floor(hash(i, Math.floor(t * 30)) * 10));
+      c.classList.toggle("on", locked);
+    });
+  });
+  for (let i = 0; i < 16; i++) sfx(lockAt(i), "counter", 0.5);
+  sfx(a + 0.7, "glitch", 0.15);
+  // database rows
+  tl.fromTo("#db", { opacity: 0, y: 40 }, { opacity: 1, y: 0, duration: 0.6 }, a + 3.0);
+  tl.fromTo($$("#db .row"), { opacity: 0, x: -40 }, { opacity: 1, x: 0, duration: 0.4, stagger: 0.12 }, a + 3.1);
+  tl.fromTo("#db .row.me", { boxShadow: "inset 0 0 0 2px rgba(244,181,68,0)" }, { boxShadow: "inset 0 0 0 2px rgba(244,181,68,1)", duration: 0.4 }, a + 3.7);
+  sfx(a + 3.1, "pop_low", 0.35);
+  sfx(a + 3.7, "pop", 0.35);
+  // combos counter
+  tl.fromTo("#combo", { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.5 }, a + 4.4);
+  updaters.push((t) => {
+    const p = easeOut(prog(t, a + 4.4, a + 5.8));
+    const v = p >= 1 ? 1e16 : Math.floor(p * 1e16 / 1e9) * 1e9;
+    $("#comboN").textContent = v.toLocaleString("en-IN");
+  });
+  sfx(a + 4.4, "riser_short", 0.25);
+  sfx(a + 5.8, "hit", 0.4);
+  cap("Every PIN was created by the operator's computer: *random,* *unique,* and saved as *UNUSED.*", a + 1.0, b);
+}
+
+/* ---------------- S2 printed & hidden (12.2 - 19.4) */
+{
+  const [a, b] = T.s2;
+  scene("s2", a, b, { push: 0.03 });
+  step("s2", a);
+  $("#L0").insertAdjacentHTML("afterbegin", cardHTML());
+  // the base card shows a blank (unprinted) PIN panel
+  $("#L0 .digits").style.opacity = 0;
+  $("#L0 canvas").remove();
+  const layers = ["#L0", "#L1", "#L2", "#L3"];
+  tl.set("#stack", { rotationX: 0, rotationZ: 0, y: 0 }, a);
+  tl.set(layers, { z: 0 }, a);
+  tl.fromTo("#stack", { opacity: 0, scale: 0.9 }, { opacity: 1, scale: 1, duration: 0.6 }, a + 0.2);
+  tl.to("#stack", { rotationX: 58, rotationZ: -30, y: 130, scale: 0.9, duration: 1.1, ease: "power3.inOut" }, a + 0.9);
+  layers.forEach((l, i) => tl.to(l, { z: i * 115, duration: 1.0, ease: "power3.inOut" }, a + 1.7));
+  tl.fromTo($$("#stack .badge"), { opacity: 0, scale: 0 }, { opacity: 1, scale: 1, duration: 0.4, stagger: 0.12, ease: "back.out(3)" }, a + 2.6);
+  sfx(a + 0.9, "whoosh_long", 0.35);
+  sfx(a + 1.7, "riser_short", 0.3);
+  $$("#legend .it").forEach((it, i) => {
+    tl.fromTo(it, { opacity: 0, x: -50 }, { opacity: 1, x: 0, duration: 0.45 }, a + 2.9 + i * 0.32);
+    sfx(a + 2.9 + i * 0.32, "pop_high", 0.25);
+  });
+  // highlight the silver layer
+  tl.to("#L3 .silver", { boxShadow: "0 0 60px rgba(255,255,255,.55)", duration: 0.5, yoyo: true, repeat: 1 }, a + 4.6);
+  cap("The silver ink is *opaque.* Hold it to the light and you see nothing. Only a scratch reveals the PIN.", a + 3.2, b);
+}
+
+/* ---------------- S3 switched on in transit (19.4 - 25.6) */
+{
+  const [a, b] = T.s3;
+  scene("s3", a, b);
+  step("s3", a);
+  const X = 170, ys = [560, 850, 1140, 1430];
+  const icons = [
+    `<svg viewBox="0 0 64 64" fill="none" stroke="#5ad1e6" stroke-width="3.5" stroke-linejoin="round"><rect x="12" y="10" width="40" height="46" rx="3"/><path d="M20 20h8M36 20h8M20 30h8M36 30h8M20 40h8M36 40h8M28 56v-8h8v8"/></svg>`,
+    `<svg viewBox="0 0 64 64" fill="none" stroke="#5ad1e6" stroke-width="3.5" stroke-linejoin="round"><path d="M6 18h32v26H6zM38 26h12l8 9v9H38z"/><circle cx="16" cy="48" r="5"/><circle cx="48" cy="48" r="5"/></svg>`,
+    `<svg viewBox="0 0 64 64" fill="none" stroke="#5ad1e6" stroke-width="3.5" stroke-linejoin="round"><path d="M8 26l4-14h40l4 14M8 26h48v30H8zM8 26c0 5 6 5 8 0 2 5 8 5 10 0 2 5 8 5 10 0 2 5 8 5 10 0 2 5 8 5 10 0M26 56V40h12v16"/></svg>`,
+    `<svg viewBox="0 0 64 64" fill="none" stroke="#5ad1e6" stroke-width="3.5" stroke-linejoin="round"><circle cx="32" cy="20" r="10"/><path d="M12 56c2-12 10-18 20-18s18 6 20 18"/></svg>`,
+  ];
+  const names = [["OPERATOR", "prints & stores PINs"], ["DISTRIBUTOR", "buys cards in bulk"], ["CORNER SHOP", "sells to you"], ["YOU", "with a coin ready"]];
+  const svg = $("#routeSvg");
+  svg.innerHTML = `<line x1="${X}" y1="${ys[0]}" x2="${X}" y2="${ys[3]}" stroke="rgba(90,209,230,.5)" stroke-width="5" stroke-dasharray="14 12" id="rline"/>`;
+  const host = $("#routeNodes");
+  ys.forEach((y, i) => {
+    host.insertAdjacentHTML("beforeend", `<div class="node" style="left:${X}px;top:${y}px">${icons[i]}</div>
+      <div class="nlab" style="top:${y - 46}px">${names[i][0]}<small>${names[i][1]}</small>${i === 1 ? `<span class="chip" id="chip">BATCH #4471 · INACTIVE</span>` : ""}</div>`);
+  });
+  host.insertAdjacentHTML("beforeend", `<div class="box" id="cbox" style="left:${X}px;top:${ys[0]}px">₹10×500</div>`);
+  host.insertAdjacentHTML("beforeend", `<div class="note" id="bhaiya" style="left:560px;top:1250px;opacity:0">"Bhaiya, ₹10 wala<br>card dena!"</div>`);
+  const chip = $("#chip");
+  Object.assign(chip.style, { background: "rgba(224,54,44,.18)", color: "#ff6b5e" });
+  const line = $("#rline");
+  const L = ys[3] - ys[0];
+  tl.fromTo(line, { attr: { "stroke-dashoffset": 0 }, clipPath: "inset(0 0 100% 0)" }, { clipPath: "inset(0 0 0% 0)", duration: 1.2, ease: "power2.inOut" }, a + 0.5);
+  updaters.push((t) => line.setAttribute("stroke-dashoffset", String(-t * 40)));
+  $$(".node", host).forEach((n, i) => {
+    pop(n, a + 0.5 + i * 0.25);
+    tl.fromTo($$(".nlab", host)[i], { opacity: 0, x: 30 }, { opacity: 1, x: 0, duration: 0.45 }, a + 0.6 + i * 0.25);
+    sfx(a + 0.5 + i * 0.25, "pop_low", 0.3);
+  });
+  // box travels: operator -> distributor (pause, activate) -> shop -> you
+  pop("#cbox", a + 1.7);
+  tl.to("#cbox", { top: ys[1], duration: 0.8, ease: "power2.inOut" }, a + 2.0);
+  tl.to(chip, { scale: 1.15, duration: 0.15, yoyo: true, repeat: 1 }, a + 2.85);
+  tl.call(() => {}, null, a + 2.9);
+  tl.set(chip, { background: "rgba(87,214,141,.18)", color: "#57d68d" }, a + 3.0);
+  updaters.push((t) => { chip.textContent = t >= a + 3.0 ? "BATCH #4471 · ACTIVE ✓" : "BATCH #4471 · INACTIVE"; });
+  tl.to("#cbox", { borderColor: "#57d68d", boxShadow: "0 0 40px rgba(87,214,141,.7)", duration: 0.3 }, a + 3.0);
+  sfx(a + 3.0, "ding", 0.5);
+  tl.to("#cbox", { top: ys[2], duration: 0.7, ease: "power2.inOut" }, a + 3.4);
+  tl.to("#cbox", { top: ys[3], duration: 0.6, ease: "power2.inOut" }, a + 4.3);
+  sfx(a + 2.0, "swish", 0.3); sfx(a + 3.4, "swish", 0.3); sfx(a + 4.3, "swish", 0.3);
+  tl.fromTo("#bhaiya", { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.5 }, a + 4.0);
+  cap("Cards were switched *ON* only after a distributor bought them. A stolen box? *Worthless.*", a + 1.6, b);
+}
+
+/* ---------------- S4 the scratch (25.6 - 30.4) */
+{
+  const [a, b] = T.s4;
+  scene("s4", a, b, { push: 0.07 });
+  step("s4", a);
+  const host = $("#cardHost");
+  host.innerHTML = cardHTML();
+  const card = $(".card", host);
+  const CX = 90, CY = 600;
+  Object.assign(card.style, { left: CX + "px", top: CY + "px" });
+  // a digit scratched too hard: the left half of the first "8" is gone, so it reads as a "3"
+  $(".panel", card).insertAdjacentHTML("afterbegin", "");
+  const dmg = document.createElement("div");
+  dmg.className = "damage";
+  Object.assign(dmg.style, { left: "17px", top: "30px", width: "15px", height: "58px" });
+  $(".panel", card).insertBefore(dmg, $(".panel canvas", card));
+  const sc = makeScratch($(".panel canvas", card));
+  const P0 = { x: CX + 300 + 30, y: CY + 92 }; // panel origin in scene coordinates
+  const s0 = a + 0.7, s1 = a + 3.0;
+  const coin = $("#coin");
+  tl.fromTo(card, { opacity: 0, y: 60, rotation: -3 }, { opacity: 1, y: 0, rotation: 0, duration: 0.7 }, a + 0.1);
+  tl.fromTo(coin, { opacity: 0 }, { opacity: 1, duration: 0.3 }, a + 0.4);
+  // flakes
+  const flakes = [];
+  for (let k = 0; k < 260; k++) {
+    const u = k / 260;
+    const q = sc.path(u);
+    flakes.push({ ts: s0 + u * (s1 - s0), x: P0.x + q.x + R(-14, 14), y: P0.y + q.y + R(-10, 10), vx: R(-160, 160), vy: R(-260, -40), r: R(2.5, 6.5), rot: R(0, 6), vr: R(-12, 12), c: rnd() });
+  }
+  const fctx = $("#flakes").getContext("2d");
+  updaters.push((t) => {
+    const p = easeIO(prog(t, s0, s1));
+    sc.draw(t >= s1 ? 1 : p);
+    const q = sc.path(p);
+    const wob = Math.sin(t * 40) * 3;
+    coin.style.left = (t < s0 ? P0.x - 40 : t > s1 ? P0.x + 600 : P0.x + q.x + 46) + "px";
+    coin.style.top = (t < s0 ? P0.y + 220 : t > s1 ? P0.y + 260 : P0.y + q.y - 30 + wob) + "px";
+    coin.style.transform = `rotate(${t * 30}deg)`;
+    fctx.clearRect(0, 0, 1080, 1920);
+    for (const f of flakes) {
+      const dt = t - f.ts;
+      if (dt < 0 || dt > 1.4) continue;
+      const x = f.x + f.vx * dt, y = f.y + f.vy * dt + 0.5 * 1600 * dt * dt;
+      fctx.save();
+      fctx.globalAlpha = 1 - dt / 1.4;
+      fctx.translate(x, y); fctx.rotate(f.rot + f.vr * dt);
+      fctx.fillStyle = f.c < 0.5 ? "#d7dbe0" : f.c < 0.8 ? "#a7aeb8" : "#f5f6f7";
+      fctx.fillRect(-f.r, -f.r * 0.6, f.r * 2, f.r * 1.2);
+      fctx.restore();
+    }
+  });
+  tl.to(coin, { opacity: 0, duration: 0.3 }, s1 + 0.1);
+  sfx(s0, "scratch", 0.75, { dur: s1 - s0 + 0.1 });
+  // circle the damaged digit
+  const svg = $("#s4svg");
+  const cx = P0.x + 34, cy = P0.y + 58;
+  svg.innerHTML = `<ellipse id="ring8" cx="${cx}" cy="${cy}" rx="58" ry="66" fill="none" stroke="#ff4d40" stroke-width="7" stroke-linecap="round" pathLength="100" stroke-dasharray="100" stroke-dashoffset="100"/>
+    <path id="arr8" d="M ${cx - 10} ${cy + 330} Q ${cx - 40} ${cy + 180} ${cx - 8} ${cy + 74}" fill="none" stroke="#ff4d40" stroke-width="6" pathLength="100" stroke-dasharray="100" stroke-dashoffset="100"/>`;
+  tl.to("#ring8", { attr: { "stroke-dashoffset": 0 }, duration: 0.5, ease: "power2.out" }, s1 + 0.3);
+  tl.to("#arr8", { attr: { "stroke-dashoffset": 0 }, duration: 0.4, ease: "power2.out" }, s1 + 0.6);
+  tl.fromTo("#eightNote", { opacity: 0, scale: 0.6 }, { opacity: 1, scale: 1, duration: 0.4, ease: "back.out(3)" }, s1 + 0.8);
+  sfx(s1 + 0.3, "pop", 0.4);
+  sfx(s1 + 0.8, "buzz", 0.25);
+  cap("A coin, a few strokes and 16 digits appear. Scratch too hard? *Digit gone.*", a + 0.8, b);
+}
+
+/* ---------------- S5 the dial + network (30.4 - 38.2) */
+{
+  const [a, b] = T.s5;
+  scene("s5", a, b, { push: 0.03 });
+  step("s5", a);
+  const segs = [["*120*", "SHORT CODE"], [PIN.replace(/ /g, ""), "YOUR 16-DIGIT PIN"], ["#", "SEND"]];
+  const code = $("#code");
+  let n = 0;
+  const typeT0 = a + 0.6, perChar = 0.06;
+  segs.forEach(([txt, lb], si) => {
+    const s = document.createElement("div");
+    s.className = "seg";
+    s.innerHTML = txt.split("").map((ch) => `<span class="ch">${ch}</span>`).join("") + `<div class="br"></div><div class="bl">${lb}</div>`;
+    s.style.color = si === 1 ? "#fff" : "var(--amber)";
+    code.appendChild(s);
+    $$(".ch", s).forEach((c) => {
+      const t = typeT0 + n++ * perChar;
+      tl.set(c, { opacity: 1 }, t);
+      if (n % 2) sfx(t, "phone_key", 0.3);
+    });
+  });
+  code.style.fontSize = "50px";
+  const brT = typeT0 + n * perChar + 0.1;
+  $$(".seg", code).forEach((s, i) => {
+    tl.to($(".br", s), { scaleX: 1, duration: 0.4, ease: "power3.out" }, brT + i * 0.2);
+    tl.fromTo($(".bl", s), { opacity: 0, y: -10 }, { opacity: 1, y: 0, duration: 0.3 }, brT + 0.15 + i * 0.2);
+  });
+  sfx(brT, "pop_high", 0.25);
+  // network
+  const N = [
+    { x: 180, y: 900, n: "YOUR PHONE", s: "sends request" },
+    { x: 540, y: 900, n: "CELL TOWER", s: "nearest site" },
+    { x: 900, y: 900, n: "SWITCHING", s: "routes the call" },
+    { x: 900, y: 1290, n: "USSD GATEWAY", s: "reads *120*" },
+    { x: 420, y: 1290, n: "OPERATOR", s: "voucher + billing" },
+  ];
+  const nic = [
+    `<svg viewBox="0 0 64 64" fill="none" stroke="#5ad1e6" stroke-width="3.5"><rect x="20" y="6" width="24" height="52" rx="7"/><rect x="25" y="13" width="14" height="14" rx="2"/><path d="M26 36h12M26 43h12M26 50h12"/></svg>`,
+    `<svg viewBox="0 0 64 64" fill="none" stroke="#5ad1e6" stroke-width="3.5" stroke-linejoin="round"><path d="M32 20L20 58M32 20l12 38M24 46h16M27 34h10"/><path d="M22 14a14 14 0 0 1 20 0M16 8a22 22 0 0 1 32 0" stroke-linecap="round"/></svg>`,
+    `<svg viewBox="0 0 64 64" fill="none" stroke="#5ad1e6" stroke-width="3.5" stroke-linejoin="round"><rect x="8" y="16" width="48" height="32" rx="4"/><path d="M16 28h20l-5-5M48 38H28l5 5"/></svg>`,
+    `<svg viewBox="0 0 64 64" fill="none" stroke="#5ad1e6" stroke-width="3.5" stroke-linejoin="round"><rect x="8" y="12" width="48" height="40" rx="5"/><text x="32" y="38" text-anchor="middle" font-family="monospace" font-size="15" font-weight="700" fill="#5ad1e6" stroke="none">*#</text></svg>`,
+    `<svg viewBox="0 0 64 64" fill="none" stroke="#5ad1e6" stroke-width="3.5" stroke-linejoin="round"><rect x="12" y="8" width="40" height="14" rx="3"/><rect x="12" y="25" width="40" height="14" rx="3"/><rect x="12" y="42" width="40" height="14" rx="3"/><path d="M20 15h4M20 32h4M20 49h4"/></svg>`,
+  ];
+  const svg = $("#netSvg");
+  const pts = N.map((p) => `${p.x},${p.y}`).join(" ");
+  svg.innerHTML = `<polyline points="${pts}" fill="none" stroke="rgba(90,209,230,.45)" stroke-width="5" stroke-dasharray="12 12" id="netLine"/>
+    <circle id="towerPing" cx="${N[1].x}" cy="${N[1].y}" r="70" fill="none" stroke="#5ad1e6" stroke-width="3" opacity="0"/>`;
+  const host = $("#netNodes");
+  N.forEach((p, i) => host.insertAdjacentHTML("beforeend", `<div class="node" style="left:${p.x}px;top:${p.y}px">${nic[i]}</div>
+    <div class="nwl" style="left:${p.x}px;top:${p.y + 88}px">${p.n}<small>${p.s}</small></div>`));
+  const netT = a + 1.0;
+  tl.fromTo("#netLine", { clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0% 0 0)", duration: 1.0, ease: "power2.inOut" }, netT + 1.6);
+  updaters.push((t) => $("#netLine").setAttribute("stroke-dashoffset", String(-t * 40)));
+  $$(".node", host).forEach((el, i) => { pop(el, netT + 1.4 + i * 0.14); sfx(netT + 1.4 + i * 0.14, "pop_low", 0.22); });
+  $$(".nwl", host).forEach((el, i) => tl.fromTo(el, { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.35 }, netT + 1.5 + i * 0.14));
+  // packet along the polyline
+  const segL = N.slice(1).map((p, i) => Math.hypot(p.x - N[i].x, p.y - N[i].y));
+  const total = segL.reduce((x, y) => x + y, 0);
+  const pk0 = a + 3.4, pk1 = a + 6.0;
+  const at = (f) => {
+    let d = clamp01(f) * total;
+    for (let i = 0; i < segL.length; i++) {
+      if (d <= segL[i] || i === segL.length - 1) { const k = Math.min(1, d / segL[i]); return { x: N[i].x + (N[i + 1].x - N[i].x) * k, y: N[i].y + (N[i + 1].y - N[i].y) * k }; }
+      d -= segL[i];
+    }
+  };
+  const trails = [0, 1, 2, 3].map((i) => $("#tr" + i));
+  updaters.push((t) => {
+    const live = t >= pk0 && t <= pk1 + 0.4;
+    const f = prog(t, pk0, pk1);
+    const p = at(f);
+    Object.assign($("#packet").style, { left: p.x + "px", top: p.y + "px", opacity: live ? 1 : 0 });
+    trails.forEach((el, i) => {
+      const q = at(f - (i + 1) * 0.025);
+      Object.assign(el.style, { left: q.x + "px", top: q.y + "px", opacity: live && f > 0 ? 0.5 - i * 0.11 : 0 });
+    });
+  });
+  let acc = 0;
+  N.forEach((p, i) => {
+    const tt = pk0 + (acc / total) * (pk1 - pk0);
+    if (i < segL.length) acc += segL[i];
+    tl.fromTo($$(".node", host)[i], { boxShadow: "0 0 80px rgba(244,181,68,.9)", borderColor: "#f4b544" }, { boxShadow: "0 0 40px rgba(90,209,230,.2)", borderColor: "#5ad1e6", duration: 0.6, immediateRender: false }, tt);
+    sfx(tt, "loading_blip", 0.5);
+  });
+  tl.fromTo("#towerPing", { attr: { r: 70 }, opacity: 0.9 }, { attr: { r: 170 }, opacity: 0, duration: 0.8, repeat: 2, ease: "power1.out", immediateRender: false }, pk0 + 0.3);
+  cap("No internet needed. A tiny *USSD* signal rides the mobile network straight to the operator.", a + 2.6, b);
+}
+
+/* ---------------- S6 the check (38.2 - 45.6) */
+{
+  const [a, b] = T.s6;
+  scene("s6", a, b, { push: 0.035 });
+  step("s6", a);
+  tl.fromTo("#chk", { opacity: 0, y: 40 }, { opacity: 1, y: 0, duration: 0.6 }, a + 0.4);
+  $$("#chk .li").forEach((li, i) => {
+    const t = a + 1.1 + i * 0.42;
+    tl.to(li, { color: "#fff", duration: 0.2 }, t);
+    tl.to($(".tk", li), { background: "#57d68d", borderColor: "#57d68d", color: "#0b2a17", duration: 0.2 }, t);
+    tl.fromTo($(".tk", li), { scale: 0.5 }, { scale: 1, duration: 0.4, ease: "back.out(3)", immediateRender: false }, t);
+    sfx(t, "pop_high", 0.35);
+  });
+  tl.fromTo("#bal", { opacity: 0, y: 40 }, { opacity: 1, y: 0, duration: 0.5 }, a + 2.9);
+  const bal0 = a + 3.3, bal1 = a + 4.2;
+  updaters.push((t) => {
+    const v = 4.54 + 7.8 * easeOut(prog(t, bal0, bal1));
+    $("#balV").textContent = "₹" + v.toFixed(2);
+    $("#balV").style.color = t > bal0 ? "#57d68d" : "#fff";
+  });
+  tl.fromTo("#balPlus", { opacity: 0, y: 20 }, { opacity: 1, y: -10, duration: 0.5 }, bal0);
+  for (let i = 0; i < 8; i++) sfx(bal0 + i * 0.1, "counter", 0.35);
+  tl.fromTo("#dbrow", { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.5 }, a + 4.4);
+  const st = a + 5.0;
+  tl.fromTo("#stamp", { opacity: 0, scale: 2.4 }, { opacity: 1, scale: 1, duration: 0.22, ease: "power4.in" }, st);
+  tl.set("#dbst", { background: "rgba(224,54,44,.18)", color: "#ff6b5e" }, st + 0.2);
+  updaters.push((t) => { $("#dbst").textContent = t >= st + 0.2 ? "USED" : "UNUSED"; });
+  sfx(st + 0.2, "hit", 0.7);
+  shake(st + 0.22, 0.3, 14);
+  tl.fromTo("#invalid", { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.4 }, st + 0.9);
+  sfx(st + 0.9, "buzz", 0.3);
+  cap("In a split second the server checks *four* things.", a + 1.0, a + 4.6);
+  cap("Then the PIN is marked *USED,* forever. That's why every card worked only *once.*", a + 4.7, b);
+}
+
+/* ---------------- S7 talktime or data (45.6 - 51.6) */
+{
+  const [a, b] = T.s7;
+  scene("s7", a, b, { push: 0.03 });
+  step("s7", a);
+  ["#vcolA", "#vcolB"].forEach((c, i) => {
+    const t = a + 0.5 + i * 0.35;
+    tl.fromTo($(".mini", $(c)), { opacity: 0, y: -40, rotation: i ? 4 : -4 }, { opacity: 1, y: 0, rotation: 0, duration: 0.55 }, t);
+    tl.fromTo($(".arrow", $(c)), { scaleY: 0 }, { scaleY: 1, duration: 0.4 }, t + 0.5);
+    tl.fromTo($(".wallet", $(c)), { opacity: 0, scale: 0.85 }, { opacity: 1, scale: 1, duration: 0.5, ease: "back.out(2)" }, t + 0.8);
+    sfx(t, "swish", 0.35); sfx(t + 0.8, "pop", 0.3);
+  });
+  tl.fromTo("#split", { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.5 }, a + 2.4);
+  $$("#split .bar div").forEach((d, i) => tl.to(d, { scaleX: 1, duration: 0.6, ease: "power3.out" }, a + 2.8 + i * 0.35));
+  sfx(a + 2.8, "riser_short", 0.2);
+  cap("Same system, different wallet: *rupees* for calls, *MBs* for the internet.", a + 0.9, b);
+}
+
+/* ---------------- S8 the reply (51.6 - 56) */
+{
+  const [a, b] = T.s8;
+  scene("s8", a, b, { push: 0.05 });
+  step("s8", a);
+  const host = $("#replyPhone");
+  host.innerHTML = phoneHTML();
+  const ph = $(".phone", host);
+  Object.assign(ph.style, { left: "120px", top: "720px", transform: "scale(.78)", transformOrigin: "50% 0" });
+  const lcd = $(".lcd", ph);
+  const okT = a + 1.5;
+  updaters.push((t) => {
+    if (t < okT) {
+      const sp = "|/-\\"[Math.floor(t * 10) % 4];
+      lcd.innerHTML = `<div class="bar"><span>▮▮▮▯</span><span>▭</span></div><div style="text-align:center;margin-top:30px">Please wait<br>${sp}</div>`;
+    } else lcd.innerHTML = LCD_OK;
+  });
+  tl.fromTo(ph, { opacity: 0, y: 80 }, { opacity: 1, y: 0, duration: 0.6 }, a + 0.2);
+  tl.fromTo("#timer", { opacity: 0 }, { opacity: 1, duration: 0.4 }, a + 0.3);
+  updaters.push((t) => { $("#timerV").textContent = "≈ " + (5 * easeOut(prog(t, a + 0.3, okT))).toFixed(1) + " s"; });
+  tl.to("#beam", { scaleY: 1, duration: 0.5, ease: "power2.in" }, a + 1.0);
+  tl.to("#beam", { opacity: 0, duration: 0.3 }, okT + 0.1);
+  flash(okT, 0.5, 0.4);
+  sfx(okT, "success_chime", 0.7);
+  tl.fromTo(lcd, { filter: "brightness(1.6)" }, { filter: "brightness(1)", duration: 0.6, immediateRender: false }, okT);
+  tl.fromTo("#sms", { opacity: 0, scale: 0.6, x: -40 }, { opacity: 1, scale: 1, x: 0, duration: 0.5, ease: "back.out(2)" }, okT + 0.8);
+  sfx(okT + 0.8, "sms_tone", 0.6);
+  cap("Scratch, dial, check, credit. The whole round trip took about *5 seconds.*", a + 0.9, b);
+}
+
+/* ---------------- S9 outro (56 - 60) */
+{
+  const [a, b] = T.s9;
+  scene("s9", a, b, { last: true, push: 0.04 });
+  const host = $("#outroCard");
+  host.innerHTML = cardHTML();
+  const card = $(".card", host);
+  const sc = makeScratch($(".panel canvas", card));
+  updaters.push(() => sc.draw(1));
+  Object.assign(card.style, { left: "90px", top: "980px", transform: "rotate(-7deg) scale(.92)", filter: "brightness(.9) sepia(.15)" });
+  host.insertAdjacentHTML("beforeend", `<div class="coin" style="left:860px;top:1400px;transform:rotate(20deg)"><span>₹1</span></div>`);
+  tl.fromTo(host, { opacity: 0, y: 40 }, { opacity: 1, y: 0, duration: 0.8 }, a + 0.1);
+  tl.fromTo("#o1", { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.7 }, a + 0.3);
+  tl.fromTo("#o2", { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.7 }, a + 1.2);
+  tl.fromTo("#cta", { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.6 }, a + 2.1);
+  tl.to("#handle", { opacity: 0, duration: 0.3 }, a);
+  tl.to("#capbg", { opacity: 0.5, duration: 0.3 }, a);
+  tl.to("#black", { opacity: 1, duration: 0.6, ease: "power1.in" }, b - 0.6);
+  sfx(a + 1.2, "pad", 0.25);
+}
+
+/* ---------------------------------------------------- global updaters */
+const dctx = $("#dust").getContext("2d");
+const motes = Array.from({ length: 70 }, () => ({ x: R(0, 1080), y: R(0, 1920), r: R(1, 3.2), vx: R(-6, 6), vy: R(-18, -4), a: R(0.08, 0.3), ph: R(0, 6) }));
+updaters.push((t) => {
+  dctx.clearRect(0, 0, 1080, 1920);
+  for (const m of motes) {
+    const x = ((m.x + m.vx * t + 20 * Math.sin(t * 0.5 + m.ph)) % 1080 + 1080) % 1080;
+    const y = ((m.y + m.vy * t) % 1920 + 1920) % 1920;
+    dctx.globalAlpha = m.a * (0.6 + 0.4 * Math.sin(t * 1.3 + m.ph));
+    dctx.fillStyle = "#ffe3b0";
+    dctx.beginPath(); dctx.arc(x, y, m.r, 0, Math.PI * 2); dctx.fill();
+  }
+  const f = Math.floor(t * 30);
+  $("#grain").style.transform = `translate(${Math.floor(hash(f, 1) * 200 - 100)}px, ${Math.floor(hash(f, 2) * 200 - 100)}px)`;
+  $("#grid").style.transform = `translateY(${(t * 6) % 120}px)`;
+});
+
+/* =========================================================== contract */
+window.REEL = {
+  width: 1080, height: 1920, fps: CONFIG.fps, duration: CONFIG.duration, cues,
+  seek(t) {
+    tl.seek(t, false);
+    updaters.forEach((u) => u(t));
+  },
+};
+window.REEL_READY = (async () => {
+  await Promise.all(["400 40px VT323", "400 40px 'Bebas Neue'", "700 40px Caveat", "900 40px 'Playfair Display'", "italic 400 40px 'Playfair Display'", "700 40px 'Playfair Display'"].map((f) => document.fonts.load(f)));
+  await document.fonts.ready;
+  REEL.seek(0);
+})();
+</script>
+</body>
+</html>

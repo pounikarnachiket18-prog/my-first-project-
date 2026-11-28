@@ -329,7 +329,7 @@ def _piano(f, dur=2.6):
     return lowpass(x + hammer, 4200) * np.minimum(1, t / 0.004)
 
 
-def score_nostalgia(dur=70.0, bpm=76):
+def score_nostalgia(dur=70.0, bpm=76, full_from=14.5):
     """Original felt-piano + pad score for 'The ₹10 Ritual'.
     0-15 s sparse (hook), 15 s+ full (documentary), last bars ring out."""
     n = int(SR * dur)
@@ -349,7 +349,7 @@ def score_nostalgia(dur=70.0, bpm=76):
     for b in range(nbars):
         t0 = b * bar
         ch = chords[b % 4]
-        full = t0 >= 14.5
+        full = t0 >= full_from - 0.01
         end = t0 >= dur - bar * 1.5
         # piano arpeggio (8ths); sparse in hook = quarter notes, softer
         step = beat / 2
@@ -403,6 +403,7 @@ LIBRARY = {
     "projector": projector,
     "room_tone": room_tone,
     "score_nostalgia": score_nostalgia,
+    "score_explainer": lambda: score_nostalgia(62.0, 80, 0),
     "whoosh": whoosh,
     "whoosh_down": whoosh_down,
     "whoosh_long": lambda: whoosh(0.9, 200, 7000),
