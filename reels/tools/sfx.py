@@ -252,7 +252,157 @@ def warm_pad(dur=10.0):
     return norm(reverb(x * e, 2.0, 0.35), 0.45)
 
 
+# ---------------------------------------------------------------- recharge-card sounds
+def scratch(dur=3.2, strokes=14):
+    """Coin scraping a latex scratch panel: grainy, gritty strokes."""
+    n = int(SR * dur)
+    t = t_axis(dur)
+    noise = rng.standard_normal(n)
+    grit = highpass(noise, 1800) * (rng.random(n) < 0.18)  # crackly flakes
+    body = bandpass_sweep(noise, 2400, 3600, q=1.4, steps=32)
+    # back-and-forth stroke envelope
+    stroke = 0.5 - 0.5 * np.cos(2 * np.pi * strokes / dur * t)
+    stroke = stroke ** 0.7 * (0.75 + 0.25 * rng.random(n))
+    e = np.minimum(1, t / 0.05) * np.minimum(1, (dur - t) / 0.15)
+    return norm((body * 1.2 + grit * 0.5) * stroke * e, 0.7)
+
+
+def phone_key(f=1350.0):
+    """Short square-ish beep of a 2000s keypad phone."""
+    t = t_axis(0.09)
+    x = np.sign(np.sin(2 * np.pi * f * t)) * 0.6 + np.sin(2 * np.pi * f * t) * 0.4
+    x = lowpass(x, 5000) * env_adsr(len(t), 0.002, 0.07, 0, 0)
+    click = highpass(rng.standard_normal(len(t)), 3000) * np.exp(-t * 900) * 0.4
+    return norm(x + click, 0.45)
+
+
+def loading_blip():
+    t = t_axis(0.06)
+    return norm(np.sin(2 * np.pi * 2200 * t) * np.exp(-t * 80), 0.3)
+
+
+def success_chime():
+    """Original 4-note rising chime (not any brand's jingle)."""
+    notes = [784, 988, 1175, 1568]
+    out = np.zeros(int(SR * 1.2))
+    for i, f in enumerate(notes):
+        t = t_axis(0.5)
+        tone = (np.sign(np.sin(2 * np.pi * f * t)) * 0.35 + np.sin(2 * np.pi * f * t)) * np.exp(-t * 7)
+        s = int(SR * 0.085 * i)
+        out[s:s + len(t)] += lowpass(tone, 4500)
+    return norm(reverb(out, 0.7, 0.15), 0.55)
+
+
+def sms_tone():
+    out = np.zeros(int(SR * 0.5))
+    for s in (0, 0.16):
+        t = t_axis(0.11)
+        tone = np.sin(2 * np.pi * 1900 * t) + 0.5 * np.sin(2 * np.pi * 3800 * t)
+        i = int(SR * s)
+        out[i:i + len(t)] += tone * env_adsr(len(t), 0.003, 0.1, 0, 0, 1.5)
+    return norm(out, 0.45)
+
+
+def projector(dur=4.0):
+    """16mm projector rattle under the title card."""
+    t = t_axis(dur)
+    clicks = (np.sin(2 * np.pi * 24 * t) > 0.92).astype(float)
+    x = lowpass(clicks * rng.standard_normal(len(t)), 3000) + 0.15 * lowpass(rng.standard_normal(len(t)), 400)
+    e = np.minimum(1, t / 0.4) * np.minimum(1, (dur - t) / 0.6)
+    return norm(x * e, 0.35)
+
+
+def room_tone(dur=15.0):
+    """Afternoon room: soft air + a distant ceiling fan wobble."""
+    t = t_axis(dur)
+    air = lowpass(rng.standard_normal(len(t)), 900) * (0.8 + 0.2 * np.sin(2 * np.pi * 2.1 * t))
+    e = np.minimum(1, t / 1.0) * np.minimum(1, (dur - t) / 1.5)
+    return norm(air * e, 0.25)
+
+
+def _piano(f, dur=2.6):
+    t = t_axis(dur)
+    x = np.zeros(len(t))
+    for h, a in enumerate([1, 0.45, 0.22, 0.12, 0.06], start=1):
+        x += a * np.sin(2 * np.pi * f * h * (1 + 0.0004 * h * h) * t) * np.exp(-t * (1.6 + h * 0.9))
+    hammer = lowpass(rng.standard_normal(len(t)), 2500) * np.exp(-t * 120) * 0.05
+    return lowpass(x + hammer, 4200) * np.minimum(1, t / 0.004)
+
+
+def score_nostalgia(dur=70.0, bpm=76):
+    """Original felt-piano + pad score for 'The ₹10 Ritual'.
+    0-15 s sparse (hook), 15 s+ full (documentary), last bars ring out."""
+    n = int(SR * dur)
+    out = np.zeros(n + SR * 4)
+    pad_bus = np.zeros_like(out)
+    beat = 60 / bpm
+    bar = beat * 4
+    mid = lambda m: 440 * 2 ** ((m - 69) / 12)
+    # D  A  Bm  G   (I V vi IV) - voicings as MIDI notes
+    chords = [[50, 62, 66, 69], [45, 61, 64, 69], [47, 62, 66, 71], [43, 62, 67, 71]]
+    arp_pat = [1, 2, 3, 2, 1, 3, 2, 3]
+    melody = {4: [78, 76, 74], 5: [73, 76], 6: [74, 78, 81], 7: [79, 78, 74],
+              8: [78, 76, 74], 9: [73, 69], 10: [74, 76, 78], 11: [79, 74],
+              12: [81, 78, 76], 13: [76, 73], 14: [78, 74, 71], 15: [74],
+              16: [78, 76, 74], 17: [73, 76], 18: [74]}
+    nbars = int(dur / bar) + 1
+    for b in range(nbars):
+        t0 = b * bar
+        ch = chords[b % 4]
+        full = t0 >= 14.5
+        end = t0 >= dur - bar * 1.5
+        # piano arpeggio (8ths); sparse in hook = quarter notes, softer
+        step = beat / 2
+        for k in range(8):
+            if not full and k % 2:
+                continue
+            if end and k > 0:
+                break
+            note = ch[arp_pat[k]] + (12 if full and k in (3, 6) else 0)
+            s = int(SR * (t0 + k * step))
+            if s >= n:
+                break
+            p = _piano(mid(note)) * (0.33 if full else 0.24) * (1.15 if k == 0 else 1)
+            out[s:s + len(p)] += p[: len(out) - s]
+        # bass note
+        s = int(SR * t0)
+        if s < n:
+            p = _piano(mid(ch[0]), 3.5) * (0.5 if full else 0.3)
+            out[s:s + len(p)] += p[: len(out) - s]
+        # melody line (top), only in the documentary part
+        if full and b in melody:
+            notes = melody[b]
+            for j, m in enumerate(notes):
+                s = int(SR * (t0 + j * bar / len(notes)))
+                if s < n:
+                    p = _piano(mid(m), 3.0) * 0.36
+                    out[s:s + len(p)] += p[: len(out) - s]
+        # pad
+        if full:
+            tt = t_axis(bar + 0.6)
+            pad = sum(np.sin(2 * np.pi * mid(m) * tt) + 0.5 * np.sin(2 * np.pi * mid(m) * 1.003 * tt) for m in ch[1:])
+            pad *= np.minimum(1, tt / 0.6) * np.minimum(1, (bar + 0.6 - tt) / 0.6) * 0.06
+            s = int(SR * t0)
+            if s < n:
+                pad_bus[s:s + len(pad)] += lowpass(pad, 1800)[: len(out) - s]
+    x = out + pad_bus
+    x = reverb(x, 2.4, 0.35)[:n]
+    fade = int(SR * 3)
+    x[-fade:] *= np.linspace(1, 0, fade)
+    return norm(x, 0.8)
+
+
 LIBRARY = {
+    "scratch": scratch,
+    "scratch_short": lambda: scratch(0.9, 4),
+    "phone_key": phone_key,
+    "phone_key_low": lambda: phone_key(980),
+    "loading_blip": loading_blip,
+    "success_chime": success_chime,
+    "sms_tone": sms_tone,
+    "projector": projector,
+    "room_tone": room_tone,
+    "score_nostalgia": score_nostalgia,
     "whoosh": whoosh,
     "whoosh_down": whoosh_down,
     "whoosh_long": lambda: whoosh(0.9, 200, 7000),
