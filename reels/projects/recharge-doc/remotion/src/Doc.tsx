@@ -93,7 +93,7 @@ const S02: React.FC = () => {
   return (
     <>
       <At from={0} dur={3.6}><Plate shot="s02a" count={53} map={[[0, 1], [3.5, 53]]} zoom={[1, 1.04]} /></At>
-      <At from={3.5} dur={8.7}><Plate shot="s02b" count={60} map={[[0, 1], [4.0, 60], [8.7, 60]]} zoom={[1, 1]} pan={[0, 0, 0, -30]} /></At>
+      <At from={3.5} dur={8.7}><Plate shot="s02b" count={60} map={[[0, 1], [4.0, 60], [8.7, 60]]} zoom={[1, 1]} /></At>
       <Chapter n="01" title="The Birth of the PIN" hindi="PIN ka janm" />
       {/* generator logic: duplicates are rejected, only unique PINs are saved */}
       <Glass style={{ left: 60, right: 60, top: 1060, padding: "26px 30px", opacity: env(t, 5.0, 12.1) }}>
