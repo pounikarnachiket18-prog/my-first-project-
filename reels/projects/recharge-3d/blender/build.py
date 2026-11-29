@@ -351,7 +351,7 @@ def card_local_to_world(card, px, py):
 
 
 def make_coin(name="coin", loc=(0, 0, 0)):
-    metal = mat(name + "_m", (0.55, 0.56, 0.58), rough=0.42, metal=1.0)
+    metal = mat(name + "_m", (0.42, 0.43, 0.45), rough=0.3, metal=1.0)
     root = empty(name + "_root", loc)
     c = cyl(name, 0.0125, 0.0017, (0, 0, 0), metal, verts=64, bevel=0.0004)
     c.parent = root
@@ -474,9 +474,9 @@ def shot_h2():
         p = ease((f - 1) / (n - 1))
         px, py = path(p)
         w = card_local_to_world(card, px, py)
-        lift = 0.0095
-        coin.location = (w.x + 0.002, w.y + 0.007, w.z + lift)
-        coin.rotation_euler = (math.radians(24 + 4 * math.sin(f * 1.7)), math.radians(-32), math.radians(-12 + 6 * math.sin(f * 0.9)))
+        lift = 0.0112
+        coin.location = (w.x + 0.0012, w.y + 0.0008, w.z + lift)
+        coin.rotation_euler = (math.radians(8 + 4 * math.sin(f * 1.7)), math.radians(68), math.radians(-28 + 6 * math.sin(f * 0.9)))
         coin.keyframe_insert("location", frame=f)
         coin.keyframe_insert("rotation_euler", frame=f)
     set_interp(coin, "LINEAR")
