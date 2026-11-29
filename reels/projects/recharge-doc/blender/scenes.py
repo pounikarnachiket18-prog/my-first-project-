@@ -401,6 +401,78 @@ def _desk_set_antique(*a, **kw):
 B.make_desk_set = _desk_set_antique
 
 
+# ===================================================================== SERVER RACKS (user-supplied models)
+RACK_GLB = os.path.join(PROJ, "assets", "server-rack", "rack.glb")          # converted from the user's Collada file
+RACK_TEX = os.path.join(PROJ, "assets", "server-rack", "textures")
+HERO_RACK_FBX = os.path.join(PROJ, "assets", "server-racking-system", "server-racking-system.fbx")
+_rack_mesh = {}
+
+
+def _rack_material():
+    m = bpy.data.materials.get("rack_pbr")
+    if m:
+        return m
+    m = bpy.data.materials.new("rack_pbr"); m.use_nodes = True
+    nt = m.node_tree; p = nt.nodes["Principled BSDF"]
+    def tex(f, nc=False):
+        t = nt.nodes.new("ShaderNodeTexImage"); t.image = bpy.data.images.load(os.path.join(RACK_TEX, f), check_existing=True)
+        if nc: t.image.colorspace_settings.name = "Non-Color"
+        return t
+    nt.links.new(tex("ServerMaterial_albedo.jpg").outputs[0], p.inputs["Base Color"])
+    nt.links.new(tex("ServerMaterial_roughness.jpg", True).outputs[0], p.inputs["Roughness"])
+    nt.links.new(tex("ServerMaterial_metallic.jpg", True).outputs[0], p.inputs["Metallic"])
+    nm = nt.nodes.new("ShaderNodeNormalMap"); nt.links.new(tex("ServerMaterial_normal.png", True).outputs[0], nm.inputs["Color"]); nt.links.new(nm.outputs[0], p.inputs["Normal"])
+    nt.links.new(tex("ServerMaterial_emissive.jpg").outputs[0], p.inputs["Emission Color"]); p.inputs["Emission Strength"].default_value = 4.0
+    return m
+
+
+def rack_tex(name, loc, rotz):
+    """Textured server rack (front = local +Y), instanced so a whole aisle stays cheap."""
+    if "mesh" not in _rack_mesh:
+        before = set(bpy.data.objects)
+        bpy.ops.import_scene.gltf(filepath=RACK_GLB)
+        src = [o for o in bpy.data.objects if o not in before and o.type == "MESH"][0]
+        src.data.materials.clear(); src.data.materials.append(_rack_material())
+        _rack_mesh["mesh"] = src.data
+        for o in [o for o in bpy.data.objects if o not in before]:
+            bpy.data.objects.remove(o, do_unlink=True)
+    o = B.link(bpy.data.objects.new(name, _rack_mesh["mesh"]))
+    o.location = (loc[0], loc[1], loc[2] + 1.0); o.rotation_euler = (0, 0, rotz)
+    return o
+
+
+HERO_MATS = {
+    "Black Metal Plate": dict(color=(0.025, 0.026, 0.03), rough=0.38, metal=0.7),
+    "Blue Plastic": dict(color=(0.05, 0.14, 0.45), rough=0.4),
+    "Chrome": dict(color=(0.82, 0.83, 0.85), rough=0.12, metal=1.0),
+    "Metal": dict(color=(0.55, 0.56, 0.58), rough=0.32, metal=1.0),
+    "Ribbon Cable": dict(color=(0.72, 0.7, 0.62), rough=0.6),
+    "Screws": dict(color=(0.5, 0.5, 0.52), rough=0.3, metal=0.9),
+    "blue light": dict(color=(0.2, 0.5, 1.0), rough=0.3, emit=(0.2, 0.55, 1.0), emit_strength=8.0),
+    "21 - Default": dict(color=(0.08, 0.08, 0.09), rough=0.5),
+}
+
+
+def hero_rack(name, loc, rotz, scale=1.0):
+    """Highly detailed rack (front = local -Y); texture maps were missing, so materials are rebuilt by name."""
+    before = set(bpy.data.objects)
+    bpy.ops.import_scene.fbx(filepath=HERO_RACK_FBX)
+    new = [o for o in bpy.data.objects if o not in before]
+    root = B.empty(name, loc); root.rotation_euler = (0, 0, rotz); root.scale = (scale,) * 3
+    cache = {}
+    for o in new:
+        if o.parent is None:
+            mw = o.matrix_world.copy(); o.parent = root; o.matrix_world = root.matrix_world @ mw
+        if o.type == "MESH":
+            for i, m in enumerate(o.data.materials):
+                key = m.name.split(".")[0] if m else "21 - Default"
+                spec = HERO_MATS.get(key, HERO_MATS["21 - Default"])
+                if key not in cache:
+                    cache[key] = B.mat("hero_" + key, spec["color"], spec.get("rough", 0.5), metal=spec.get("metal", 0.0), emit=spec.get("emit"), emit_strength=spec.get("emit_strength", 0.0))
+                o.data.materials[i] = cache[key]
+    return root
+
+
 # ===================================================================== S01 HOOK
 S01A_N, S01A_SCR0 = 180, 15  # 7.5 s at 24 fps; scratching starts at frame 15
 N24 = 128
@@ -630,7 +702,7 @@ def amber_glow(name="amber", strength=6.0):
 
 
 # ===================================================================== S02 BIRTH OF THE PIN
-def server_hall(rnd):
+def server_hall(rnd, hero_at=None):
     cab = B.mat("cab", (0.11, 0.115, 0.125), 0.38, metal=0.5)
     face = bpy.data.materials.new("perf"); face.use_nodes = True
     nt = face.node_tree; N = nt.nodes; L = nt.links; p = N["Principled BSDF"]
@@ -642,14 +714,12 @@ def server_hall(rnd):
             B.mat("led_b", (0.4, 0.8, 1), emit=(0.35, 0.75, 1.0), emit_strength=8)]
     racks = []
     for side in (-1, 1):
-        for i in range(10):
-            y = i * 0.72
-            r = B.empty(f"rk{side}{i}", (side * 0.95, y, 0)); r.rotation_euler = (0, 0, math.radians(-90 * side))
-            b = B.box(f"rkb{side}{i}", (0.6, 0.66, 2.1), (0, 0, 1.05), cab, bevel=0.01); b.parent = r
-            fpl = B.plane(f"rkf{side}{i}", 0.5, 1.8, (0, -0.333, 1.05), face, rot=(math.radians(90), 0, 0)); fpl.parent = r
-            for k in range(14):
-                d = B.box(f"led{side}{i}{k}", (0.012, 0.004, 0.006), (rnd.uniform(-0.2, 0.2), -0.336, rnd.uniform(0.25, 1.9)), rnd.choice(leds)); d.parent = r
-            racks.append(r)
+        for i in range(12):
+            y = i * 0.66 - 0.3
+            if hero_at is not None and abs(y - hero_at) < 0.34:
+                racks.append(hero_rack(f"hero{side}", (side * 0.95, y, 0), math.radians(90 if side < 0 else -90)))
+                continue
+            racks.append(rack_tex(f"rk{side}{i}", (side * 0.95, y, 0), math.radians(-90 if side < 0 else 90)))
     ceil = B.mat("ceil", (1, 1, 1), emit=(1.0, 0.98, 0.95), emit_strength=3.5)
     for i in range(10):
         B.box(f"strip{i}", (0.08, 0.6, 0.02), (0, i * 0.72, 2.9), ceil)
@@ -714,7 +784,7 @@ def shot_s02b():
     sc = reset(15, 9)
     rnd = random.Random(22)
     arch_world(0.6)
-    server_hall(rnd)
+    server_hall(rnd, hero_at=3.66)
     n = 60
     centre = Vector((0.0, 3.6, 1.35))
     m = B.mat("pinm", (1.0, 0.5, 0.08), 0.25, emit=(1.0, 0.45, 0.06), emit_strength=1.4)
@@ -736,7 +806,6 @@ def shot_s02b():
         o.scale = (1, 1, 1); o.location = home
         o.keyframe_insert("scale", frame=int(fi) + 8); o.keyframe_insert("location", frame=int(fi) + 8)
     # a thin amber frame + floor reflection plinth under the PIN
-    B.box("lightbar", (0.8, 0.006, 0.006), (centre.x, centre.y, centre.z - 0.26), amber_glow("bar", 6))
     cam, tgt = B.camera("cam", (centre.x - 0.4, centre.y - 1.6, 1.5), tuple(centre), lens=32, fstop=2.8)
     cam.data.dof.focus_object = tgt
     for f in range(1, n + 1, 3):
@@ -1197,9 +1266,7 @@ def shot_s05b():
     B.tower(P["tower"], 1.2, B.mat("tw", (0.75, 0.76, 0.78), 0.4, metal=0.6))
     B.box("gw", (0.5, 0.4, 0.45), (P["gw"].x, P["gw"].y, 0.225), model, bevel=0.02)
     B.box("gwled", (0.42, 0.01, 0.03), (P["gw"].x, P["gw"].y - 0.205, 0.36), amber_glow("gwl", 5))
-    B.box("srv", (0.42, 0.42, 0.95), (P["srv"].x, P["srv"].y, 0.475), B.mat("srvm", (0.12, 0.12, 0.13), 0.4, metal=0.4), bevel=0.02)
-    for k in range(8):
-        B.box(f"srvl{k}", (0.3, 0.01, 0.012), (P["srv"].x, P["srv"].y - 0.215, 0.15 + k * 0.1), B.mat(f"sl{k}", (0.3, 1, 0.5), emit=(0.25, 1.0, 0.45), emit_strength=4))
+    hero_rack("srv", (P["srv"].x, P["srv"].y, 0.0), 0.0, scale=0.52)
     dbm = []
     for k in range(5):
         m = B.mat(f"dbm{k}", (0.88, 0.88, 0.86), 0.4, emit=(1.0, 0.6, 0.15), emit_strength=0.0)
