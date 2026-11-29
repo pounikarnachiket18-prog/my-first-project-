@@ -64,9 +64,14 @@ const baseGraph = [
   `[0:v]delogo=x=570:y=1130:w=62:h=62,scale=1080:1920:flags=lanczos,setsar=1,` +
     `eq=contrast=1.08:saturation=0.9:brightness=-0.015,vignette=PI/4.6,` +
     `setpts=(PTS-STARTPTS)/${SH.toFixed(6)},fps=${FPS},trim=duration=${HOOK_END},setpts=PTS-STARTPTS,format=yuv420p[h]`,
-  // explainer: cut before its old outro, remove the old @handle, crimson documentary grade, speed up
+  // explainer: cut before its old outro, remove the old @handle, crimson documentary grade
   `[1:v]trim=0:${EXP_CUT},setpts=PTS-STARTPTS,delogo=x=378:y=1808:w=326:h=58:enable='gte(t,11.9)',` +
-    `lut3d=file='${LUT}':interp=tetrahedral,vignette=PI/4.2,` +
+    `lut3d=file='${LUT}':interp=tetrahedral,split[ea][eb]`,
+  // erase the explainer's burned-in English sentences (strip y 1545-1825, from source 15 s on):
+  // heavy blur + darken with feathered edges, so it reads as a soft dark lower fade
+  `[eb]crop=1080:280:0:1545,boxblur=40:4,eq=brightness=-0.30:saturation=0.5,format=yuva444p,` +
+    `geq=lum='lum(X,Y)':cb='cb(X,Y)':cr='cr(X,Y)':a='255*min(1,Y/40)*min(1,(H-Y)/40)'[em]`,
+  `[ea][em]overlay=0:1545:enable='gte(t,15.0)',vignette=PI/4.2,` +
     `setpts=PTS/${SE.toFixed(6)},fps=${FPS},trim=duration=${(EXP_END - HOOK_END).toFixed(3)},setpts=PTS-STARTPTS,format=yuv420p[e]`,
   `color=c=black:s=1080x1920:r=${FPS}:d=${(DUR - EXP_END).toFixed(3)},setsar=1,format=yuv420p[k]`,
   `[h][e][k]concat=n=3:v=1:a=0,noise=alls=7:allf=t,format=yuv420p[base]`,
