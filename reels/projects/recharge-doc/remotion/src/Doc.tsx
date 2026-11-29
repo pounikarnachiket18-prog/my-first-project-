@@ -96,7 +96,7 @@ const S02: React.FC = () => {
       <At from={3.5} dur={8.7}><Plate shot="s02b" count={60} map={[[0, 1], [4.0, 60], [8.7, 60]]} zoom={[1, 1.07]} /></At>
       <Chapter n="01" title="The Birth of the PIN" hindi="PIN ka janm" />
       {/* generator logic: duplicates are rejected, only unique PINs are saved */}
-      <Glass style={{ left: 60, right: 60, top: 1010, padding: "26px 30px", opacity: env(t, 5.0, 12.1) }}>
+      <Glass style={{ left: 60, right: 60, top: 1060, padding: "26px 30px", opacity: env(t, 5.0, 12.1) }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
           <div style={{ font: `700 22px ${F.mono}`, letterSpacing: ".22em", color: C.teal }}>PIN GENERATOR</div>
           <div style={{ font: `600 18px ${F.mono}`, color: C.mute }}>illustrative</div>
