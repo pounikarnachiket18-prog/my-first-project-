@@ -15,6 +15,7 @@ PROJ = os.path.dirname(HERE)
 V1 = os.path.join(os.path.dirname(PROJ), "recharge-3d", "blender")
 sys.path.insert(0, V1)
 import build as B  # noqa: E402  (v1 helpers)
+import hand as HAND  # noqa: E402  (procedural hand)
 
 B.TEX = TEX = os.path.join(PROJ, "textures", "out")
 B.OUT = OUT = os.path.join(PROJ, "renders")
@@ -523,6 +524,43 @@ def radio_tower(name, loc, height=1.25, rotz=0.0):
     return root
 
 
+# ===================================================================== OFFERING HAND (user-supplied, static pose)
+HAND_OBJ = os.path.join(PROJ, "assets", "hand", "Hand_gesture_3.obj")
+PALM_CM = Vector((30.4, -26.0, 138.6))     # palm centre in the imported mesh (cm, after import rotation)
+
+
+def skin_mat():
+    m = bpy.data.materials.get("skin")
+    if m:
+        return m
+    m = bpy.data.materials.new("skin"); m.use_nodes = True
+    nt = m.node_tree; N = nt.nodes; L = nt.links; p = N["Principled BSDF"]
+    p.inputs["Base Color"].default_value = (0.3, 0.165, 0.1, 1)
+    p.inputs["Roughness"].default_value = 0.48
+    p.inputs["Subsurface Weight"].default_value = 0.18
+    p.inputs["Subsurface Radius"].default_value = (1.0, 0.45, 0.25)
+    p.inputs["Subsurface Scale"].default_value = 0.008
+    pores = N.new("ShaderNodeTexNoise"); pores.inputs["Scale"].default_value = 900; pores.inputs["Detail"].default_value = 6
+    bump = N.new("ShaderNodeBump"); bump.inputs["Strength"].default_value = 0.05
+    L.new(pores.outputs["Fac"], bump.inputs["Height"]); L.new(bump.outputs["Normal"], p.inputs["Normal"])
+    return m
+
+
+def offering_hand(name, palm_loc, rotz=0.0):
+    """Forearm + open palm (palm up, reaching toward -Y). Returns the root empty at the palm."""
+    before = set(bpy.data.objects)
+    bpy.ops.wm.obj_import(filepath=HAND_OBJ)
+    o = [x for x in bpy.data.objects if x not in before and x.type == "MESH"][0]
+    o.name = name + "_arm"
+    bpy.ops.object.select_all(action="DESELECT"); o.select_set(True); bpy.context.view_layer.objects.active = o
+    bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+    for f in o.data.polygons: f.use_smooth = True
+    o.data.materials.clear(); o.data.materials.append(skin_mat())
+    root = B.empty(name, palm_loc); root.rotation_euler = (0, 0, rotz)
+    o.parent = root; o.scale = (0.01, 0.01, 0.01); o.location = -PALM_CM * 0.01
+    return root
+
+
 # ===================================================================== S01 HOOK
 S01A_N, S01A_SCR0 = 180, 15  # 7.5 s at 24 fps; scratching starts at frame 15
 N24 = 128
@@ -562,6 +600,15 @@ def shot_s01a():
         focus.location = contact(max(f, S01A_SCR0)) if f <= S01A_SCR0 + N24 + 6 else card_px_to_world(card, 760, 300)
         focus.keyframe_insert("location", frame=f)
     B.set_interp(coin, "LINEAR"); B.set_interp(focus, "LINEAR")
+    # a hand pinches the coin between thumb and index (procedural hand)
+    hroot, HJ = HAND.build_hand("hookhand", "pinch")
+    sc.frame_set(S01A_SCR0 + 40); bpy.context.view_layer.update()
+    cm = coin.matrix_world
+    n_w = (cm.to_3x3() @ Vector((0, 0, 1))).normalized()                 # coin face normal
+    up_w = Vector((0, 0, 1)) - n_w * n_w.z; up_w.normalize()               # "up" within the coin's plane
+    grip = cm.translation + up_w * 0.0095                                  # grip near the top of the coin
+    HAND.place_hand(hroot, HJ, grip, n_w, Vector((0.6, 0.5, 0.62)))
+    mw = hroot.matrix_world.copy(); hroot.parent = coin; hroot.matrix_world = mw
     # latex crumbs: curled flakes that tumble and settle on the card
     rnd = random.Random(11)
     flake_m = B.mat("latex", (0.66, 0.67, 0.7), 0.42, metal=0.75)
@@ -1244,20 +1291,23 @@ def shot_s04b():
             c = make_card(f"strip{sx}{k}", os.path.join(TEX, "card_sealed.png"), os.path.join(TEX, "mask_sealed.png"), loc=(sx, 0.25, 2.3 - k * 0.2), rotz=0, scale=2.0)
             c.rotation_euler = (math.radians(90), 0, math.radians(rnd.uniform(-8, 8)))
         B.cyl(f"string{sx}", 0.004, 1.4, (sx, 0.26, 1.85), B.mat("str", (0.8, 0.75, 0.6), 0.8), verts=6)
-    # the hero card slides across the counter towards the customer
-    hero = make_card("hero", os.path.join(TEX, "card_sealed.png"), os.path.join(TEX, "mask_sealed.png"), loc=(0.1, 1.2, 1.035), rotz=math.radians(-8), scale=2.0)
-    B.key(hero, 1, location=Vector((0.1, 1.25, 1.035)), rotation_euler=Euler((0, 0, math.radians(-12))))
-    B.key(hero, 30, location=Vector((0.1, 1.25, 1.035)), rotation_euler=Euler((0, 0, math.radians(-12))))
-    B.key(hero, 50, location=Vector((0.0, 0.78, 1.035)), rotation_euler=Euler((0, 0, math.radians(2))))
+    # the shopkeeper's arm comes in from the right and holds the card out to the customer (camera)
+    hand = offering_hand("shopkeeper", (0.45, 1.25, 1.2), rotz=math.radians(-90))   # palm faces camera, fingers point left
+    hero = make_card("hero", os.path.join(TEX, "card_sealed.png"), os.path.join(TEX, "mask_sealed.png"), loc=(0, 0, 0), rotz=0.0, scale=1.0)
+    off = Vector((-0.018, -0.03, 0.028))
+    path = [(1, Vector((0.55, 1.35, 1.2))), (24, Vector((0.45, 1.25, 1.2))), (50, Vector((0.05, 0.98, 1.18))), (60, Vector((0.03, 0.95, 1.18)))]
+    for f, v in path:
+        B.key(hand, f, location=v)
+        B.key(hero, f, location=v + off, rotation_euler=Euler((math.radians(84), 0, math.radians(-4))))
     # evening street light outside
     B.sun(Euler((math.radians(65), 0, math.radians(30))), 2.2, (1.0, 0.78, 0.55), angle=0.08)
     cam, tgt = B.camera("cam", (0.3, -3.2, 1.7), (0, 1.5, 1.5), lens=28, fstop=4)
     B.key(cam, 1, location=Vector((0.4, -3.6, 1.75)))
     B.key(cam, 36, location=Vector((0.15, -1.2, 1.6)))
-    B.key(cam, n, location=Vector((0.02, 0.2, 1.42)))
+    B.key(cam, n, location=Vector((0.02, 0.42, 1.34)))
     B.key(tgt, 1, location=Vector((0, 1.5, 1.6)))
-    B.key(tgt, 36, location=Vector((0, 1.2, 1.25)))
-    B.key(tgt, n, location=Vector((0.0, 0.82, 1.03)))
+    B.key(tgt, 36, location=Vector((0, 1.3, 1.25)))
+    B.key(tgt, n, location=Vector((0.0, 0.95, 1.15)))
     sc.frame_start, sc.frame_end = 1, n
     B.render("s04b", range(1, n + 1))
 
@@ -1294,6 +1344,25 @@ def shot_s05a():
         key_flash(ph["keys"][KEYMAP.get(ch, ch)], pf)
     key_flash(ph["call"], call_f, hold=5)
     bpy.context.view_layer.update()
+    # an index finger presses every key (procedural hand); comes in from the lower right
+    froot, FJ = HAND.build_hand("dialhand", "point")
+    tip_local = FJ["index"][0][3]
+    tip_r = FINGER_TIP_R = 0.0079 * 1.22
+    fingers_dir = Vector((-0.28, 0.62, -0.73)).normalized()          # index points away from camera and down onto the keys
+    forearm = Vector((0.55, -0.55, 0.62))                             # wrist back toward lower-right, above the desk
+    events = [(pf, ph["keys"][KEYMAP.get(ch, ch)]) for pf, ch in press] + [(call_f, ph["call"])]
+    for k_, (pf, glow) in enumerate(events):
+        kp = glow.matrix_world.translation.copy()
+        for f, lift in ((pf - 3, 0.007), (pf, 0.0), (pf + 2, 0.006)):
+            target = kp + Vector((0, 0, tip_r * 0.75 + lift))
+            HAND.place_hand(froot, FJ, target, fingers_dir, forearm, which="tip")
+            froot.keyframe_insert("location", frame=f); froot.keyframe_insert("rotation_euler", frame=f)
+    # rest: hovering before the first key and after the call
+    first_kp = events[0][1].matrix_world.translation
+    HAND.place_hand(froot, FJ, first_kp + Vector((0.01, -0.03, 0.03)), fingers_dir, forearm, which="tip")
+    froot.keyframe_insert("location", frame=1); froot.keyframe_insert("rotation_euler", frame=1)
+    HAND.place_hand(froot, FJ, ph["call"].matrix_world.translation + Vector((0.02, -0.03, 0.035)), fingers_dir, forearm, which="tip")
+    froot.keyframe_insert("location", frame=min(n, call_f + 14)); froot.keyframe_insert("rotation_euler", frame=min(n, call_f + 14))
     pc = (ph["lcd"].matrix_world.translation + ph["keys"]["5"].matrix_world.translation) / 2
     cam, tgt = B.camera("cam", (pc.x, pc.y - 0.05, 0.16), tuple(pc), lens=45, fstop=5.6)
     B.key(cam, 1, location=Vector((pc.x - 0.02, pc.y - 0.075, 0.15)))
