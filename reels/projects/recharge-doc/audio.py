@@ -127,9 +127,11 @@ for i in range(24):
 for i in range(14):
     cue(a + 0.5 + rnd.uniform(0, 3.2), f"data_blip{1 + i % 4}", rnd.uniform(0.15, 0.3))
 cue(a + 1.6, "counter", 0.25); cue(a + 2.0, "counter", 0.25)
-t = 4.4
-while t < e["success"] - 0.7:
-    cue(a + t, "loading_blip", 0.28); t += 0.33
+MEMES = os.path.join(HERE, "assets", "sfx", "memes")   # user-supplied meme clips m01..m10 (not committed)
+if not os.path.exists(os.path.join(MEMES, "m06.wav")):    # m06's beeps replace the "please wait" blips
+    t = 4.4
+    while t < e["success"] - 0.7:
+        cue(a + t, "loading_blip", 0.28); t += 0.33
 sms_t = a + e["success"] - 0.55
 if os.path.exists(SMS):
     cues.append({"t": round(sms_t, 3), "sfx": "nokia_sms", "file": SMS, "gain": 0.95})
@@ -148,7 +150,29 @@ cue(a + e["endcard"], "whoosh_down", 0.25)
 cue(a + e["endcard"] + 0.3, "pad", 0.22)
 MEME = os.path.join(HERE, "assets", "sfx", "alag_level_meme.wav")   # user clip, not committed
 if os.path.exists(MEME):
-    cues.append({"t": round(a + e["meme"], 3), "sfx": "alag_level_meme", "file": MEME, "gain": 1.0})
+    cues.append({"t": round(a + e["meme"], 3), "sfx": "alag_level_meme", "file": MEME, "norm": -15, "fg": True})
+
+# ---------------------------------------------------------------- meme sounds (user-supplied), each on a story beat
+# (clip, global time, source offset, length, fade, loudness): times are anchored to timeline events
+def M(clip, t, off=0.0, dur=None, fade=0.25, norm=-17.0, why=""):
+    f = os.path.join(MEMES, clip + ".wav")
+    if os.path.exists(f):
+        c = {"t": round(t, 3), "sfx": clip, "file": f, "off": off, "fade": fade, "norm": norm, "fg": True, "why": why}
+        if dur:
+            c["dur"] = dur
+        cues.append(c)
+
+E1, E2, E3, E4, E5, E6, E7 = (EV[k] for k in ("s01", "s02", "s03", "s04", "s05", "s06", "s07"))
+M("m02", S["s01"] + E1["lift"] - 1.22, norm=-19, why="Among Us reveal: bass hit as the PIN is revealed")
+M("m08", S["s02"] + E2["gen1_v"], norm=-15, why="duplicate PIN rejected")
+M("m04", S["s03"] + 0.4, dur=3.4, fade=0.6, norm=-20, why="music under the printing montage")
+M("m03", S["s03"] + E3["chop"] - 0.08, norm=-16, why="bass blast on the guillotine")
+M("m05", S["s04"] + 0.35, off=0.19, dur=3.6, fade=0.6, norm=-20, why="music under the map journey")
+M("m01", S["s04"] + 8.95, dur=1.6, fade=0.3, why="'chori ka card? Bekaar.'")
+M("m09", S["s05"] + E5["call"] + 0.35, dur=0.95, fade=0.1, why="'Hello? chacha?' as the call connects")
+M("m07", S["s06"] + 0.3, dur=3.2, fade=0.4, norm=-18, why="over the talktime/data fill")
+M("m06", S["s06"] + 4.0, dur=1.7, fade=0.15, norm=-14, why="beeps as the 'Please wait' loading")
+M("m10", S["s07"] + E7["tags"] - 0.75, dur=4.3, fade=0.8, norm=-19, why="dramatic sting on 'Lekin woh scratch ka excitement'")
 
 out_dir = os.path.join(HERE, "remotion", "public", "audio")
 os.makedirs(out_dir, exist_ok=True)

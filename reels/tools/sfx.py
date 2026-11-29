@@ -620,28 +620,48 @@ def load_file(path):
 
 
 def mix(cues_path, out_path, duration):
+    """Cue keys: t, sfx | file, gain, dur (trim), fade (s, default 0.5), off (source start, s),
+    norm (target RMS dBFS of the active part), pan, fg (foreground: ducks everything else)."""
     with open(cues_path) as f:
         cues = json.load(f)
     n = int(SR * float(duration))
-    bus = np.zeros((n, 2))
+    bg = np.zeros((n, 2))
+    fg = np.zeros((n, 2))
     cache = {}
     for c in cues:
         name = c.get("file") or c["sfx"]
         if name not in cache:
             cache[name] = load_file(name) if "file" in c else load(name)
-        s = cache[name] * float(c.get("gain", 1.0))
+        s = cache[name][int(SR * float(c.get("off", 0))):].copy()
         if "dur" in c:  # trim + fade
-            m = int(SR * c["dur"])
-            s = s[:m].copy()
-            f = min(len(s), int(SR * 0.5))
-            s[-f:] *= np.linspace(1, 0, f)[:, None]
+            s = s[: int(SR * c["dur"])]
+            f = min(len(s), int(SR * float(c.get("fade", 0.5))))
+            if f > 0:
+                s[-f:] *= np.linspace(1, 0, f)[:, None]
+        if "norm" in c:
+            act = s[np.abs(s).max(1) > 0.02]
+            r = np.sqrt((act ** 2).mean()) if len(act) else 1.0
+            s = s * (10 ** (float(c["norm"]) / 20) / max(r, 1e-6))
+        s = s * float(c.get("gain", 1.0))
         pan = float(c.get("pan", 0))
         s = s * np.array([min(1, 1 - pan), min(1, 1 + pan)])
         i = int(SR * float(c["t"]))
         if i >= n:
             continue
         j = min(n, i + len(s))
-        bus[i:j] += s[: j - i]
+        (fg if c.get("fg") else bg)[i:j] += s[: j - i]
+    # duck the bed (music + effects) under foreground voice/meme clips
+    if np.any(fg):
+        hop = SR // 100
+        lvl = np.sqrt(np.add.reduceat((fg ** 2).mean(1), np.arange(0, n, hop)) / hop)
+        act = (lvl > 0.01).astype(float)
+        envl = np.zeros_like(act)
+        for k in range(len(act)):  # 30 ms attack, 350 ms release
+            prev = envl[k - 1] if k else 0.0
+            envl[k] = prev + (act[k] - prev) * (0.35 if act[k] > prev else 0.03)
+        duck = 1 - 0.6 * np.repeat(envl, hop)[:n]
+        bg *= duck[:, None]
+    bus = bg + fg
     # bus glue: soft-clip + normalise to about -1 dBFS peak
     bus = np.tanh(bus * 1.1)
     bus = bus / (np.max(np.abs(bus)) or 1) * 0.89
