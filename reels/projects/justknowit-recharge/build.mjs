@@ -135,7 +135,7 @@ const audio = [
 run("ffmpeg", ["-v", "error", "-stats", "-y", "-i", HOOK, "-i", EXPL, "-i", BASE, "-i", OVL, "-i", SFX,
   "-filter_complex", `[2:v][3:v]overlay=format=auto,format=yuv420p[v];${audio}`,
   "-map", "[v]", "-map", "[a]", "-t", String(DUR),
-  "-c:v", "libx264", "-preset", "slow", "-crf", "17", "-profile:v", "high", "-pix_fmt", "yuv420p",
+  "-c:v", "libx264", "-preset", "slow", "-crf", "19", "-maxrate", "9M", "-bufsize", "18M", "-tune", "grain", "-profile:v", "high", "-pix_fmt", "yuv420p",
   "-color_primaries", "bt709", "-color_trc", "bt709", "-colorspace", "bt709",
   "-c:a", "aac", "-b:a", "256k", "-ar", "48000", "-movflags", "+faststart", FINAL]);
 console.log(`done -> ${FINAL}`);
