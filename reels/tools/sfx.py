@@ -541,6 +541,7 @@ LIBRARY = {
     "score_explainer": lambda: score_nostalgia(62.0, 80, 0),
     "score_recharge3d": lambda: score_nostalgia(67.0, 76, 15.0),
     "score_doc": lambda: score_nostalgia(93.0, 72, 11.5),
+    "score_doc70": lambda: score_nostalgia(71.0, 84, 6.0),
     "scratch_long": scratch_long,
     "shimmer": shimmer,
     "server_hum": server_hum,
@@ -606,6 +607,18 @@ def load(name):
     return d
 
 
+def load_file(path):
+    """An external WAV (e.g. a user-supplied tone), resampled to SR, as stereo float."""
+    sr, d = wavfile.read(path)
+    d = d.astype(np.float64) / (32767 if d.dtype == np.int16 else 1)
+    if d.ndim == 1:
+        d = np.stack([d, d], 1)
+    if sr != SR:
+        idx = np.arange(0, len(d), sr / SR)
+        d = np.stack([np.interp(idx, np.arange(len(d)), d[:, ch]) for ch in range(2)], 1)
+    return d
+
+
 def mix(cues_path, out_path, duration):
     with open(cues_path) as f:
         cues = json.load(f)
@@ -613,9 +626,9 @@ def mix(cues_path, out_path, duration):
     bus = np.zeros((n, 2))
     cache = {}
     for c in cues:
-        name = c["sfx"]
+        name = c.get("file") or c["sfx"]
         if name not in cache:
-            cache[name] = load(name)
+            cache[name] = load_file(name) if "file" in c else load(name)
         s = cache[name] * float(c.get("gain", 1.0))
         if "dur" in c:  # trim + fade
             m = int(SR * c["dur"])

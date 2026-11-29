@@ -1,9 +1,15 @@
 # Recharge Card Documentary (upgraded): Blender + Remotion
 
-**Output:** `reels/output/recharge-doc.mp4`. Vertical 1080×1920, 30 fps, 91.4 s, AAC audio.
+**Output (current, 70 s cut):** `reels/output/recharge-doc-70s.mp4`. Vertical 1080×1920, 30 fps, 70 s, AAC audio.
+The earlier 91 s cut is kept as `reels/output/recharge-doc.mp4`.
+
+The 70 s cut uses the same Blender plates, re-edited:
+- **Speed camera:** speed ramps that remap the plates in time, 2D punch-ins, crash zooms and drifts with speed-driven motion blur and speed lines, and whip-pan transitions with a light streak and a whoosh and hit on every cut. The guillotine and success moments get an impact shake.
+- **Motion graphics:** slam-in numbered chapter titles, kinetic captions with amber highlight slabs, and a viewfinder HUD on the system scenes. Also signal rings, a burst and "DONE" stamp, and a "1 NEW MESSAGE" chip.
+- **Sound:** a new 70 s score. The SMS arrival plays the user-supplied Nokia message tone (`assets/sfx/nokia_sms.wav`, cut from the uploaded MP3 and not in git); without it an original chime is used.
 The original version is kept unchanged in `projects/recharge-3d/` (`output/recharge-3d.mp4`).
 
-Story order follows the approved brief. The Hinglish narration appears on screen word for word, and its reading time sets the scene timing (see `timeline.py`).
+Story order follows the approved brief. The Hinglish narration appears on screen as kinetic captions; for the 70 s cut it is condensed (184 words, max 3.9 words/s), and its timing is in `timeline.py`.
 
 | # | Scene | 3D shots (Blender) | Motion graphics (Remotion) |
 |---|---|---|---|
@@ -21,10 +27,10 @@ Story order follows the approved brief. The Hinglish narration appears on screen
 cd reels/projects/recharge-doc
 node textures/make.mjs                      # card faces, scratch/mask sequences, coin relief, sheets, boards, screens
 cd blender && BPY=python ./renderq.sh       # renders every shot in queue.txt (resumable) -> renders/<shot>/
-cd .. && python3 timeline.py                # caption-driven timing -> timeline.json
+cd .. && python3 timeline.py                # scenes, captions, speed ramps, camera moves, events -> timeline.json
 python3 audio.py                            # sound design + score -> remotion/public/audio/mix.wav
 cd remotion && node syncmeta.mjs && node proxy.mjs --final
-npx remotion render src/index.ts RechargeDoc out/recharge-doc.mp4 --browser-executable=<chrome-headless-shell>
+npx remotion render src/index.ts RechargeDoc out/recharge-doc-70s.mp4 --browser-executable=<chrome-headless-shell>
 ```
 
 - `blender/scenes.py` builds every set procedurally and loads the user-supplied models.
