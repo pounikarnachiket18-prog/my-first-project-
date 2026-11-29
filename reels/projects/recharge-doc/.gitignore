@@ -7,3 +7,7 @@ remotion/public/plates/
 assets/nokia-6230/
 renders_proxy/
 remotion/public/plates/
+blender/__pycache__/
+blender/queue.txt
+blender/done.txt
+remotion/public/audio/
