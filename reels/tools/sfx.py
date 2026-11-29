@@ -392,6 +392,141 @@ def score_nostalgia(dur=70.0, bpm=76, full_from=14.5):
     return norm(x, 0.8)
 
 
+
+# ---------------------------------------------------------------- documentary (recharge-doc) sounds
+def scratch_long():
+    return scratch(5.4, 22)
+
+
+def shimmer(dur=1.6):
+    """Sparkling grains as the digit turns into light."""
+    n = int(SR * dur)
+    out = np.zeros(n)
+    for _ in range(90):
+        f = rng.uniform(2500, 7000)
+        t0 = rng.uniform(0, dur - 0.2)
+        t = t_axis(0.18)
+        g = np.sin(2 * np.pi * f * t) * np.exp(-t * rng.uniform(18, 40))
+        i = int(SR * t0)
+        out[i:i + len(g)] += g * rng.uniform(0.2, 1)
+    e = np.minimum(1, t_axis(dur) / 0.3)
+    return norm(reverb(out * e, 1.2, 0.35), 0.5)
+
+
+def server_hum(dur=13.0):
+    t = t_axis(dur)
+    hum = sum(np.sin(2 * np.pi * f * t) * a for f, a in ((100, 0.5), (200, 0.25), (300, 0.12), (1200, 0.02)))
+    fans = lowpass(rng.standard_normal(len(t)), 1800) * 0.35
+    ticks = (rng.random(len(t)) < 0.0008) * rng.standard_normal(len(t)) * 0.4
+    e = np.minimum(1, t / 0.8) * np.minimum(1, (dur - t) / 0.8)
+    return norm((hum * 0.3 + fans + highpass(ticks, 4000)) * e, 0.45)
+
+
+def press_loop(dur=10.0, bpm=152):
+    """Rotary press: rhythmic roller thumps + metallic clatter + motor whine."""
+    t = t_axis(dur)
+    out = 0.15 * np.sin(2 * np.pi * 55 * t) + 0.06 * np.sin(2 * np.pi * 220 * t + 2 * np.sin(2 * np.pi * 3 * t))
+    beat = 60 / bpm
+    k = 0
+    while k * beat < dur:
+        i = int(SR * k * beat)
+        tt = t_axis(0.12)
+        thump = np.sin(2 * np.pi * 90 * tt) * np.exp(-tt * 40) * (1.0 if k % 2 == 0 else 0.6)
+        clank = highpass(rng.standard_normal(len(tt)), 2500) * np.exp(-tt * 60) * 0.5
+        out[i:i + len(tt)] += (thump + clank)[: len(out) - i]
+        k += 1
+    e = np.minimum(1, t / 0.5) * np.minimum(1, (dur - t) / 0.6)
+    return norm(lowpass(out, 6000) * e, 0.6)
+
+
+def printhead(dur=2.4):
+    t = t_axis(dur)
+    x = np.sign(np.sin(2 * np.pi * 38 * t)) * highpass(rng.standard_normal(len(t)), 3000) * 0.4 + 0.2 * np.sin(2 * np.pi * 2400 * t) * (np.sin(2 * np.pi * 19 * t) > 0)
+    e = np.minimum(1, t / 0.1) * np.minimum(1, (dur - t) / 0.2)
+    return norm(x * e, 0.4)
+
+
+def chop():
+    t = t_axis(0.6)
+    swish = bandpass_sweep(rng.standard_normal(len(t)), 5000, 900, q=1.5, steps=24) * np.exp(-t * 6) * 0.5
+    thud = np.sin(2 * np.pi * 70 * t) * np.exp(-t * 18)
+    clank = highpass(rng.standard_normal(len(t)), 1500) * np.exp(-t * 30) * 0.6
+    return norm(reverb(swish + thud + clank, 0.5, 0.15), 0.85)
+
+
+def truck(dur=4.0):
+    t = t_axis(dur)
+    eng = sum(np.sin(2 * np.pi * f * t * (1 + 0.02 * np.sin(2 * np.pi * 0.5 * t))) * a for f, a in ((42, 0.6), (84, 0.3), (126, 0.15)))
+    road = lowpass(rng.standard_normal(len(t)), 500) * 0.4
+    e = np.sin(np.pi * t / dur) ** 0.7
+    return norm((eng + road) * e, 0.55)
+
+
+def city_amb(dur=14.0):
+    """Indian street bed: traffic wash, distant two-tone horns, a cycle bell."""
+    t = t_axis(dur)
+    wash = lowpass(rng.standard_normal(len(t)), 700) * 0.5 + highpass(lowpass(rng.standard_normal(len(t)), 3000), 800) * 0.08
+    out = wash.copy()
+    for t0, f in ((1.2, 420), (4.5, 380), (8.1, 460), (11.0, 400)):
+        tt = t_axis(0.45)
+        horn = (np.sign(np.sin(2 * np.pi * f * tt)) * 0.5 + np.sign(np.sin(2 * np.pi * f * 1.26 * tt)) * 0.5)
+        horn = lowpass(horn, 2500) * np.minimum(1, tt / 0.02) * np.minimum(1, (0.45 - tt) / 0.05) * 0.18
+        i = int(SR * t0); out[i:i + len(tt)] += horn
+    tt = t_axis(0.9)
+    bell = (np.sin(2 * np.pi * 2900 * tt) + 0.5 * np.sin(2 * np.pi * 4100 * tt)) * np.exp(-tt * 5) * 0.2
+    i = int(SR * 6.3); out[i:i + len(tt)] += bell
+    e = np.minimum(1, t / 1.0) * np.minimum(1, (dur - t) / 1.0)
+    return norm(reverb(out * e, 1.5, 0.25)[: len(t)], 0.45)
+
+
+def card_slide():
+    t = t_axis(0.5)
+    x = bandpass_sweep(rng.standard_normal(len(t)), 1800, 3500, q=2, steps=20) * np.sin(np.pi * t / 0.5) ** 0.6
+    return norm(x, 0.45)
+
+
+DTMF = {"1": (697, 1209), "2": (697, 1336), "3": (697, 1477), "4": (770, 1209), "5": (770, 1336), "6": (770, 1477),
+        "7": (852, 1209), "8": (852, 1336), "9": (852, 1477), "*": (941, 1209), "0": (941, 1336), "#": (941, 1477)}
+
+
+def dtmf(key):
+    lo, hi = DTMF[key]
+    t = t_axis(0.13)
+    x = np.sin(2 * np.pi * lo * t) + np.sin(2 * np.pi * hi * t)
+    click = highpass(rng.standard_normal(len(t)), 3000) * np.exp(-t * 600) * 0.6
+    return norm(x * np.minimum(1, t / 0.004) * np.minimum(1, (0.13 - t) / 0.02) + click, 0.4)
+
+
+def dial_burst():
+    """Network tone after pressing call."""
+    t = t_axis(0.9)
+    x = (np.sin(2 * np.pi * 425 * t)) * ((t % 0.3) < 0.18)
+    return norm(lowpass(x, 3000) * 0.8, 0.35)
+
+
+def coin_clink():
+    f = rng.uniform(2800, 4200)
+    t = t_axis(0.35)
+    x = sum(np.sin(2 * np.pi * f * m * t) * a * np.exp(-t * d) for m, a, d in ((1, 1, 14), (2.4, 0.5, 22), (3.9, 0.3, 30)))
+    return norm(x, 0.5)
+
+
+def data_blip():
+    f = rng.uniform(900, 1600)
+    t = t_axis(0.12)
+    return norm(np.sin(2 * np.pi * f * t * (1 + 2 * t)) * np.exp(-t * 30), 0.35)
+
+
+def upi_ding():
+    """Modern bright two-note confirmation (original)."""
+    out = np.zeros(int(SR * 0.9))
+    for i, f in enumerate((1318.5, 1975.5)):
+        t = t_axis(0.6)
+        tone = (np.sin(2 * np.pi * f * t) + 0.3 * np.sin(2 * np.pi * 2 * f * t)) * np.exp(-t * 6)
+        s0 = int(SR * 0.11 * i); out[s0:s0 + len(t)] += tone
+    return norm(reverb(out, 0.6, 0.2), 0.5)
+
+
 LIBRARY = {
     "scratch": scratch,
     "scratch_short": lambda: scratch(0.9, 4),
@@ -405,6 +540,23 @@ LIBRARY = {
     "score_nostalgia": score_nostalgia,
     "score_explainer": lambda: score_nostalgia(62.0, 80, 0),
     "score_recharge3d": lambda: score_nostalgia(67.0, 76, 15.0),
+    "score_doc": lambda: score_nostalgia(93.0, 72, 11.5),
+    "scratch_long": scratch_long,
+    "shimmer": shimmer,
+    "server_hum": server_hum,
+    "press_loop": press_loop,
+    "printhead": printhead,
+    "chop": chop,
+    "truck": truck,
+    "city_amb": city_amb,
+    "card_slide": card_slide,
+    "dial_burst": dial_burst,
+    "coin_clink": coin_clink,
+    **{f"coin_clink{i}": coin_clink for i in range(1, 6)},
+    **{f"data_blip{i}": data_blip for i in range(1, 5)},
+    "data_blip": data_blip,
+    "upi_ding": upi_ding,
+    **{f"dtmf_{k if k not in '*#' else ('star' if k == '*' else 'hash')}": (lambda k=k: dtmf(k)) for k in "0123456789*#"},
     "whoosh": whoosh,
     "whoosh_down": whoosh_down,
     "whoosh_long": lambda: whoosh(0.9, 200, 7000),

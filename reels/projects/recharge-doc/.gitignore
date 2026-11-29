@@ -1,0 +1,9 @@
+renders/
+textures/out/
+remotion/node_modules/
+remotion/out/
+remotion/public/plates/
+# user-supplied third-party 3D model (license not included in the download) — keep out of git
+assets/nokia-6230/
+renders_proxy/
+remotion/public/plates/

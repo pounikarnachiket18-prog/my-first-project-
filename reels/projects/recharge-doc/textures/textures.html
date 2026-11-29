@@ -1,0 +1,188 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<!-- Texture sheet for the Blender scenes. Rendered to PNGs by textures/make.mjs -->
+<style>
+  @font-face { font-family: "VT323"; src: url(../fonts/vt323-latin-400-normal.woff2) format("woff2"); }
+  @font-face { font-family: "Noto Deva"; font-weight: 700; src: url(../fonts/noto-sans-devanagari-devanagari-700-normal.woff2) format("woff2"); }
+  @font-face { font-family: "Noto Deva"; font-weight: 800; src: url(../fonts/noto-sans-devanagari-devanagari-800-normal.woff2) format("woff2"); }
+  @font-face { font-family: "Bebas Neue"; src: url(../fonts/bebas-neue-latin-400-normal.woff2) format("woff2"); }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: transparent; font-family: Inter, sans-serif; }
+  #host { position: absolute; left: 0; top: 0; }
+
+  .card { position: relative; width: 900px; height: 400px; overflow: hidden; background: #f4eee2; display: flex; }
+  .card .cl { width: 300px; height: 100%; position: relative; color: #fff; padding: 34px 30px;
+    background: radial-gradient(circle at 20% 15%, #ff5a4a, #d42a20 55%, #a3160f); }
+  .card.data .cl { background: radial-gradient(circle at 20% 15%, #5aa8ff, #1f63c4 55%, #123d7d); }
+  .card .cl::after { content: ""; position: absolute; right: -40px; top: 0; bottom: 0; width: 80px; background: #f4eee2; border-radius: 50%; }
+  .card .brand { font: 800 34px Inter; letter-spacing: -.02em; }
+  .card .brand b { font-weight: 300; }
+  .card .mrp { font: 400 150px/1 "Bebas Neue"; margin-top: 26px; }
+  .card .pr { font: 700 19px/1.25 Inter; letter-spacing: .06em; margin-top: 8px; opacity: .92; }
+  .card .cr { flex: 1; position: relative; padding: 34px 30px 0 40px; color: #3a2a22; }
+  .card .hint { font: 600 22px Inter; color: #b0261d; }
+  .card.data .hint { color: #1f63c4; }
+  .card .panel { position: absolute; left: 30px; top: 92px; width: 540px; height: 116px; border-radius: 12px; background: #fbf8f1; overflow: hidden;
+    box-shadow: inset 0 0 0 2px rgba(0,0,0,.06); }
+  .card .digits { position: absolute; inset: 0; display: grid; place-items: center; white-space: nowrap; font: 600 44px "JetBrains Mono", monospace; color: #1b1b1b; }
+  .card .panel canvas { position: absolute; inset: 0; }
+  .card .meta { position: absolute; left: 40px; right: 30px; top: 236px; display: flex; justify-content: space-between; font: 500 20px "JetBrains Mono", monospace; color: #6a5a50; }
+  .card .terms { position: absolute; left: 40px; right: 30px; top: 282px; font: 400 17px/1.4 Inter; color: #8a7a70; }
+  .card .mrpline { position: absolute; left: 40px; bottom: 26px; font: 700 20px Inter; color: #3a2a22; }
+  .card.pinonly { background: transparent; }
+  .card.pinonly > * { visibility: hidden; }
+  .card.pinonly .cr, .card.pinonly .panel, .card.pinonly .digits { visibility: visible; }
+  .card.pinonly .cr > :not(.panel) { visibility: hidden; }
+  .card.pinonly .panel { background: transparent; box-shadow: none; }
+  .card.pinonly .digits { color: #fff; text-shadow: 0 0 6px rgba(255,255,255,.6); }
+
+  .card.mask { background: #000; }
+  .card.mask * { visibility: hidden; }
+  .card.mask .cr, .card.mask .panel, .card.mask .panel canvas { visibility: visible; }
+  .card.mask .cr > :not(.panel) { visibility: hidden; }
+  .card.mask .panel { background: #000; box-shadow: none; }
+  .coin { width: 1024px; height: 1024px; background: #000; }
+  .lcd { position: relative; width: 560px; height: 440px; background: linear-gradient(160deg, #bcd57e, #94b45c); color: #1f2c12;
+    font: 400 64px/1.02 VT323; padding: 26px 34px; overflow: hidden; }
+  .lcd::after { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(0deg, rgba(0,0,0,.05) 0 3px, transparent 3px 6px),
+    radial-gradient(ellipse at 50% 40%, transparent 50%, rgba(0,0,0,.18)); }
+  .lcd .bar { display: flex; justify-content: space-between; font-size: 42px; opacity: .85; margin-bottom: 14px; }
+  .lcd .c { text-align: center; }
+  .lcd .ok { position: absolute; left: 34px; right: 34px; bottom: 20px; display: flex; justify-content: space-between; font-size: 44px; }
+  .lcd .prog { margin: 18px auto 0; width: 360px; height: 34px; border: 4px solid #1f2c12; padding: 4px; }
+  .lcd .prog i { display: block; height: 100%; background: #1f2c12; }
+  /* colour TFT theme (Nokia 6230-era square screen) */
+  body.tft .lcd { width: 480px; height: 480px; padding: 22px 26px; color: #0b2340; font: 700 46px/1.12 Inter;
+    background: radial-gradient(circle at 30% 10%, #ffffff, #d7ebff 45%, #8fbfec 100%); }
+  body.tft .lcd::after { background: repeating-linear-gradient(0deg, rgba(0,0,0,.03) 0 2px, transparent 2px 4px); }
+  body.tft .lcd .bar { font: 700 26px Inter; color: #1d4d86; margin-bottom: 18px; }
+  body.tft .lcd .ok { font: 700 32px Inter; color: #1d4d86; left: 26px; right: 26px; bottom: 16px; }
+  body.tft .lcd .prog { border-color: #1d4d86; width: 300px; height: 30px; }
+  body.tft .lcd .prog i { background: #1d6fd1; }
+</style></head>
+<body><div id="host"></div>
+<script>
+const PIN = "8413 2097 5562 3108";
+let seed = 77; const rnd = () => ((seed = (seed * 1664525 + 1013904223) % 4294967296) / 4294967296); const R = (a, b) => a + rnd() * (b - a);
+const easeIO = (x) => (x < 0.5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2);
+const host = document.getElementById("host");
+
+function card({ variant = "", digits = true, silver = null, mask = false, mrp = "₹10", brand = "TALK<b>TIME</b>", pr = "PREPAID<br>RECHARGE<br>VOUCHER" } = {}) {
+  host.innerHTML = `<div class="card ${variant}"><div class="cl"><div class="brand">${brand}</div><div class="mrp">${mrp}</div><div class="pr">${pr}</div></div>
+    <div class="cr"><div class="hint">Scratch here to get your recharge PIN ▶</div>
+    <div class="panel"><div class="digits" style="visibility:${digits ? "visible" : "hidden"}">${PIN}</div><canvas width="540" height="116"></canvas></div>
+    <div class="meta"><span>SR0049217</span><span>VALID TILL 31-12-2008</span></div>
+    <div class="terms">Dial *120*PIN# or call customer care to recharge.<br>Do not accept if scratched. Not for resale.</div>
+    <div class="mrpline">MRP ${mrp}.00 (incl. of all taxes)</div></div></div>`;
+  const cv = host.querySelector("canvas");
+  if (mask) host.firstElementChild.classList.add("mask");
+  if (silver !== null) drawSilver(cv, silver, mask);
+  return host.firstElementChild;
+}
+let base = null;
+function drawSilver(canvas, p, white = false) {
+  const W = canvas.width, H = canvas.height;
+  if (!base) {
+    seed = 77;
+    base = document.createElement("canvas"); base.width = W; base.height = H;
+    const b = base.getContext("2d");
+    const g = b.createLinearGradient(0, 0, W, H);
+    g.addColorStop(0, "#8f969f"); g.addColorStop(0.3, "#e6e9ec"); g.addColorStop(0.55, "#a5acb6"); g.addColorStop(0.8, "#eef0f2"); g.addColorStop(1, "#8f969f");
+    b.fillStyle = g; b.fillRect(0, 0, W, H);
+    for (let i = 0; i < 1800; i++) { b.fillStyle = `rgba(${rnd() < 0.5 ? "255,255,255" : "60,66,76"},${R(0.05, 0.22)})`; b.fillRect(R(0, W), R(0, H), R(1, 3), R(1, 3)); }
+    b.font = "700 26px Inter"; b.fillStyle = "rgba(80,86,96,.35)"; b.textAlign = "center";
+    for (let x = 90; x < W; x += 180) b.fillText("SCRATCH", x, H / 2 + 9);
+  }
+  const ctx = canvas.getContext("2d");
+  ctx.clearRect(0, 0, W, H);
+  if (white) { ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, W, H); } else ctx.drawImage(base, 0, 0);
+  if (p <= 0) return;
+  ctx.globalCompositeOperation = "destination-out";
+  ctx.lineWidth = 44; ctx.lineCap = "round"; ctx.lineJoin = "round";
+  ctx.beginPath();
+  const n = Math.max(2, Math.round(400 * p));
+  for (let i = 0; i <= n; i++) { const q = scratchPath((i / n) * p); i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y); }
+  ctx.stroke();
+  if (p >= 1) ctx.fillRect(0, 0, W, H);
+  ctx.globalCompositeOperation = "source-over";
+}
+function scratchPath(u) { return { x: 22 + u * 496, y: 58 + 40 * Math.sin(u * Math.PI * 2 * 7.5) }; }
+
+function lcd(html, cls = "") {
+  host.innerHTML = `<div class="lcd ${cls}"><div class="bar"><span>▮▮▮▯ TALKTIME</span><span>▭</span></div>${html}</div>`;
+  return host.firstElementChild;
+}
+function coin() {
+  // height map of a ₹1 reverse: raised rim, ₹ symbol, big 1, ring legend, year
+  host.innerHTML = `<div class="coin"><svg width="1024" height="1024" viewBox="0 0 1024 1024">
+    <defs><filter id="soft"><feGaussianBlur stdDeviation="3"/></filter>
+      <path id="top" d="M 162 512 A 350 350 0 0 1 862 512"/><path id="bot" d="M 172 540 A 340 340 0 0 0 852 540"/></defs>
+    <circle cx="512" cy="512" r="508" fill="#9a9a9a"/>
+    <circle cx="512" cy="512" r="470" fill="#4a4a4a"/>
+    <circle cx="512" cy="512" r="455" fill="none" stroke="#7a7a7a" stroke-width="6"/>
+    <g filter="url(#soft)" fill="#e8e8e8">
+      <text font-family="Noto Deva" font-weight="800" font-size="74" letter-spacing="6"><textPath href="#top" startOffset="50%" text-anchor="middle">भारत  ·  INDIA</textPath></text>
+      <text font-family="Inter" font-weight="800" font-size="64" letter-spacing="10"><textPath href="#bot" startOffset="50%" text-anchor="middle">2008</textPath></text>
+      <text x="560" y="690" text-anchor="middle" font-family="Inter" font-weight="800" font-size="430">1</text>
+      <text x="345" y="560" text-anchor="middle" font-family="Inter" font-weight="800" font-size="150">₹</text>
+    </g></svg></div>`;
+  return host.firstElementChild;
+}
+function sheet(kind) {
+  // press sheet: 3 x 5 vouchers; every card gets its own (fictional) PIN
+  let sd = 4471; const r = () => ((sd = (sd * 1664525 + 1013904223) % 4294967296) / 4294967296);
+  const pins = Array.from({ length: 15 }, (_, i) => i === 7 ? PIN : Array.from({ length: 4 }, () => String(Math.floor(r() * 9000) + 1000)).join(" "));
+  host.innerHTML = `<div class="sheet" style="width:2860px;height:2120px;background:#f6f2ea;padding:30px;display:grid;grid-template-columns:repeat(3,900px);gap:20px 30px"></div>`;
+  const sh = host.firstElementChild;
+  pins.forEach((pn) => {
+    const c = card({ digits: kind !== "design", silver: kind === "coat" ? 0 : null });
+    c.querySelector(".digits").textContent = pn;
+    if (kind === "coat") drawSilver(c.querySelector("canvas"), 0);
+    sh.appendChild(c);
+  });
+  host.innerHTML = ""; host.appendChild(sh);
+  return sh;
+}
+function board(kind) {
+  const H = {
+    shop: `<div style="width:1800px;height:420px;background:linear-gradient(#ffd23f,#f5b800);border:14px solid #b81d13;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:Inter;color:#b81d13">
+      <div style="font:800 150px/1 'Noto Deva'">मोबाइल रिचार्ज</div>
+      <div style="font:800 76px/1.1 Inter;letter-spacing:4px;color:#14213d;white-space:nowrap">NEW BHARAT MOBILE · RECHARGE HERE</div>
+      <div style="font:700 48px Inter;color:#14213d;margin-top:8px">STD · PCO · XEROX · SIM CARDS</div></div>`,
+    poster: `<div style="width:600px;height:840px;background:linear-gradient(160deg,#e8342a,#9e1209);color:#fff;font-family:Inter;padding:40px;position:relative;overflow:hidden">
+      <div style="font:800 54px Inter">TALK<span style="font-weight:300">TIME</span></div>
+      <div style="font:400 260px/1 'Bebas Neue';margin-top:50px">₹10</div>
+      <div style="font:800 64px/1.05 Inter;margin-top:10px">FULL<br>TALKTIME*</div>
+      <div style="font:800 64px/1.1 'Noto Deva';margin-top:30px;color:#ffd23f">अब हर कॉल<br>सस्ती!</div>
+      <div style="position:absolute;bottom:30px;left:40px;font:500 22px Inter;opacity:.8">*Illustrative offer</div></div>`,
+    rate: `<div style="width:700px;height:900px;background:#14213d;color:#fff;font-family:Inter;padding:40px;border:10px solid #ffd23f">
+      <div style="font:800 70px 'Noto Deva';color:#ffd23f;text-align:center">रिचार्ज रेट</div>
+      ${[["₹10","Talktime ₹7.80"],["₹20","Talktime ₹16"],["₹55","Full Talktime"],["₹98","2G Data 1 GB"],["₹149","Local+STD"]].map(([a,b])=>`<div style="display:flex;justify-content:space-between;font:700 56px Inter;padding:22px 0;border-bottom:3px dashed rgba(255,255,255,.3)"><span style="color:#ffd23f">${a}</span><span style="font-size:42px;align-self:center">${b}</span></div>`).join("")}
+      <div style="font:500 26px Inter;opacity:.7;margin-top:20px">Illustrative rates</div></div>`,
+  };
+  host.innerHTML = H[kind];
+  return host.firstElementChild;
+}
+function upi(state) {
+  const top = `<div style="height:90px;display:flex;align-items:center;justify-content:space-between;padding:0 40px;font:600 34px Inter;color:#111"><span>9:41</span><span>▮▮▮ ◔ ▭</span></div>`;
+  const body = state === "pay" ? `
+    <div style="padding:30px 50px;font-family:Inter;color:#14181f">
+      <div style="font:800 64px Inter">Mobile Recharge</div>
+      <div style="margin-top:50px;font:600 30px Inter;color:#6a7280">MOBILE NUMBER</div>
+      <div style="font:700 58px Inter;margin-top:10px">98XXX XXX10</div>
+      <div style="margin-top:40px;display:flex;gap:20px">${["Prepaid","Talktime","Data"].map((t,i)=>`<div style="padding:16px 30px;border-radius:40px;font:700 32px Inter;${i===0?"background:#14181f;color:#fff":"background:#eef1f5"}">${t}</div>`).join("")}</div>
+      <div style="margin-top:60px;font:600 30px Inter;color:#6a7280">AMOUNT</div>
+      <div style="font:800 150px Inter;margin-top:4px">₹10</div>
+      <div style="margin-top:70px;height:150px;border-radius:40px;background:#1a7f5a;color:#fff;display:grid;place-items:center;font:800 56px Inter">Pay ₹10 via UPI</div>
+      <div style="margin-top:30px;text-align:center;font:600 28px Inter;color:#6a7280">Generic UPI recharge screen · illustrative</div></div>`
+  : `<div style="padding:30px 50px;font-family:Inter;color:#14181f;text-align:center">
+      <div style="margin:140px auto 0;width:300px;height:300px;border-radius:50%;background:#1a7f5a;color:#fff;display:grid;place-items:center;font:800 190px Inter">✓</div>
+      <div style="margin-top:70px;font:800 76px/1.1 Inter">Recharge<br>Successful</div>
+      <div style="margin-top:40px;font:700 52px Inter;color:#1a7f5a">₹10 · Paid via UPI</div>
+      <div style="margin-top:30px;font:600 34px Inter;color:#6a7280">98XXX XXX10 · just now</div></div>`;
+  host.innerHTML = `<div style="width:1000px;height:2100px;background:#fff">${top}${body}</div>`;
+  return host.firstElementChild;
+}
+window.TEX = { card, lcd, coin, sheet, board, upi, PIN, scratchPath, easeIO };
+window.TEX_READY = Promise.all([document.fonts.load("64px VT323"), document.fonts.load("150px 'Bebas Neue'")]).then(() => document.fonts.ready);
+</script></body></html>
