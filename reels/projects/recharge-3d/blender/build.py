@@ -556,11 +556,13 @@ def shot_phone():
     first = phone_lcd_sequence(n, state)
     card, coin, ph = make_desk_set(card_tex="card_scratched.png", phone_lcd=first, phone_seq=(first, n))
     keys = ph["keys"]
+    rest = {lb: k.location.copy() for lb, k in keys.items()}
+    down = Vector((0, 0, 0.0011))
     for pf, d in press:
         k = keys[d]
-        key(k, pf - 1, location=k.location.copy())
-        key(k, pf, location=k.location - Vector((0, 0, 0.0011)))
-        key(k, pf + 2, location=k.location.copy() + Vector((0, 0, 0.0011)) if False else k.location.copy())
+        key(k, pf - 1, location=rest[d].copy())
+        key(k, pf, location=rest[d] - down)
+        key(k, pf + 2, location=rest[d].copy())
     # each key has a rest/pressed/rest triplet; recompute rest positions cleanly
     for lb, k in keys.items():
         if k.animation_data:
