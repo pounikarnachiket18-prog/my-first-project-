@@ -349,6 +349,58 @@ def iphone(name, loc=(0, 0, 0), rotz=0.0, screen_path=None, seq=None):
     return root
 
 
+# ===================================================================== ANTIQUE DESK (user-supplied USDZ)
+DESK_USD = os.path.join(PROJ, "assets", "antique-desk", "desk.usdz")
+DESK_OFFSET = Vector((0.05, 0.2, -0.78))   # puts the desk's free front-centre under our hero zone, desktop at z=0
+V1_DESK_PARTS = ("desk", "wall", "cup") + tuple(f"book{i}" for i in range(4)) + tuple(f"pen{i}" for i in range(4))
+
+
+def antique_desk():
+    before = set(bpy.data.objects)
+    bpy.ops.wm.usd_import(filepath=DESK_USD)
+    new = [o for o in bpy.data.objects if o not in before]
+    holder = B.empty("antique_desk", tuple(DESK_OFFSET))
+    for o in new:
+        if o.parent is None:
+            mw = o.matrix_world.copy(); o.parent = holder; o.matrix_world = holder.matrix_world @ mw
+    bpy.context.view_layer.update()
+    byname = {o.name: o for o in new}
+    for o in new:  # the chair would block the low desk-level cameras
+        if o.name.startswith("Chair"):
+            o.hide_render = True
+    def move(prefix, desk_xy, rotz=None):
+        o = next((x for x in new if x.name == prefix), None)
+        if o is None:
+            return
+        t = o.matrix_world.translation.copy()
+        o.matrix_world.translation = Vector((desk_xy[0] + DESK_OFFSET.x, desk_xy[1] + DESK_OFFSET.y, t.z))
+        bpy.context.view_layer.update()
+    # clear the front-centre for the card, coin and phones
+    move("Open_book", (-0.47, -0.2))
+    move("Magnifier", (-0.3, -0.3))
+    # warm practical light from the twin banker's lamp
+    for x in (0.33, 0.62):
+        ld = bpy.data.lights.new(f"lampbulb{x}", "POINT"); ld.energy = 9; ld.color = (1.0, 0.72, 0.42); ld.shadow_soft_size = 0.03
+        lo = B.link(bpy.data.objects.new(f"lampbulb{x}", ld)); lo.location = (x + DESK_OFFSET.x, -0.09 + DESK_OFFSET.y, 1.1 + DESK_OFFSET.z)
+    return holder
+
+
+_desk_set_orig = B.make_desk_set
+
+
+def _desk_set_antique(*a, **kw):
+    res = _desk_set_orig(*a, **kw)
+    for n in V1_DESK_PARTS:
+        o = bpy.data.objects.get(n)
+        if o:
+            bpy.data.objects.remove(o, do_unlink=True)
+    antique_desk()
+    return res
+
+
+B.make_desk_set = _desk_set_antique
+
+
 # ===================================================================== S01 HOOK
 S01A_N, S01A_SCR0 = 180, 15  # 7.5 s at 24 fps; scratching starts at frame 15
 N24 = 128
