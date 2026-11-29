@@ -127,7 +127,7 @@
   #invalid { position: absolute; left: 0; right: 0; top: 1410px; text-align: center; font: 700 34px var(--mono); color: var(--red); opacity: 0; text-shadow: 0 4px 16px rgba(0,0,0,.9); }
 
   /* S6 */
-  .split { position: absolute; left: 80px; right: 80px; top: 1190px; padding: 28px 30px; }
+  .split { position: absolute; left: 80px; right: 80px; top: 1300px; padding: 28px 30px; }
   .split .ttl { font: 700 38px var(--ui); margin-bottom: 20px; }
   .split .bar { display: flex; height: 80px; border-radius: 16px; overflow: hidden; }
   .split .bar div { height: 100%; transform-origin: 0 50%; transform: scaleX(0); display: grid; place-items: center; font: 800 24px var(--ui); color: #1a1206; }
@@ -542,7 +542,7 @@ tl.fromTo("#black", { opacity: 1 }, { opacity: 0, duration: 0.8, ease: "power1.o
   tl.fromTo(chip, { scale: 1 }, { scale: 1.18, duration: 0.15, yoyo: true, repeat: 1, immediateRender: false }, act);
   sfx(act, "ding", 0.55);
   const shopP = (META.route && META.route.points && META.route.points.shop) || [300, 1100];
-  Object.assign($("#bhaiya").style, { left: Math.min(620, shopP[0] + 80) + "px", top: shopP[1] + 40 + "px" });
+  Object.assign($("#bhaiya").style, { left: "560px", top: "1150px" });
   tl.fromTo("#bhaiya", { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.5 }, a + 3.6);
   cap("Cards were switched *ON* only after a distributor bought them. A stolen box? *Worthless.*", a + 1.6, b);
 }
@@ -574,7 +574,7 @@ tl.fromTo("#black", { opacity: 1 }, { opacity: 0, duration: 0.8, ease: "power1.o
   const pk0 = a + 2.6 + 5 / 15, pk1 = a + 2.6 + 39 / 15;
   tl.to("#codeP", { opacity: 0, y: -20, duration: 0.4 }, a + 2.2);
   const php = (META.network && META.network.points && META.network.points.phone) || [356, 1768];
-  pinLabel(host, "network", "phone", `YOUR PHONE<small>sends the request</small>`, { t: a + 2.4, up: 40, at: [php[0], php[1] - 210] });
+  pinLabel(host, "network", "phone", `YOUR PHONE<small>sends the request</small>`, { t: a + 2.4, up: 40, at: [php[0], php[1] - 250] });
   [["tower", "CELL TOWER", "nearest site"], ["switch", "SWITCHING CENTRE", "routes it"], ["gw", "USSD GATEWAY", "reads *120*"], ["op", "OPERATOR", "voucher + billing"]]
     .forEach(([k, n1, n2], i) => pinLabel(host, "network", k, `${n1}<small>${n2}</small>`, { t: a + 2.52 + i * 0.12, up: 70 }));
   for (let i = 0; i < 5; i++) sfx(pk0 + (i / 4) * (pk1 - pk0), "loading_blip", 0.5);
