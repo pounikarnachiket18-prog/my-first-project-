@@ -37,13 +37,20 @@ const oi = args.indexOf("--vo-offset");
 const VO_OFFSET = oi >= 0 ? Number(args[oi + 1]) : 0;
 
 const HOOK_DUR = Number(probe(HOOK));
-const HOOK_END = 10.0, EXP_CUT = 62.5, EXP_END = 65.6, DUR = 70, FPS = 30;   // keep in sync with overlay.html
+const HOOK_END = 10.0, EXP_CUT = 62.5, EXP_END = 65.6, DUR = 71, FPS = 30;   // keep in sync with overlay.html
+const BASE_DUR = 70;   // base picture length; the end card is opaque, so the last second is padded at mux time
 const SH = HOOK_DUR / HOOK_END;                    // hook speed (~1.67x)
 const SE = EXP_CUT / (EXP_END - HOOK_END);         // explainer speed (~1.26x)
 const EXP_AUDIO_LEN = probe(EXPL) / SE;            // let the explainer's music tail run into the end card
 const SMS = path.join(HERE, "assets/nokia_sms.wav");
 const SUCCESS_HOOK = 8.3;                           // "Recharge Successful" on the hook's Nokia
-const SMS_AT = [SUCCESS_HOOK, HOOK_END + 58.1 / SE]; // ...and the operator's SMS bubble in step 7 (source 58.1 s)
+// voiceover: align the one-take ElevenLabs file to script.json (writes build/vo_timing.json + build/vo_placed.wav)
+const VO_TIMING = path.join(BUILD, "vo_timing.json");
+if (VO) run("python3", [path.join(HERE, "tools/align_vo.py"), VO, "--report", `--reel=${DUR}`]);
+const timing = VO ? JSON.parse(fs.readFileSync(VO_TIMING, "utf8")) : null;
+const VO_TRACK = VO ? path.join(BUILD, "vo_placed.wav") : null;
+// Nokia beeps: the hook's success screen, then the operator SMS bubble in step 7 (source 58.1 s); the aligner may nudge the 2nd
+const SMS_AT = timing ? timing.sms : [SUCCESS_HOOK, HOOK_END + 58.1 / SE];
 
 function probe(f) {
   return Number(spawnSync("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", f]).stdout.toString().trim());
@@ -73,7 +80,7 @@ const baseGraph = [
     `geq=lum='lum(X,Y)':cb='cb(X,Y)':cr='cr(X,Y)':a='255*min(1,Y/40)*min(1,(H-Y)/40)'[em]`,
   `[ea][em]overlay=0:1545:enable='gte(t,15.0)',vignette=PI/4.2,` +
     `setpts=PTS/${SE.toFixed(6)},fps=${FPS},trim=duration=${(EXP_END - HOOK_END).toFixed(3)},setpts=PTS-STARTPTS,format=yuv420p[e]`,
-  `color=c=black:s=1080x1920:r=${FPS}:d=${(DUR - EXP_END).toFixed(3)},setsar=1,format=yuv420p[k]`,
+  `color=c=black:s=1080x1920:r=${FPS}:d=${(BASE_DUR - EXP_END).toFixed(3)},setsar=1,format=yuv420p[k]`,
   `[h][e][k]concat=n=3:v=1:a=0,noise=alls=7:allf=t,format=yuv420p[base]`,
 ].join(";");
 const BASE_KEY = path.join(BUILD, "base.graph.txt");
@@ -88,9 +95,9 @@ if (!fs.existsSync(BASE) || !fs.existsSync(BASE_KEY) || fs.readFileSync(BASE_KEY
 
 // ------------------------------------------------------------------ 3a. captions (Hinglish, from script.json or the aligned voiceover)
 const SCRIPT = JSON.parse(fs.readFileSync(path.join(HERE, "script.json"), "utf8"));
-const VO_TIMING = path.join(BUILD, "vo_timing.json");   // written by align_vo.py once a real voiceover is in
-const timing = fs.existsSync(VO_TIMING) ? JSON.parse(fs.readFileSync(VO_TIMING, "utf8")) : null;
-const capLines = SCRIPT.lines.map((l, i) => ({ start: timing ? timing[i].start : l.start, end: timing ? timing[i].end : l.end, text: l.roman }));
+const capLines = SCRIPT.lines.map((l, i) => (timing
+  ? { start: timing.lines[i].start, end: timing.lines[i].end, segs: timing.lines[i].segs, text: l.roman }
+  : { start: l.start, end: l.end, text: l.roman }));
 const CAPJS = path.join(BUILD, "captions.js");
 const capSrc = `window.CAPTION_LINES = ${JSON.stringify(capLines, null, 1)};\n`;
 if (!fs.existsSync(CAPJS) || fs.readFileSync(CAPJS, "utf8") !== capSrc) fs.writeFileSync(CAPJS, capSrc);
@@ -116,7 +123,7 @@ if (previewTimes) {
     const ov = path.join(dir, `ov_${i}.png`);
     fs.writeFileSync(ov, await shot());
     const o = path.join(dir, `${String(i).padStart(2, "0")}.png`);
-    run("ffmpeg", ["-v", "error", "-y", "-ss", String(t), "-i", BASE, "-i", ov, "-filter_complex", "[0:v][1:v]overlay", "-frames:v", "1", o]);
+    run("ffmpeg", ["-v", "error", "-y", "-ss", String(Math.min(t, BASE_DUR - 0.3)), "-i", BASE, "-i", ov, "-filter_complex", "[0:v][1:v]overlay", "-frames:v", "1", o]);
     outs.push(o);
   }
   await browser.close();
@@ -172,14 +179,14 @@ const audio = [
     `afade=t=out:st=${expFadeStart.toFixed(3)}:d=2.2,aresample=48000,adelay=${HOOK_END * 1000}:all=1[ea]`,
   `[4:a]volume=0.55,aresample=48000[sa]`,
   ...(VO
-    ? [`[5:a]aresample=48000,pan=stereo|c0=c0|c1=c0,adelay=${Math.round(VO_OFFSET * 1000)}:all=1,apad,asplit=2[vo][key]`,
+    ? [`[5:a]aresample=48000,pan=stereo|c0=c0|c1=c0,apad,asplit=2[vo][key]`,
        `[ha][ea][sa][sms]amix=inputs=4:normalize=0:duration=longest,atrim=0:${DUR}[bed0]`,
        `[bed0][key]sidechaincompress=threshold=0.02:ratio=8:attack=15:release=400:makeup=1[bed]`,
        `[bed][vo]amix=inputs=2:normalize=0:weights=1 1.6:duration=first,atrim=0:${DUR},loudnorm=I=-14:TP=-1.5:LRA=11,aresample=48000[a]`]
     : [`[ha][ea][sa][sms]amix=inputs=4:normalize=0:duration=longest,atrim=0:${DUR},loudnorm=I=-14:TP=-1.5:LRA=11,aresample=48000[a]`]),
 ].join(";");
-run("ffmpeg", ["-v", "error", "-stats", "-y", "-i", HOOK, "-i", EXPL, "-i", BASE, "-i", OVL, "-i", SFX, "-i", VO || SMS, "-i", SMS,
-  "-filter_complex", `[2:v][3:v]overlay=format=auto,format=yuv420p[v];${audio}`,
+run("ffmpeg", ["-v", "error", "-stats", "-y", "-i", HOOK, "-i", EXPL, "-i", BASE, "-i", OVL, "-i", SFX, "-i", VO_TRACK || SMS, "-i", SMS,
+  "-filter_complex", `[2:v]tpad=stop_mode=add:stop_duration=${DUR - BASE_DUR}:color=black[bv];[bv][3:v]overlay=format=auto,format=yuv420p[v];${audio}`,
   "-map", "[v]", "-map", "[a]", "-t", String(DUR),
   "-c:v", "libx264", "-preset", "slow", "-crf", "19", "-maxrate", "9M", "-bufsize", "18M", "-tune", "grain", "-profile:v", "high", "-pix_fmt", "yuv420p",
   "-color_primaries", "bt709", "-color_trc", "bt709", "-colorspace", "bt709",

@@ -127,7 +127,7 @@
 
 <script src="build/captions.js"></script>
 <script>
-const HOOK_END = 10.0, EXP_END = 65.6, DUR = 70, FPS = 30;   // keep in sync with build.mjs
+const HOOK_END = 10.0, EXP_END = 65.6, DUR = 71, FPS = 30;   // keep in sync with build.mjs
 const SE = 62.5 / (EXP_END - HOOK_END);                 // explainer speed factor
 const ex = (t) => HOOK_END + t / SE;                     // explainer source time -> reel time
 const CHAPTERS = [17.73, 23.73, 29.73, 35.73, 42.73, 49.73].map(ex);
@@ -176,10 +176,36 @@ const CHUNKS = [];
     const words = line.text.split(/[ \t\n]+/).filter(Boolean);   // "Just\u00a0Know\u00a0It" stays one token
     const core = (w) => w.replace(/[^A-Za-z0-9']/g, "").length + 2;
     const pause = (w) => (/\.\.\.$/.test(w) ? 4 : /[.?!]$/.test(w) ? 2.5 : /,$/.test(w) ? 1.2 : 0);
-    const total = words.reduce((a, w, i) => a + core(w) + (i < words.length - 1 ? pause(w) : 0), 0);
-    const k = (line.end - line.start) / total;
-    let t = line.start;
-    const timed = words.map((w, i) => { const t0 = t; t += core(w) * k; const t1 = t; if (i < words.length - 1) t += pause(w) * k; return { w, t0, t1 }; });
+    // spread words over a time span by length (+ pauses after punctuation)
+    const spread = (ws, a, b) => {
+      const total = ws.reduce((s, w, i) => s + core(w) + (i < ws.length - 1 ? pause(w) : 0), 0);
+      const k = (b - a) / total; let t = a;
+      return ws.map((w, i) => { const t0 = t; t += core(w) * k; const t1 = t; if (i < ws.length - 1) t += pause(w) * k; return { w, t0, t1 }; });
+    };
+    // with the real voice: split the line into phrases at punctuation; if they match the spoken
+    // segments one-to-one (or can be merged in order), time each phrase to its own segment
+    let timed = null;
+    if (line.segs && line.segs.length > 1) {
+      const phrases = []; let cur = [];
+      words.forEach((w) => { cur.push(w); if (/(\.\.\.|…|[.?!,])$/.test(w)) { phrases.push(cur); cur = []; } });
+      if (cur.length) phrases.push(cur);
+      const S = line.segs.length;
+      if (phrases.length >= S) {
+        // merge phrases into S groups, splitting where the segment and phrase lengths line up best
+        const lens = phrases.map((p) => p.reduce((s, w) => s + core(w), 0));
+        const segLen = line.segs.map(([a, b]) => b - a), segTot = segLen.reduce((a, b) => a + b, 0), phTot = lens.reduce((a, b) => a + b, 0);
+        const groups = []; let pi = 0;
+        for (let si = 0; si < S; si++) {
+          const g = [phrases[pi++]]; let acc = lens[pi - 1] / phTot;
+          const target = line.segs.slice(0, si + 1).reduce((s, [a, b]) => s + (b - a), 0) / segTot;
+          const cum = () => lens.slice(0, pi).reduce((a, b) => a + b, 0) / phTot;
+          while (pi < phrases.length - (S - si - 1) && (si === S - 1 || Math.abs(cum() + lens[pi] / phTot - target) < Math.abs(cum() - target))) g.push(phrases[pi++]);
+          groups.push(g.flat());
+        }
+        timed = groups.flatMap((g, si) => spread(g, line.segs[si][0], line.segs[si][1]));
+      }
+    }
+    if (!timed) timed = spread(words, line.start, line.end);
     let cur = [];
     const flush = () => { if (cur.length) CHUNKS.push({ words: cur, s: cur[0].t0 - 0.06, e: cur[cur.length - 1].t1 }); cur = []; };
     timed.forEach((tw, i) => {
