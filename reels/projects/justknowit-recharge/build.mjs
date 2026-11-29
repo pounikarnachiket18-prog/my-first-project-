@@ -1,14 +1,15 @@
 #!/usr/bin/env node
 /**
- * Just Know It — "₹10 scratch card" reel (60 s, 1080x1920, 30 fps).
+ * Just Know It — "₹10 scratch card" reel (70 s, 1080x1920, 30 fps).
  *
- *   hook.mp4      (10.03 s) -> 0.0–6.0 s   sped up 1.67x, sparkle watermark replaced by the brain logo
- *   explainer.mp4 (0–62.5 s) -> 6.0–55.6 s  sped up 1.26x, crimson "documentary" grade, old @handle removed
- *   end card                -> 55.6–60 s   "Follow Just Know It"
+ *   hook.mp4      (10.03 s) -> 0–10 s      natural speed, sparkle watermark replaced by the brain logo
+ *   explainer.mp4 (0–62.5 s) -> 10–65.6 s   sped up 1.12x, crimson "documentary" grade, old @handle removed
+ *   end card                -> 65.6–70 s   "Follow Just Know It"
+ *   voiceover (optional)    -> --vo voice.mp3 [--vo-offset 0.3]; music and SFX duck under it
  *   overlay.html            -> motion graphics + branding on every frame (rendered with Playwright)
  *
  * Usage (from this folder):
- *   node build.mjs <hook.mp4> <explainer.mp4>                 # full render -> ../../output/justknowit-recharge.mp4
+ *   node build.mjs <hook.mp4> <explainer.mp4> [--vo vo.mp3]   # full render -> ../../output/justknowit-recharge.mp4
  *   node build.mjs <hook.mp4> <explainer.mp4> --preview 1,4,7  # stills at those seconds -> ../../output/justknowit-recharge-contact.jpg
  */
 import { spawn, spawnSync } from "node:child_process";
@@ -26,16 +27,23 @@ fs.mkdirSync(OUT, { recursive: true });
 fs.mkdirSync(BUILD, { recursive: true });
 
 const args = process.argv.slice(2);
-const [HOOK, EXPL] = args.filter((a) => !a.startsWith("--") && /\.(mp4|mov|m4v)$/i.test(a)).map((p) => path.resolve(p));
+const [HOOK, EXPL] = args.filter((a, i) => !a.startsWith("--") && args[i - 1] !== "--vo" && /\.(mp4|mov|m4v)$/i.test(a)).map((p) => path.resolve(p));
 if (!HOOK || !EXPL) { console.error("usage: node build.mjs <hook.mp4> <explainer.mp4> [--preview t1,t2,...]"); process.exit(1); }
 const pi = args.indexOf("--preview");
 const previewTimes = pi >= 0 ? String(args[pi + 1] || "").split(",").filter(Boolean).map(Number) : null;
+const vi = args.indexOf("--vo");
+const VO = vi >= 0 ? path.resolve(args[vi + 1]) : null;
+const oi = args.indexOf("--vo-offset");
+const VO_OFFSET = oi >= 0 ? Number(args[oi + 1]) : 0;
 
 const HOOK_DUR = Number(probe(HOOK));
-const HOOK_END = 6.0, EXP_CUT = 62.5, EXP_END = 55.6, DUR = 60, FPS = 30;
+const HOOK_END = 10.0, EXP_CUT = 62.5, EXP_END = 65.6, DUR = 70, FPS = 30;   // keep in sync with overlay.html
 const SH = HOOK_DUR / HOOK_END;                    // hook speed (~1.67x)
 const SE = EXP_CUT / (EXP_END - HOOK_END);         // explainer speed (~1.26x)
 const EXP_AUDIO_LEN = probe(EXPL) / SE;            // let the explainer's music tail run into the end card
+const SMS = path.join(HERE, "assets/nokia_sms.wav");
+const SUCCESS_HOOK = 8.3;                           // "Recharge Successful" on the hook's Nokia
+const SMS_AT = [SUCCESS_HOOK, HOOK_END + 58.1 / SE]; // ...and the operator's SMS bubble in step 7 (source 58.1 s)
 
 function probe(f) {
   return Number(spawnSync("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", f]).stdout.toString().trim());
@@ -63,10 +71,14 @@ const baseGraph = [
   `color=c=black:s=1080x1920:r=${FPS}:d=${(DUR - EXP_END).toFixed(3)},setsar=1,format=yuv420p[k]`,
   `[h][e][k]concat=n=3:v=1:a=0,noise=alls=7:allf=t,format=yuv420p[base]`,
 ].join(";");
-if (!fs.existsSync(BASE) || fs.statSync(BASE).mtimeMs < fs.statSync(path.join(HERE, "build.mjs")).mtimeMs) {
+const BASE_KEY = path.join(BUILD, "base.graph.txt");
+const baseKey = `${HOOK}\n${EXPL}\n${baseGraph}`;
+if (args.includes("--mark-base")) { fs.writeFileSync(BASE_KEY, baseKey); console.log("marked base.mp4 as current"); process.exit(0); }
+if (!fs.existsSync(BASE) || !fs.existsSync(BASE_KEY) || fs.readFileSync(BASE_KEY, "utf8") !== baseKey) {
   console.log(`[base] hook x${SH.toFixed(3)}, explainer x${SE.toFixed(3)}`);
   run("ffmpeg", ["-v", "error", "-stats", "-y", "-i", HOOK, "-i", EXPL, "-filter_complex", baseGraph, "-map", "[base]",
     "-c:v", "libx264", "-preset", "medium", "-crf", "14", "-r", String(FPS), BASE]);
+  fs.writeFileSync(BASE_KEY, baseKey);
 }
 
 // ------------------------------------------------------------------ 3. overlay frames
@@ -103,6 +115,9 @@ if (previewTimes) {
 
 const OVL = path.join(BUILD, "overlay.mov");
 const total = DUR * FPS;
+const mt = (f) => (fs.existsSync(f) ? fs.statSync(f).mtimeMs : 0);
+const overlayFresh = mt(OVL) > mt(path.join(HERE, "overlay.html"));
+if (!overlayFresh) {
 const ff = spawn("ffmpeg", ["-v", "error", "-y", "-f", "image2pipe", "-framerate", String(FPS), "-i", "-",
   "-c:v", "qtrle", "-pix_fmt", "argb", OVL], { stdio: ["pipe", "inherit", "inherit"] });
 const t0 = Date.now();
@@ -114,8 +129,9 @@ for (let f = 0; f < total; f++) {
 }
 ff.stdin.end();
 await new Promise((r) => ff.on("close", r));
-await browser.close();
 console.log(`\n[overlay] done in ${((Date.now() - t0) / 1000).toFixed(0)}s`);
+} else console.log("[overlay] up to date, reusing build/overlay.mov");
+await browser.close();
 
 // ------------------------------------------------------------------ 4. sound effects
 const CUES = path.join(BUILD, "cues.json"), SFX = path.join(BUILD, "sfx.wav");
@@ -126,13 +142,22 @@ run("python3", [path.join(REELS, "tools/sfx.py"), "mix", CUES, SFX, String(DUR)]
 const FINAL = path.join(OUT, "justknowit-recharge.mp4");
 const expFadeStart = (EXP_END - HOOK_END) - 0.2;
 const audio = [
-  `[0:a]atempo=${SH.toFixed(6)},atrim=0:${HOOK_END},asetpts=PTS-STARTPTS,afade=t=out:st=${HOOK_END - 0.35}:d=0.35,aresample=48000[ha]`,
+  // hook audio dips under the Nokia beep (its own success chime would clash)
+  `[0:a]atempo=${SH.toFixed(6)},atrim=0:${HOOK_END},asetpts=PTS-STARTPTS,volume=0.2:enable='gte(t,${SUCCESS_HOOK - 0.1})',afade=t=out:st=${HOOK_END - 0.35}:d=0.35,aresample=48000[ha]`,
+  `[6:a]aresample=48000,asplit=${SMS_AT.length}${SMS_AT.map((_, i) => `[sm${i}]`).join("")}`,
+  ...SMS_AT.map((t, i) => `[sm${i}]volume=1.1,adelay=${Math.round(t * 1000)}:all=1[smd${i}]`),
+  `${SMS_AT.map((_, i) => `[smd${i}]`).join("")}amix=inputs=${SMS_AT.length}:normalize=0:duration=longest[sms]`,
   `[1:a]atempo=${SE.toFixed(6)},atrim=0:${EXP_AUDIO_LEN.toFixed(3)},asetpts=PTS-STARTPTS,afade=t=in:st=0:d=0.12,` +
     `afade=t=out:st=${expFadeStart.toFixed(3)}:d=2.2,aresample=48000,adelay=${HOOK_END * 1000}:all=1[ea]`,
   `[4:a]volume=0.55,aresample=48000[sa]`,
-  `[ha][ea][sa]amix=inputs=3:normalize=0:duration=longest,atrim=0:${DUR},loudnorm=I=-14:TP=-1.5:LRA=11,aresample=48000[a]`,
+  ...(VO
+    ? [`[5:a]aresample=48000,pan=stereo|c0=c0|c1=c0,adelay=${Math.round(VO_OFFSET * 1000)}:all=1,apad,asplit=2[vo][key]`,
+       `[ha][ea][sa][sms]amix=inputs=4:normalize=0:duration=longest,atrim=0:${DUR}[bed0]`,
+       `[bed0][key]sidechaincompress=threshold=0.02:ratio=8:attack=15:release=400:makeup=1[bed]`,
+       `[bed][vo]amix=inputs=2:normalize=0:weights=1 1.6:duration=first,atrim=0:${DUR},loudnorm=I=-14:TP=-1.5:LRA=11,aresample=48000[a]`]
+    : [`[ha][ea][sa][sms]amix=inputs=4:normalize=0:duration=longest,atrim=0:${DUR},loudnorm=I=-14:TP=-1.5:LRA=11,aresample=48000[a]`]),
 ].join(";");
-run("ffmpeg", ["-v", "error", "-stats", "-y", "-i", HOOK, "-i", EXPL, "-i", BASE, "-i", OVL, "-i", SFX,
+run("ffmpeg", ["-v", "error", "-stats", "-y", "-i", HOOK, "-i", EXPL, "-i", BASE, "-i", OVL, "-i", SFX, "-i", VO || SMS, "-i", SMS,
   "-filter_complex", `[2:v][3:v]overlay=format=auto,format=yuv420p[v];${audio}`,
   "-map", "[v]", "-map", "[a]", "-t", String(DUR),
   "-c:v", "libx264", "-preset", "slow", "-crf", "19", "-maxrate", "9M", "-bufsize", "18M", "-tune", "grain", "-profile:v", "high", "-pix_fmt", "yuv420p",
