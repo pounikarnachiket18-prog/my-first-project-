@@ -19,6 +19,8 @@ for (const [shot, n] of Object.entries(COUNTS)) {
     const name = String(f).padStart(4, "0") + ".png";
     const fin = path.join(R, shot, name);
     if (fs.existsSync(fin)) { fs.linkSync(fin, path.join(d, name)); finals++; continue; }
+    const prevFin = path.join(R, shot, String(f - 1).padStart(4, "0") + ".png");   // fast mode: alternate frames
+    if (fs.existsSync(prevFin)) { fs.linkSync(prevFin, path.join(d, name)); finals++; continue; }
     if (strict || !pf.length) { missing.push(`${shot}/${name}`); continue; }
     const near = pf.reduce((a, b) => (Math.abs(b - f) < Math.abs(a - f) ? b : a));
     fs.copyFileSync(path.join(prev, String(near).padStart(4, "0") + ".png"), path.join(d, name)); proxies++;

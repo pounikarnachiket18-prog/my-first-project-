@@ -8,14 +8,13 @@ adds the new sets. Each shot renders to renders/<shot>/####.png.
   python scenes.py list
 """
 import bpy, bmesh, math, os, sys, random, json
-from mathutils import Vector, Euler
+from mathutils import Vector, Euler, Matrix
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PROJ = os.path.dirname(HERE)
 V1 = os.path.join(os.path.dirname(PROJ), "recharge-3d", "blender")
 sys.path.insert(0, V1)
 import build as B  # noqa: E402  (v1 helpers)
-import hand as HAND  # noqa: E402  (procedural hand)
 
 B.TEX = TEX = os.path.join(PROJ, "textures", "out")
 B.OUT = OUT = os.path.join(PROJ, "renders")
@@ -38,8 +37,11 @@ def _render_resume(shot, frames, meta=None):
                 with open(os.path.join(OUT, shot + ".json"), "w") as fh:
                     json.dump(meta, fh, indent=1)
             return
-        # frames must still be stepped in order for simulations; render() handles frame_set
         frames = todo
+    if FAST and not PREVIEW and "--still" not in args and bpy.context.scene.render.fps == 24:
+        fl = list(frames)
+        last = fl[-1] if fl else None
+        frames = [f for f in fl if f % 2 == 1] + ([last] if last and last % 2 == 0 else [])
     return _render_orig(shot, frames, meta)
 
 
@@ -47,11 +49,17 @@ B.render = _render_resume
 CARD_ROT = math.radians(-8)
 
 
+FAST = True   # user asked for fast renders: 540x960, fewer samples, 24 fps shots on alternate frames
+
+
 def reset(fps=24, samples=11):
     sc = B.reset()
     sc.render.fps = fps
     if not PREVIEW:
-        sc.cycles.samples = samples
+        sc.cycles.samples = min(samples, 7) if FAST else samples
+        if FAST:
+            sc.render.resolution_x, sc.render.resolution_y = 540, 960
+            sc.cycles.max_bounces = 3; sc.cycles.adaptive_threshold = 0.06
     return sc
 
 
@@ -561,6 +569,53 @@ def offering_hand(name, palm_loc, rotz=0.0):
     return root
 
 
+# hand-local reference points (palm-centred root, metres): fingertip and the grip between thumb and fingers
+HAND_TIP = (Vector((30.5, -34.3, 137.7)) - PALM_CM) * 0.01
+HAND_GRIP = Vector((0.03, -0.018, 0.028))       # where the card sits in the shop shot (palm side, under the thumb)
+
+
+def hold_on(hand, obj, grip_local=Vector((0, 0, 0)), away=Vector((0.6, 0.5, 0.6))):
+    """Parent the hand to `obj` (coin/card: local +Z = face normal) so the object sits in the grip.
+    Picks the face side whose forearm points most along `away` (keeps the arm out of the lens)."""
+    om = obj.matrix_world
+    n_w = (om.to_3x3() @ Vector((0, 0, 1))).normalized()
+    up_w = Vector((0, 0, 1)) - n_w * n_w.z; up_w.normalize()
+    best = None
+    for sgn in (1, -1):
+        X = n_w * sgn                     # palm normal faces the object's face
+        Z = up_w                          # thumb up
+        Y = Z.cross(X)                    # forearm (hand local +Y)
+        R = Matrix((X, Y, Z)).transposed()
+        score = Y.dot(away.normalized())
+        if best is None or score > best[0]:
+            best = (score, R)
+    R = best[1]
+    target = om.translation + up_w * 0.006 + om.to_3x3() @ grip_local   # grip the upper half of the face
+    loc = target - R @ HAND_GRIP
+    hand.matrix_world = Matrix.Translation(loc) @ R.to_4x4()
+    mw = hand.matrix_world.copy(); hand.parent = obj; hand.matrix_world = mw
+
+
+def tap_keys(hand, events, arm_dir, last_frame):
+    """Palm-down hand whose fingertip lands on each key glow at its press frame."""
+    A = arm_dir.normalized()                               # hand local +Y (toward the shoulder)
+    down = Vector((0, 0, -1))
+    X = down - A * A.dot(down); X.normalize()              # palm faces the desk
+    Z = X.cross(A)
+    R = Matrix((X, A, Z)).transposed()
+    E = R.to_euler()
+    def put(f, p):
+        hand.location = p - R @ HAND_TIP; hand.rotation_euler = E
+        hand.keyframe_insert("location", frame=f); hand.keyframe_insert("rotation_euler", frame=f)
+    put(1, events[0][1].matrix_world.translation + Vector((0.02, -0.02, 0.03)))
+    for pf, glow in events:
+        kp = glow.matrix_world.translation
+        put(pf - 3, kp + Vector((0, 0, 0.008)))
+        put(pf, kp + Vector((0, 0, 0.0015)))
+        put(pf + 2, kp + Vector((0, 0, 0.007)))
+    put(min(last_frame, events[-1][0] + 14), events[-1][1].matrix_world.translation + Vector((0.03, -0.02, 0.035)))
+
+
 # ===================================================================== S01 HOOK
 S01A_N, S01A_SCR0 = 180, 15  # 7.5 s at 24 fps; scratching starts at frame 15
 N24 = 128
@@ -600,15 +655,10 @@ def shot_s01a():
         focus.location = contact(max(f, S01A_SCR0)) if f <= S01A_SCR0 + N24 + 6 else card_px_to_world(card, 760, 300)
         focus.keyframe_insert("location", frame=f)
     B.set_interp(coin, "LINEAR"); B.set_interp(focus, "LINEAR")
-    # a hand pinches the coin between thumb and index (procedural hand)
-    hroot, HJ = HAND.build_hand("hookhand", "pinch")
+    # the user's hand holds the coin between thumb and fingers (same grip as the card in the shop)
     sc.frame_set(S01A_SCR0 + 40); bpy.context.view_layer.update()
-    cm = coin.matrix_world
-    n_w = (cm.to_3x3() @ Vector((0, 0, 1))).normalized()                 # coin face normal
-    up_w = Vector((0, 0, 1)) - n_w * n_w.z; up_w.normalize()               # "up" within the coin's plane
-    grip = cm.translation + up_w * 0.0095                                  # grip near the top of the coin
-    HAND.place_hand(hroot, HJ, grip, n_w, Vector((0.6, 0.5, 0.62)))
-    mw = hroot.matrix_world.copy(); hroot.parent = coin; hroot.matrix_world = mw
+    hand = offering_hand("hookhand", (0, 0, 0))
+    hold_on(hand, coin, grip_local=Vector((0.0, 0.004, 0.0)), away=Vector((0.6, 0.5, 0.62)))
     # latex crumbs: curled flakes that tumble and settle on the card
     rnd = random.Random(11)
     flake_m = B.mat("latex", (0.66, 0.67, 0.7), 0.42, metal=0.75)
@@ -1318,8 +1368,8 @@ KEYMAP = {"*": "*", "#": "#", "X": "0"}
 
 
 def half_res(sc):
-    sc.render.resolution_x = 270 if PREVIEW else 720
-    sc.render.resolution_y = 240 if PREVIEW else 640
+    sc.render.resolution_x = 270 if PREVIEW else (540 if FAST else 720)
+    sc.render.resolution_y = 240 if PREVIEW else (480 if FAST else 640)
 
 
 def shot_s05a():
@@ -1344,25 +1394,10 @@ def shot_s05a():
         key_flash(ph["keys"][KEYMAP.get(ch, ch)], pf)
     key_flash(ph["call"], call_f, hold=5)
     bpy.context.view_layer.update()
-    # an index finger presses every key (procedural hand); comes in from the lower right
-    froot, FJ = HAND.build_hand("dialhand", "point")
-    tip_local = FJ["index"][0][3]
-    tip_r = FINGER_TIP_R = 0.0079 * 1.22
-    fingers_dir = Vector((-0.28, 0.62, -0.73)).normalized()          # index points away from camera and down onto the keys
-    forearm = Vector((0.55, -0.55, 0.62))                             # wrist back toward lower-right, above the desk
+    # the user's hand, palm down, taps each key with a fingertip; it comes in from the right
+    froot = offering_hand("dialhand", (0, 0, 0))
     events = [(pf, ph["keys"][KEYMAP.get(ch, ch)]) for pf, ch in press] + [(call_f, ph["call"])]
-    for k_, (pf, glow) in enumerate(events):
-        kp = glow.matrix_world.translation.copy()
-        for f, lift in ((pf - 3, 0.007), (pf, 0.0), (pf + 2, 0.006)):
-            target = kp + Vector((0, 0, tip_r * 0.75 + lift))
-            HAND.place_hand(froot, FJ, target, fingers_dir, forearm, which="tip")
-            froot.keyframe_insert("location", frame=f); froot.keyframe_insert("rotation_euler", frame=f)
-    # rest: hovering before the first key and after the call
-    first_kp = events[0][1].matrix_world.translation
-    HAND.place_hand(froot, FJ, first_kp + Vector((0.01, -0.03, 0.03)), fingers_dir, forearm, which="tip")
-    froot.keyframe_insert("location", frame=1); froot.keyframe_insert("rotation_euler", frame=1)
-    HAND.place_hand(froot, FJ, ph["call"].matrix_world.translation + Vector((0.02, -0.03, 0.035)), fingers_dir, forearm, which="tip")
-    froot.keyframe_insert("location", frame=min(n, call_f + 14)); froot.keyframe_insert("rotation_euler", frame=min(n, call_f + 14))
+    tap_keys(froot, events, arm_dir=Vector((0.78, -0.3, 0.55)), last_frame=n)
     pc = (ph["lcd"].matrix_world.translation + ph["keys"]["5"].matrix_world.translation) / 2
     cam, tgt = B.camera("cam", (pc.x, pc.y - 0.05, 0.16), tuple(pc), lens=45, fstop=5.6)
     B.key(cam, 1, location=Vector((pc.x - 0.02, pc.y - 0.075, 0.15)))
