@@ -17,7 +17,14 @@ sys.path.insert(0, V1)
 import build as B  # noqa: E402  (v1 helpers)
 
 B.TEX = TEX = os.path.join(PROJ, "textures", "out")
-B.OUT = OUT = os.path.join(PROJ, "renders")
+# RECHARGE_WIDE=1 renders the 16:9 version (960x540 fast, split-screen panes 480x540) into renders_wide/
+WIDE = os.environ.get("RECHARGE_WIDE") == "1"
+B.OUT = OUT = os.path.join(PROJ, "renders_wide" if WIDE else "renders")
+PX_W, PX_H = (1920, 1080) if WIDE else (1080, 1920)   # compositor pixel space for overlay anchor points
+# 16:9 reframing: lens multiplier per shot (<1 = wider). With sensor_fit AUTO the long side keeps its
+# field of view, so a portrait frame turned landscape loses height; these give it back where needed.
+WIDE_LENS = {"s02b": 0.9, "s03d": 0.75, "s04b": 1.35, "s07a": 0.85}
+CUR = [""]
 PREVIEW = B.PREVIEW
 args = B.args
 SEQ = os.path.join(TEX, "seq")  # per-shot symlinked frame sequences
@@ -47,6 +54,30 @@ def _render_resume(shot, frames, meta=None):
 
 
 B.render = _render_resume
+
+_camera_orig = B.camera
+
+
+def _camera_wide(name, loc, target, lens=50, fstop=None, focus=None):
+    if WIDE:
+        lens = lens * WIDE_LENS.get(CUR[0], 1.0)
+    return _camera_orig(name, loc, target, lens=lens, fstop=fstop, focus=focus)
+
+
+B.camera = _camera_wide
+
+
+def _project_px(points):
+    """World points -> compositor pixel coords (PX_W x PX_H)."""
+    from bpy_extras.object_utils import world_to_camera_view
+    sc = bpy.context.scene
+    sc.frame_set(sc.frame_end)
+    bpy.context.view_layer.update()
+    return {k: [round(co.x * PX_W, 1), round((1 - co.y) * PX_H, 1)] for k, p in points.items()
+            for co in [world_to_camera_view(sc, sc.camera, Vector(p))]}
+
+
+B.project = _project_px
 CARD_ROT = math.radians(-8)
 
 
@@ -60,10 +91,12 @@ def reset(fps=24, samples=11):
     sc = B.reset()
     sc.render.fps = fps
     SHOT_FPS[0] = fps
+    if PREVIEW and WIDE:
+        sc.render.resolution_x, sc.render.resolution_y = 480, 270
     if not PREVIEW:
         sc.cycles.samples = min(samples, 7) if FAST else samples
         if FAST:
-            sc.render.resolution_x, sc.render.resolution_y = 540, 960
+            sc.render.resolution_x, sc.render.resolution_y = (960, 540) if WIDE else (540, 960)
             sc.cycles.max_bounces = 3; sc.cycles.adaptive_threshold = 0.06
     return sc
 
@@ -1159,7 +1192,7 @@ def shot_s03e():
     sc.frame_set(28); bpy.context.view_layer.update()
     pts = {f"L{i}": tuple(o.matrix_world @ Vector((pcx - pw / 2 - 0.02, pcy, 0.0)) if i else o.matrix_world @ Vector((-0.09 * S * 0.5 + 0.05, -0.04 * S * 0.5 + 0.03, 0))) for i, o in enumerate(layers)}
     from bpy_extras.object_utils import world_to_camera_view
-    proj = {k: [round(c.x * 1080, 1), round((1 - c.y) * 1920, 1)] for k, v in pts.items() for c in [world_to_camera_view(sc, sc.camera, Vector(v))]}
+    proj = {k: [round(c.x * PX_W, 1), round((1 - c.y) * PX_H, 1)] for k, v in pts.items() for c in [world_to_camera_view(sc, sc.camera, Vector(v))]}
     B.render("s03e", range(1, n + 1), meta={"points": proj})
 
 
@@ -1292,7 +1325,7 @@ def shot_s04a():
     track = {}
     for f in range(1, n + 1, 3):
         sc.frame_set(f); bpy.context.view_layer.update()
-        track[f] = {k: [round(c.x * 1080, 1), round((1 - c.y) * 1920, 1)] for k, v in labels.items() for c in [world_to_camera_view(sc, cam, Vector(v))]}
+        track[f] = {k: [round(c.x * PX_W, 1), round((1 - c.y) * PX_H, 1)] for k, v in labels.items() for c in [world_to_camera_view(sc, cam, Vector(v))]}
     B.render("s04a", range(1, n + 1), meta={"track": track})
 
 
@@ -1373,6 +1406,10 @@ KEYMAP = {"*": "*", "#": "#", "X": "0"}
 
 
 def half_res(sc):
+    if WIDE:   # left/right panes of a 16:9 frame
+        sc.render.resolution_x = 240 if PREVIEW else (480 if FAST else 960)
+        sc.render.resolution_y = 270 if PREVIEW else (540 if FAST else 1080)
+        return
     sc.render.resolution_x = 270 if PREVIEW else (540 if FAST else 720)
     sc.render.resolution_y = 240 if PREVIEW else (480 if FAST else 640)
 
@@ -1585,7 +1622,7 @@ def shot_s06a():
     for f in range(1, n + 1):  # step the simulation so any frame can be rendered
         sc.frame_set(f)
     from bpy_extras.object_utils import world_to_camera_view
-    proj = {k: [round(c.x * 1080, 1), round((1 - c.y) * 1920, 1)] for k, v in {"jar0": (-0.55, 0.35, 0.62), "jar1": (0.55, 0.35, 0.62), "phone": (0, -0.35, 0.62)}.items()
+    proj = {k: [round(c.x * PX_W, 1), round((1 - c.y) * PX_H, 1)] for k, v in {"jar0": (-0.55, 0.35, 0.62), "jar1": (0.55, 0.35, 0.62), "phone": (0, -0.35, 0.62)}.items()
             for c in [world_to_camera_view(sc, sc.camera, Vector(v))]}
     B.render("s06a", range(1, n + 1), meta={"points": proj})
 
@@ -1656,4 +1693,5 @@ if __name__ == "__main__":
         print("\n".join(SHOTS))
     else:
         for s in (SHOTS if name == "all" else name.split(",")):
+            CUR[0] = s
             SHOTS[s]()

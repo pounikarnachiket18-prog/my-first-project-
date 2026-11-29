@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Master timeline (v2, 70 s cut) for the recharge-card documentary.
+Master timeline (v3: 16:9, 71 s) for the recharge-card documentary.
 
 One source of truth for the Remotion edit and the sound mix:
   * scene lengths (fixed, total 70 s)
@@ -16,7 +16,7 @@ import json, os
 FPS = 30
 
 # ------------------------------------------------------------------ scenes (seconds)
-DUR = {"s01": 10.0, "s02": 9.0, "s03": 10.0, "s04": 10.5, "s05": 11.0, "s06": 9.0, "s07": 10.5}
+DUR = {"s01": 10.0, "s02": 9.0, "s03": 10.0, "s04": 10.5, "s05": 11.0, "s06": 9.0, "s07": 11.5}
 TITLES = {"s01": "The Hook", "s02": "The Birth of the PIN", "s03": "Printed & Hidden", "s04": "The Journey",
           "s05": "The Recharge", "s06": "Talktime & Data", "s07": "Then & Now"}
 
@@ -46,7 +46,7 @@ PLATES = {
         dict(shot="s02a", count=53, at=0.0, dur=2.1, map=[[0, 1], [0.35, 12], [1.6, 53], [2.1, 53]],
              cam=[[0, 1.35, 0, 0, 0], [0.4, 1.0, 0, 0, 0], [1.6, 1.12, 0, 0, 0], [2.1, 1.5, 0, 0, 0]]),
         dict(shot="s02b", count=60, at=2.0, dur=7.45, map=[[0, 1], [2.6, 60], [7.45, 60]],
-             cam=[[0, 1.35, 0, -30, -2], [0.45, 1.1, 0, -90, 0], [7.45, 1.12, 0, -100, 0]]),
+             cam=[[0, 1.32, -110, 0, -2], [0.45, 1.14, -110, 0, 0], [7.45, 1.16, -120, 0, 0]]),  # 16:9: PIN shifted left of the generator panel
     ],
     "s03": [
         dict(shot="s03a", count=45, at=0.0, dur=1.75, map=[[0, 1], [1.7, 45]], cam=[[0, 1.2, 60, 0, 0], [0.4, 1.02, 0, 0, 0], [1.75, 1.08, -30, 0, 0]]),
@@ -73,7 +73,7 @@ PLATES = {
              cam=[[0, 1.0, 0, 0, 0], [2.25, 1.08, 0, 0, 0], [2.4, 1.26, 0, 0, 0], [4.95, 1.3, 0, 0, 0]]),
     ],
     "s07": [
-        dict(shot="s07a", count=90, at=0.0, dur=11.5, map=[[0, 1], [4.6, 90], [10.5, 90]], cam=[[0, 1.25, 0, 0, 0], [0.5, 1.0, 0, 0, 0], [10.5, 1.1, 0, 0, 0]]),
+        dict(shot="s07a", count=90, at=0.0, dur=11.5, map=[[0, 1], [4.6, 90], [11.5, 90]], cam=[[0, 1.25, 0, 0, 0], [0.5, 1.0, 0, 0, 0], [11.5, 1.1, 0, 0, 0]]),
     ],
 }
 
@@ -96,7 +96,7 @@ def build():
         scenes.append({"id": sid, "title": TITLES[sid], "start": round(t, 3), "end": round(t + d, 3)})
         chunks = CAPTIONS[sid]
         for i, (c0, text) in enumerate(chunks):
-            c1 = chunks[i + 1][0] - 0.12 if i + 1 < len(chunks) else d - (3.4 if sid == "s07" else 0.25)
+            c1 = chunks[i + 1][0] - 0.12 if i + 1 < len(chunks) else (EVENTS[sid]["endcard"] - 0.1 if sid == "s07" else d - 0.25)
             captions.append({"scene": sid, "text": text, "start": round(t + c0, 3), "end": round(t + c1, 3)})
         for p in PLATES[sid]:
             plates.append({"scene": sid, **p})

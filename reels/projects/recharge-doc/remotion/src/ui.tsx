@@ -214,13 +214,17 @@ export const camAt = (cam: number[][], t: number) => {
 
 export const CamPlate: React.FC<{ shot: string; count: number; map: number[][]; cam: number[][]; half?: string }> = ({ shot, count, map, cam, half }) => {
   const t = useT();
+  const { width: W, height: H } = useVideoConfig();
   let n = frameAt(map as [number, number][], t, count);
   if (STEP2.has(shot) && n % 2 === 0 && n !== count) n -= 1;
   const c = camAt(cam, t);
   const blur = Math.min(16, c.speed * 0.9);
-  const top = half === "bottom" ? 960 : 0, height = half ? 960 : 1920;
+  const side = half === "right" || half === "bottom";
+  const box = !half ? { left: 0, top: 0, width: W, height: H }
+    : W > H ? { left: side ? W / 2 : 0, top: 0, width: W / 2, height: H }
+    : { left: 0, top: side ? H / 2 : 0, width: W, height: H / 2 };
   return (
-    <div style={{ position: "absolute", left: 0, top, width: 1080, height, overflow: "hidden" }}>
+    <div style={{ position: "absolute", ...box, overflow: "hidden" }}>
       <Img src={staticFile(`plates/${shot}/${String(n).padStart(4, "0")}.png`)}
         style={{ width: "100%", height: "100%", objectFit: "cover", transformOrigin: "50% 50%",
           transform: `translate(${c.x}px, ${c.y}px) scale(${c.s}) rotate(${c.r}deg)`,
@@ -230,28 +234,32 @@ export const CamPlate: React.FC<{ shot: string; count: number; map: number[][]; 
 };
 
 /** radial speed lines while the camera moves fast */
-export const SpeedLines: React.FC<{ amount: number; cx?: number; cy?: number; color?: string }> = ({ amount, cx = 540, cy = 900, color = "255,240,210" }) => {
+export const SpeedLines: React.FC<{ amount: number; cx?: number; cy?: number; color?: string }> = ({ amount, cx, cy, color = "255,240,210" }) => {
   const f = useCurrentFrame();
+  const { width: W, height: H } = useVideoConfig();
+  cx = cx ?? W / 2; cy = cy ?? H * 0.47;
+  const R = Math.min(W, H) / 1080;
   if (amount < 0.05) return null;
   const lines = Array.from({ length: 46 }, (_, i) => {
     const h = Math.sin(i * 91.7 + f * 0.7) * 0.5 + 0.5;
     const a = (i / 46) * Math.PI * 2 + Math.sin(i * 13.1) * 0.08;
-    const r0 = 380 + h * 260, r1 = r0 + 220 + h * 380;
+    const r0 = (380 + h * 260) * R, r1 = r0 + (220 + h * 380) * R;
     return <line key={i} x1={cx + Math.cos(a) * r0} y1={cy + Math.sin(a) * r0} x2={cx + Math.cos(a) * r1} y2={cy + Math.sin(a) * r1}
       stroke={`rgba(${color},${(0.12 + h * 0.3) * amount})`} strokeWidth={2 + h * 3} strokeLinecap="round" />;
   });
-  return <svg width={1080} height={1920} style={{ position: "absolute", inset: 0, mixBlendMode: "screen" }}>{lines}</svg>;
+  return <svg width={W} height={H} style={{ position: "absolute", inset: 0, mixBlendMode: "screen" }}>{lines}</svg>;
 };
 
 /** slam-in chapter title with a giant outlined numeral */
 export const ChapterSlam: React.FC<{ n: string; title: string; sub?: string; t0?: number; out?: number }> = ({ n, title, sub, t0 = 0.15, out = 2.4 }) => {
   const t = useT();
+  const { width: W, height: H } = useVideoConfig();
   if (t < t0 - 0.05 || t > out + 0.5) return null;
   const a = k(t, t0, t0 + 0.22, Easing.out(Easing.back(1.6)));
   const leave = k(t, out, out + 0.35, Easing.in(Easing.cubic));
   const bar = k(t, t0 + 0.12, t0 + 0.5);
   return (
-    <div style={{ position: "absolute", left: 56, top: 120, transform: `translateY(${-leave * 260}px)`, opacity: 1 - leave }}>
+    <div style={{ position: "absolute", left: W > H ? 90 : 56, top: W > H ? 70 : 120, transform: `translateY(${-leave * 260}px)`, opacity: 1 - leave }}>
       <div style={{ position: "absolute", left: -10, top: -70, font: `900 250px/1 ${F.serif}`, color: "transparent", WebkitTextStroke: "2px rgba(255,213,138,.45)",
         opacity: a * 0.9, transform: `scale(${1.4 - 0.4 * a})`, transformOrigin: "0 50%" }}>{n}</div>
       <div style={{ position: "relative", paddingTop: 70, font: `900 76px/1.0 ${F.serif}`, color: "#fff", textShadow: "0 6px 30px rgba(0,0,0,.6)",
@@ -263,14 +271,17 @@ export const ChapterSlam: React.FC<{ n: string; title: string; sub?: string; t0?
 };
 
 /** kinetic caption: words punch in, highlighted words sit on an amber slab */
-export const KCaption: React.FC<{ text: string; start: number; end: number; y?: number }> = ({ text, start, end, y = 1470 }) => {
+export const KCaption: React.FC<{ text: string; start: number; end: number; y?: number }> = ({ text, start, end, y }) => {
   const t = useT();
+  const { width: W, height: H } = useVideoConfig();
+  const wide = W > H;
+  y = y ?? (wide ? 850 : 1470);
   if (t < start - 0.05 || t > end + 0.3) return null;
   const words = markWords(text).split(" ");
   const step = Math.min(0.09, ((end - start) * 0.5) / Math.max(1, words.length));
   const out = 1 - k(t, end, end + 0.22);
   return (
-    <div style={{ position: "absolute", left: 60, right: 60, top: y, textAlign: "center", opacity: out, transform: `translateY(${(1 - out) * -16}px)` }}>
+    <div style={{ position: "absolute", left: wide ? 240 : 60, right: wide ? 240 : 60, top: y, textAlign: "center", opacity: out, transform: `translateY(${(1 - out) * -16}px)` }}>
       {words.map((w, i) => {
         const hl = w.startsWith("*");
         const a = k(t, start + i * step, start + i * step + 0.18, Easing.out(Easing.back(2)));
@@ -287,16 +298,20 @@ export const KCaption: React.FC<{ text: string; start: number; end: number; y?: 
 };
 
 /** viewfinder HUD for the "system" scenes */
-export const HUD: React.FC<{ label: string; top?: number; height?: number; opacity?: number }> = ({ label, top = 0, height = 1920, opacity = 1 }) => {
+export const HUD: React.FC<{ label: string; top?: number; left?: number; width?: number; height?: number; opacity?: number }> = ({ label, top = 0, left = 0, width, height, opacity = 1 }) => {
   const f = useCurrentFrame();
+  const vc = useVideoConfig();
+  width = width ?? vc.width; height = height ?? vc.height;
+  const w = width;
   const scan = ((f * 9) % (height + 200)) - 100;
   const br = (x: number, y: number, sx: number, sy: number) => (
     <path d={`M ${x} ${y + sy * 60} L ${x} ${y} L ${x + sx * 60} ${y}`} stroke="rgba(120,220,230,.75)" strokeWidth={4} fill="none" />
   );
+  const hh = height;
   return (
-    <div style={{ position: "absolute", left: 0, top, width: 1080, height, opacity, pointerEvents: "none" }}>
-      <svg width={1080} height={height} style={{ position: "absolute", inset: 0 }}>
-        {br(40, 40, 1, 1)}{br(1040, 40, -1, 1)}{br(40, height - 40, 1, -1)}{br(1040, height - 40, -1, -1)}
+    <div style={{ position: "absolute", left, top, width: w, height: hh, opacity, pointerEvents: "none" }}>
+      <svg width={w} height={hh} style={{ position: "absolute", inset: 0 }}>
+        {br(40, 40, 1, 1)}{br(w - 40, 40, -1, 1)}{br(40, hh - 40, 1, -1)}{br(w - 40, hh - 40, -1, -1)}
       </svg>
       <div style={{ position: "absolute", left: 0, right: 0, top: scan, height: 2, background: "rgba(120,220,230,.35)", boxShadow: "0 0 22px rgba(120,220,230,.6)" }} />
       <div style={{ position: "absolute", right: 70, top: 56, font: `700 20px ${F.mono}`, letterSpacing: ".25em", color: "rgba(150,230,240,.85)" }}>
@@ -317,8 +332,10 @@ export const shakeAt = (t: number, times: number[], amp = 18, dur = 0.35) => {
 };
 
 /** burst rays for the success moment */
-export const Burst: React.FC<{ t0: number; cx?: number; cy?: number }> = ({ t0, cx = 540, cy = 860 }) => {
+export const Burst: React.FC<{ t0: number; cx?: number; cy?: number }> = ({ t0, cx, cy }) => {
   const t = useT();
+  const { width: W, height: H } = useVideoConfig();
+  cx = cx ?? W / 2; cy = cy ?? H * 0.45;
   const u = (t - t0) / 1.1;
   if (u < 0 || u > 1) return null;
   const rays = Array.from({ length: 28 }, (_, i) => {
@@ -328,7 +345,7 @@ export const Burst: React.FC<{ t0: number; cx?: number; cy?: number }> = ({ t0, 
       stroke={i % 2 ? C.amber : "#d8ffb0"} strokeWidth={8 * (1 - u) + 2} strokeLinecap="round" opacity={1 - u} />;
   });
   return (
-    <svg width={1080} height={1920} style={{ position: "absolute", inset: 0, mixBlendMode: "screen" }}>
+    <svg width={W} height={H} style={{ position: "absolute", inset: 0, mixBlendMode: "screen" }}>
       <circle cx={cx} cy={cy} r={60 + u * 520} fill="none" stroke="rgba(216,255,176,.8)" strokeWidth={10 * (1 - u)} opacity={1 - u} />
       {rays}
     </svg>

@@ -8,9 +8,11 @@ import {
 } from "./ui";
 
 /* ===================================================================================
-   70-second cut. Everything is timed from ../../timeline.json (scenes, narration,
+   16:9 (1920x1080), 71 s. Everything is timed from ../../timeline.json (scenes, narration,
    plates with speed ramps, 2D camera moves, events) so picture and sound stay in sync.
+   Plates come from ../renders_wide (Blender, 16:9).
    =================================================================================== */
+const W = 1920, H = 1080;
 const META: any = metaJson;
 const TL: any = timeline;
 const FPS = TL.fps;
@@ -49,7 +51,7 @@ const Whip: React.FC<{ dur: number; dir: number; first?: boolean; last?: boolean
   const t = useT();
   const inn = first ? 1 : k(t, 0, XF, Easing.out(Easing.cubic));
   const out = last ? 0 : k(t, dur, dur + XF, Easing.in(Easing.cubic));
-  const x = (1 - inn) * 760 * dir - out * 760 * dir;
+  const x = ((1 - inn) - out) * W * 0.55 * dir;
   const blur = (1 - inn) * 26 + out * 26;
   const sc = 1 + (1 - inn) * 0.08 + out * 0.08;
   return (
@@ -76,8 +78,8 @@ const Streaks: React.FC = () => {
       {TL.scenes.slice(1).map((s: any, i: number) => {
         const u = (t - s.start + 0.05) / 0.36;
         if (u < 0 || u > 1) return null;
-        const x = lerp(-700, 1300, u);
-        return <div key={i} style={{ position: "absolute", left: x, top: -100, width: 420, height: 2120, transform: "skewX(-14deg)",
+        const x = lerp(-900, W + 300, u);
+        return <div key={i} style={{ position: "absolute", left: x, top: -100, width: 560, height: H + 200, transform: "skewX(-14deg)",
           background: "linear-gradient(90deg, transparent, rgba(255,214,150,.45), rgba(255,255,255,.75), rgba(255,214,150,.45), transparent)", mixBlendMode: "screen" }} />;
       })}
     </>
@@ -92,7 +94,17 @@ const Glass: React.FC<{ style: React.CSSProperties; children: React.ReactNode }>
 /* =========================================================================== S01 HOOK: the user's clip */
 const S01: React.FC = () => {
   const t = useT();
-  const v = <OffthreadVideo src={staticFile("hook/hook.mp4")} muted style={{ position: "absolute", inset: 0, width: 1080, height: 1920, objectFit: "cover" }} />;
+  // the user's clip is vertical (9:16): play it centred, over a blurred, darkened copy that fills 16:9
+  const cw = Math.round(H * 9 / 16);
+  const v = (
+    <AbsoluteFill>
+      <OffthreadVideo src={staticFile("hook/hook.mp4")} muted style={{ position: "absolute", left: -40, top: -40, width: W + 80, height: H + 80, objectFit: "cover", filter: "blur(38px) brightness(.45) saturate(1.2)" }} />
+      <AbsoluteFill style={{ background: "radial-gradient(ellipse 60% 90% at 50% 50%, transparent 40%, rgba(0,0,0,.55) 100%)" }} />
+      <div style={{ position: "absolute", left: (W - cw) / 2, top: 0, width: cw, height: H, boxShadow: "0 0 80px rgba(0,0,0,.7)" }}>
+        <OffthreadVideo src={staticFile("hook/hook.mp4")} muted style={{ width: cw, height: H, objectFit: "cover", display: "block" }} />
+      </div>
+    </AbsoluteFill>
+  );
   // the clip is 10.03 s; hold its last frame under the whip into the explanation
   return t < 9.95 ? v : <Freeze frame={Math.round(9.95 * FPS)}>{v}</Freeze>;
 };
@@ -110,12 +122,12 @@ const S02: React.FC = () => {
     <>
       <HUD label="PIN-GEN" opacity={env(t, 2.1, 9.2)} />
       <ChapterSlam n="01" title="The Birth of the PIN" sub="PIN ka janm" t0={0.25} out={2.1} />
-      <div style={{ position: "absolute", left: 0, right: 0, top: 330, textAlign: "center", opacity: env(t, e.pin_lock, 5.0), transform: `scale(${pop(t, e.pin_lock)})` }}>
+      <div style={{ position: "absolute", left: 0, right: 0, top: 80, textAlign: "center", opacity: env(t, e.pin_lock, 5.0), transform: `scale(${pop(t, e.pin_lock)})` }}>
         <Pill bg="rgba(10,12,16,.8)" color={C.amberSoft} style={{ border: `2px solid ${C.amber}`, fontSize: 26 }}>
           {cnt.toLocaleString("en-IN")} POSSIBLE PINs
         </Pill>
       </div>
-      <Glass style={{ left: 60, right: 60, top: 1110, padding: "22px 28px", opacity: env(t, e.gen1 - 0.3, 9.2), transform: `translateY(${(1 - pop(t, e.gen1 - 0.3)) * 60}px)` }}>
+      <Glass style={{ left: 1430, right: 60, top: 190, padding: "20px 24px", opacity: env(t, e.gen1 - 0.3, 9.2), transform: `translateX(${(1 - pop(t, e.gen1 - 0.3)) * 120}px)` }}>
         <div style={{ display: "flex", justifyContent: "space-between" }}>
           <div style={{ font: `700 22px ${F.mono}`, letterSpacing: ".22em", color: C.teal }}>PIN GENERATOR</div>
           <div style={{ font: `600 18px ${F.mono}`, color: C.mute }}>illustrative</div>
@@ -124,8 +136,8 @@ const S02: React.FC = () => {
           const verdict = pop(t, r.b + 0.1);
           const strike = !r.ok ? k(t, r.b + 0.45, r.b + 0.8) : 0;
           return (
-            <div key={i} style={{ marginTop: 14, display: "flex", alignItems: "center", justifyContent: "space-between", opacity: k(t, r.a - 0.15, r.a + 0.05) * (r.ok ? 1 : 1 - 0.5 * strike) }}>
-              <span style={{ font: `700 40px ${F.mono}`, color: r.ok && verdict > 0.5 ? C.amberSoft : "#fff", textDecoration: strike > 0.5 ? "line-through" : "none" }}>
+            <div key={i} style={{ marginTop: 14, display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 6, opacity: k(t, r.a - 0.15, r.a + 0.05) * (r.ok ? 1 : 1 - 0.5 * strike) }}>
+              <span style={{ font: `700 29px ${F.mono}`, whiteSpace: "nowrap", color: r.ok && verdict > 0.5 ? C.amberSoft : "#fff", textDecoration: strike > 0.5 ? "line-through" : "none" }}>
                 <Roll t={t} a={r.a} b={r.b} final={r.pin} seed={r.seed} />
               </span>
               <span style={{ opacity: Math.min(1, verdict), transform: `scale(${verdict})`, display: "inline-block" }}>
@@ -135,10 +147,10 @@ const S02: React.FC = () => {
           );
         })}
         <div style={{ marginTop: 18, paddingTop: 14, borderTop: "2px dashed rgba(255,255,255,.18)", opacity: k(t, e.record, e.record + 0.3),
-          display: "grid", gridTemplateColumns: "1.1fr 1.6fr .7fr 1fr", gap: 10, alignItems: "center", font: `600 22px ${F.mono}`, color: C.mute }}>
-          <span>SERIAL</span><span>PIN</span><span>VALUE</span><span>STATUS</span>
-          <span style={{ color: "#fff" }}>SR0049217</span><span style={{ color: "#fff" }}>{PIN}</span><span style={{ color: "#fff" }}>₹10</span>
-          <span style={{ transform: `scale(${pop(t, e.record + 0.2)})`, display: "inline-block" }}><Pill bg="rgba(63,193,201,.22)" color={C.teal} style={{ fontSize: 20 }}>UNUSED</Pill></span>
+          display: "grid", gridTemplateColumns: "auto 1fr", columnGap: 16, rowGap: 6, alignItems: "center", font: `600 20px ${F.mono}`, color: C.mute }}>
+          <span>SERIAL</span><span style={{ color: "#fff" }}>SR0049217</span>
+          <span>VALUE</span><span style={{ color: "#fff" }}>₹10</span>
+          <span>STATUS</span><span style={{ transform: `scale(${pop(t, e.record + 0.2)})`, transformOrigin: "0 50%", display: "inline-block" }}><Pill bg="rgba(63,193,201,.22)" color={C.teal} style={{ fontSize: 18 }}>UNUSED</Pill></span>
         </div>
       </Glass>
     </>
@@ -156,20 +168,20 @@ const S03: React.FC = () => {
   return (
     <>
       <ChapterSlam n="02" title="Printed & Hidden" sub="Print hua, phir chhupa" t0={0.15} out={1.5} />
-      <div style={{ position: "absolute", left: 60, right: 60, top: 120, display: "flex", gap: 10, opacity: env(t, 1.75, e.layers) }}>
+      <div style={{ position: "absolute", left: 90, right: 90, top: 60, display: "flex", gap: 16, opacity: env(t, 1.75, e.layers) }}>
         {steps.map((s, i) => {
           const on = i + 1 <= active, cur = i + 1 === active;
           return (
             <div key={s} style={{ flex: 1 }}>
               <div style={{ height: 8, borderRadius: 4, background: on ? C.amber : "rgba(255,255,255,.22)", boxShadow: cur ? `0 0 16px ${C.amber}` : "none" }} />
-              <div style={{ marginTop: 10, font: `800 20px ${F.mono}`, letterSpacing: ".06em", color: cur ? "#fff" : on ? C.amberSoft : "rgba(255,255,255,.5)", transform: `scale(${cur ? 1.06 : 1})`, transformOrigin: "0 50%" }}>
+              <div style={{ marginTop: 10, font: `800 25px ${F.mono}`, letterSpacing: ".06em", color: cur ? "#fff" : on ? C.amberSoft : "rgba(255,255,255,.5)", transform: `scale(${cur ? 1.06 : 1})`, transformOrigin: "0 50%" }}>
                 {String(i + 1).padStart(2, "0")} {s}
               </div>
             </div>
           );
         })}
       </div>
-      <div style={{ position: "absolute", left: 64, top: 140, display: "flex", flexDirection: "column", gap: 12 }}>
+      <div style={{ position: "absolute", left: 90, top: 200, display: "flex", flexDirection: "column", gap: 16 }}>
         {legend.map(([n, a, b], i) => {
           const v = k(t, e.layers + 0.5 + i * 0.16, e.layers + 0.8 + i * 0.16);
           return <div key={n} style={{ display: "flex", alignItems: "center", gap: 16, opacity: v * env(t, e.layers, 10.3), transform: `translateX(${(1 - v) * -40}px)` }}>
@@ -182,7 +194,7 @@ const S03: React.FC = () => {
         const p = L[key];
         if (!p) return null;
         const v = pop(t, e.separate + 0.3 + i * 0.12) * (1 - k(t, e.rejoin - 0.2, e.rejoin + 0.1));
-        return <div key={key} style={{ position: "absolute", left: Math.min(1000, Math.max(80, p[0])) - 26, top: p[1] - 26, width: 52, height: 52, borderRadius: 26, background: C.amber,
+        return <div key={key} style={{ position: "absolute", left: Math.min(W - 80, Math.max(80, p[0])) - 26, top: p[1] - 26, width: 52, height: 52, borderRadius: 26, background: C.amber,
           display: "grid", placeItems: "center", font: `800 26px ${F.ui}`, color: C.ink, opacity: Math.max(0, Math.min(1, v)), transform: `scale(${Math.max(0, v)})`, boxShadow: "0 0 0 8px rgba(245,165,36,.25)" }}>{i + 1}</div>;
       })}
     </>
@@ -213,7 +225,7 @@ const S04: React.FC = () => {
         if (!p || t < t0 || t > t1 + 0.3) return null;
         return <div key={key} style={{ position: "absolute", inset: 0, opacity: env(t, t0, t1 + 0.3) }}><Pin x={p[0]} y={p[1]} t0={t0} label={a} sub={b} len={70} /></div>;
       })}
-      <Glass style={{ left: 60, right: 60, top: 150, padding: "24px 28px", opacity: env(t, e.inactive - 0.4, 10.6), transform: `translateY(${(1 - pop(t, e.inactive - 0.4)) * -50}px)` }}>
+      <Glass style={{ left: (W - 820) / 2, width: 820, top: 60, padding: "22px 28px", opacity: env(t, e.inactive - 0.4, 10.6), transform: `translateY(${(1 - pop(t, e.inactive - 0.4)) * -50}px)` }}>
         <div style={{ font: `700 21px ${F.mono}`, letterSpacing: ".2em", color: C.teal }}>CARD ACTIVATION · IN SOME SYSTEMS</div>
         <div style={{ marginTop: 16, display: "flex", alignItems: "center", justifyContent: "space-between" }}>
           {([["BEFORE SALE", "INACTIVE", C.red, e.inactive], ["AFTER SALE", "ACTIVE ✓", C.green, e.active]] as [string, string, string, number][]).map(([a, b, col, t0], i) => (
@@ -241,14 +253,14 @@ const S05: React.FC = () => {
   const t = useT();
   const e = EV.s05;
   const pn = META.s05b?.points_norm ?? {};
-  const P = (key: string, fb: [number, number]) => { const p = pn[key] ?? fb; return [p[0] * 1080, 960 + p[1] * 960]; };
+  const P = (key: string, fb: [number, number]) => { const p = pn[key] ?? fb; return [W / 2 + p[0] * W / 2, p[1] * H]; };
   const tw = P("tower", [0.3, 0.3]);
   return (
     <>
-      <HUD label="RECHARGE-SYS" top={960} height={960} opacity={env(t, 0.5, 11.3)} />
-      <div style={{ position: "absolute", left: 0, right: 0, top: 956, height: 8, background: C.amber, boxShadow: `0 0 30px ${C.amber}`, transform: `scaleX(${k(t, 0.05, 0.45)})` }} />
-      <div style={{ position: "absolute", left: 60, top: 880, opacity: env(t, 0.6, 11.3) }}><Pill bg="rgba(10,12,16,.82)" color="#fff">TUMHARA PHONE</Pill></div>
-      <div style={{ position: "absolute", left: 60, top: 990, opacity: env(t, 0.8, 11.3) }}><Pill bg="rgba(10,12,16,.82)" color={C.teal}>OPERATOR KA SYSTEM · ILLUSTRATIVE</Pill></div>
+      <HUD label="RECHARGE-SYS" left={W / 2} width={W / 2} opacity={env(t, 0.5, 11.3)} />
+      <div style={{ position: "absolute", left: W / 2 - 4, top: 0, width: 8, height: H, background: C.amber, boxShadow: `0 0 30px ${C.amber}`, transform: `scaleY(${k(t, 0.05, 0.45)})` }} />
+      <div style={{ position: "absolute", left: 60, bottom: 250, opacity: env(t, 1.8, 11.3) }}><Pill bg="rgba(10,12,16,.82)" color="#fff">TUMHARA PHONE</Pill></div>
+      <div style={{ position: "absolute", left: W / 2 + 60, bottom: 250, opacity: env(t, 1.9, 11.3) }}><Pill bg="rgba(10,12,16,.82)" color={C.teal}>OPERATOR KA SYSTEM · ILLUSTRATIVE</Pill></div>
       <ChapterSlam n="04" title="The Recharge" sub="Number dial karo" t0={0.15} out={1.6} />
       {t > e.request && t < e.db + 1.5 && (
         [0, 0.35].map((o, i) => {
@@ -257,16 +269,16 @@ const S05: React.FC = () => {
             border: `4px solid rgba(245,165,36,${(1 - r).toFixed(2)})` }} />;
         })
       )}
-      <Glass style={{ left: 60, right: 60, top: 1100, padding: "16px 22px", opacity: env(t, e.call + 0.05, e.db + 0.1), transform: `translateX(${(1 - pop(t, e.call + 0.05)) * 300}px)` }}>
+      <Glass style={{ left: W / 2 + 60, right: 60, top: 110, padding: "16px 22px", opacity: env(t, e.call + 0.05, e.db + 0.1), transform: `translateX(${(1 - pop(t, e.call + 0.05)) * 300}px)` }}>
         <div style={{ font: `700 19px ${F.mono}`, letterSpacing: ".2em", color: C.amberSoft }}>REQUEST · USSD ➜</div>
         <div style={{ marginTop: 6, font: `700 28px ${F.mono}`, color: "#fff" }}>PIN {PIN}</div>
         <div style={{ font: `700 28px ${F.mono}`, color: "#fff" }}>MOBILE 98XXX XXX10</div>
       </Glass>
-      <Glass style={{ left: 60, right: 60, top: 1080, padding: "18px 24px", opacity: env(t, e.db, 11.3), transform: `translateY(${(1 - pop(t, e.db)) * 40}px)` }}>
+      <Glass style={{ left: W / 2 + 60, right: 60, top: 90, padding: "16px 24px", opacity: env(t, e.db, 11.3), transform: `translateY(${(1 - pop(t, e.db)) * 40}px)` }}>
         <div style={{ font: `700 19px ${F.mono}`, letterSpacing: ".2em", color: C.teal }}>RECHARGE SERVER · CHECKING</div>
         {[["PIN exists in database", 0.25], ["Batch is active", 0.55], ["Never used before", 0.85], ["Mobile number valid", 1.15]].map(([a, d], i) => {
           const on = pop(t, e.db + (d as number));
-          return <div key={i} style={{ display: "flex", alignItems: "center", gap: 14, marginTop: 8, font: `700 28px ${F.ui}`, color: on > 0.5 ? "#fff" : "rgba(255,255,255,.4)" }}>
+          return <div key={i} style={{ display: "flex", alignItems: "center", gap: 14, marginTop: 6, font: `700 25px ${F.ui}`, color: on > 0.5 ? "#fff" : "rgba(255,255,255,.4)" }}>
             <span style={{ width: 34, height: 34, borderRadius: 17, display: "grid", placeItems: "center", background: on > 0.3 ? C.green : "transparent", border: `2px solid ${on > 0.3 ? C.green : "rgba(255,255,255,.3)"}`, color: C.ink, font: `800 20px ${F.ui}`, transform: `scale(${0.6 + 0.4 * Math.min(1.2, on)})` }}>{on > 0.5 ? "✓" : ""}</span>{a as string}
           </div>;
         })}
@@ -281,31 +293,31 @@ const S06: React.FC = () => {
   const t = useT();
   const e = EV.s06;
   const P = META.s06a?.points ?? {};
-  const j0 = P.jar0 ?? [300, 900], j1r = P.jar1 ?? [780, 900], j1 = [Math.min(900, j1r[0]), j1r[1]];
-  const tt = 7.8 * k(t, 0.6, 3.2), mb = Math.round(50 * k(t, 0.8, 3.4));
+  const j0 = P.jar0 ?? [640, 600], j1r = P.jar1 ?? [1190, 600], j1 = [Math.min(W - 220, j1r[0]), j1r[1]];
+  const tt = 7.8 * k(t, 1.6, 3.6), mb = Math.round(50 * k(t, 1.8, 3.8));
   const sms = e.success - 0.55; // Nokia SMS tone lands here
   return (
     <>
       <ChapterSlam n="05" title="Talktime & Data" sub="Balance credit" t0={0.15} out={1.5} />
       {t < 4.2 && (
         <>
-          <div style={{ position: "absolute", left: j0[0], top: j0[1] - 330, transform: `translateX(-50%) scale(${pop(t, 0.5)})`, textAlign: "center" }}>
+          <div style={{ position: "absolute", left: j0[0], top: Math.max(40, j0[1] - 260), transform: `translateX(-50%) scale(${pop(t, 1.6)})`, textAlign: "center" }}>
             <div style={{ font: `700 22px ${F.mono}`, letterSpacing: ".2em", color: C.amberSoft }}>TALKTIME</div>
             <div style={{ font: `400 96px/1 ${F.bebas}`, color: "#fff", textShadow: `0 0 30px ${C.amber}aa, 0 4px 20px rgba(0,0,0,.5)` }}>+₹{tt.toFixed(2)}</div>
           </div>
-          <div style={{ position: "absolute", left: j1[0], top: j1[1] - 330, transform: `translateX(-50%) scale(${pop(t, 0.7)})`, textAlign: "center" }}>
+          <div style={{ position: "absolute", left: j1[0], top: Math.max(40, j1[1] - 260), transform: `translateX(-50%) scale(${pop(t, 1.75)})`, textAlign: "center" }}>
             <div style={{ font: `700 22px ${F.mono}`, letterSpacing: ".2em", color: "#8fd3ff" }}>DATA</div>
             <div style={{ whiteSpace: "nowrap", font: `400 96px/1 ${F.bebas}`, color: "#fff", textShadow: "0 0 30px #3aa0ffaa, 0 4px 20px rgba(0,0,0,.5)" }}>+{mb} MB</div>
           </div>
         </>
       )}
       {/* incoming SMS chip, timed with the Nokia tone */}
-      <div style={{ position: "absolute", left: 0, right: 0, top: 150, display: "flex", justifyContent: "center", opacity: env(t, sms, e.success + 0.25, 0.15, 0.25),
+      <div style={{ position: "absolute", left: 0, right: 0, top: 70, display: "flex", justifyContent: "center", opacity: env(t, sms, e.success + 0.25, 0.15, 0.25),
         transform: `translateY(${(1 - pop(t, sms)) * -80}px) rotate(${Math.sin(t * 60) * 2 * (1 - k(t, sms, sms + 0.6))}deg)` }}>
         <Pill bg="rgba(10,12,16,.85)" color="#d8ffb0" style={{ border: "2px solid #9be26b", fontSize: 30 }}>✉ 1 NEW MESSAGE</Pill>
       </div>
-      <Burst t0={e.success} cx={540} cy={820} />
-      <div style={{ position: "absolute", right: 80, top: 300, transform: `rotate(-12deg) scale(${pop(t, e.success + 0.15)})`, opacity: Math.min(1, pop(t, e.success + 0.15)) * env(t, e.success, 9.3),
+      <Burst t0={e.success} cx={W / 2} cy={H * 0.45} />
+      <div style={{ position: "absolute", right: 220, top: 130, transform: `rotate(-12deg) scale(${pop(t, e.success + 0.15)})`, opacity: Math.min(1, pop(t, e.success + 0.15)) * env(t, e.success, 9.3),
         padding: "10px 26px", border: `6px solid ${C.green}`, borderRadius: 14, color: C.green, font: `400 86px/1 ${F.bebas}`, letterSpacing: ".06em", background: "rgba(10,30,15,.55)" }}>✓ DONE</div>
       <AbsoluteFill style={{ background: "radial-gradient(circle at 50% 45%, rgba(214,255,150,.6), transparent 55%)", mixBlendMode: "screen", opacity: k(t, e.success - 0.05, e.success + 0.1) * (1 - k(t, e.success + 0.25, e.success + 1.2)) }} />
     </>
@@ -320,14 +332,14 @@ const S07: React.FC = () => {
   return (
     <>
       <ChapterSlam n="06" title="Then & Now" sub="Tab aur ab" t0={0.2} out={1.8} />
-      <div style={{ position: "absolute", left: 300, top: 560, transform: `translateX(-50%) scale(${pop(t, e.tags)})`, opacity: env(t, e.tags, e.endcard) }}>
+      <div style={{ position: "absolute", left: 770, top: 110, transform: `translateX(-50%) scale(${pop(t, e.tags)})`, opacity: env(t, e.tags, e.endcard) }}>
         <Pill bg="rgba(10,12,16,.78)" color={C.amberSoft} style={{ border: `2px solid ${C.amber}`, fontSize: 30 }}>THEN · 2008</Pill>
       </div>
-      <div style={{ position: "absolute", left: 760, top: 520, transform: `translateX(-50%) scale(${pop(t, e.tags + 0.25)})`, opacity: env(t, e.tags + 0.25, e.endcard) }}>
+      <div style={{ position: "absolute", left: 1140, top: 50, transform: `translateX(-50%) scale(${pop(t, e.tags + 0.25)})`, opacity: env(t, e.tags + 0.25, e.endcard) }}>
         <Pill bg="rgba(10,12,16,.78)" color="#9fe3c8" style={{ border: "2px solid #3ecf8e", fontSize: 30 }}>NOW · UPI</Pill>
       </div>
       <AbsoluteFill style={{ background: "rgba(6,6,8,.74)", opacity: k(t, e.endcard, e.endcard + 0.6) }} />
-      <div style={{ position: "absolute", left: 50, right: 50, top: 740, textAlign: "center" }}>
+      <div style={{ position: "absolute", left: 100, right: 100, top: 270, textAlign: "center" }}>
         <div style={{ font: `900 90px/1.04 ${F.serif}`, color: "#fff", opacity: k(t, e.endcard + 0.15, e.endcard + 0.5), transform: `scale(${1.25 - 0.25 * k(t, e.endcard + 0.15, e.endcard + 0.5, Easing.out(Easing.cubic))})`,
           filter: `blur(${((1 - k(t, e.endcard + 0.15, e.endcard + 0.5)) * 8).toFixed(1)}px)` }}>Technology changed.</div>
         <div style={{ marginTop: 24, font: `italic 400 78px/1.1 ${F.serif}`, color: C.amberSoft, opacity: k(t, e.memories, e.memories + 0.4), transform: `translateY(${(1 - k(t, e.memories, e.memories + 0.4)) * 30}px)` }}>But some memories remain.</div>

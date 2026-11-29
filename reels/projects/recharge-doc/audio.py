@@ -137,7 +137,7 @@ cue(a + e["success"] + 0.15, "pop", 0.35)
 
 # ---------------------------------------------------------------- S07 then & now
 a = S["s07"]; e = EV["s07"]
-cue(a, "room_tone", 0.5, dur=10.5)
+cue(a, "room_tone", 0.5, dur=11.5)
 cue(a + e["slide"], "swish", 0.3)                                # smartphone slides in
 cue(a + e["upi"], "upi_ding", 0.5)                               # UPI: one tap
 cue(a + e["tags"], "pop", 0.25); cue(a + e["tags"] + 0.25, "pop_high", 0.25)
