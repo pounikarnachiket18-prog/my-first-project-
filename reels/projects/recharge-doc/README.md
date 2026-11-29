@@ -1,0 +1,39 @@
+# Recharge Card Documentary (upgraded): Blender + Remotion
+
+**Output:** `reels/output/recharge-doc.mp4`. Vertical 1080×1920, 30 fps, 91.4 s, AAC audio.
+The original version is kept unchanged in `projects/recharge-3d/` (`output/recharge-3d.mp4`).
+
+Story order follows the approved brief. The Hinglish narration appears on screen word for word, and its reading time sets the scene timing (see `timeline.py`).
+
+| # | Scene | 3D shots (Blender) | Motion graphics (Remotion) |
+|---|---|---|---|
+| 1 | Hook | `s01a` macro scratch: hand holds a ₹1 coin, latex crumbs, digits revealed · `s01b` the "8" lifts off as light | Live 16-digit reveal tracker, "INDIA · 2000s" |
+| 2 | Birth of the PIN | `s02a` dolly down a server aisle · `s02b` orbit as the PIN assembles | PIN generator (duplicate rejected, unique accepted), UNUSED record, 10¹⁶ counter |
+| 3 | Printed & hidden | `s03a–d` press line: PIN printer → silver coating → guillotine stack · `s03e` exploded layers | 4-step process tracker, numbered layer legend |
+| 4 | Journey | `s04a` isometric India map, one hero card · `s04b` neighbourhood recharge shop, card handed over | Labels that follow the camera, INACTIVE→ACTIVE explainer ("in some systems") |
+| 5 | Recharge | `s05a` Nokia dialling `*1XX*PIN#` (top) · `s05b` network model (bottom) | Request payload, 4-point verification checklist, "illustrative" tag |
+| 6 | Talktime & data | `s06a` coins and data cubes fill glass vessels (rigid-body physics) · `s06b` LCD close-up | Live ₹ / MB counters, success bloom |
+| 7 | Then & now | `s07a` antique desk: Nokia + scratched card + coin, then an iPhone showing a UPI recharge | THEN/NOW tags, end card |
+
+## Pipeline
+
+```bash
+cd reels/projects/recharge-doc
+node textures/make.mjs                      # card faces, scratch/mask sequences, coin relief, sheets, boards, screens
+cd blender && BPY=python ./renderq.sh       # renders every shot in queue.txt (resumable) -> renders/<shot>/
+cd .. && python3 timeline.py                # caption-driven timing -> timeline.json
+python3 audio.py                            # sound design + score -> remotion/public/audio/mix.wav
+cd remotion && node syncmeta.mjs && node proxy.mjs --final
+npx remotion render src/index.ts RechargeDoc out/recharge-doc.mp4 --browser-executable=<chrome-headless-shell>
+```
+
+- `blender/scenes.py` builds every set procedurally and loads the user-supplied models.
+- Fast mode (`FAST = True`) renders at 540×960 with ≤7 samples, and 24 fps shots on alternate frames.
+- `remotion/src/Doc.tsx` and `ui.tsx` hold the edit, captions and per-scene graphics. `npm run studio` previews it.
+
+## User-supplied 3D models (not in git: no licence file was included; please check each source)
+`assets/nokia-6230` (FBX) · `assets/iphone-12` (OBJ) · `assets/antique-desk` (USDZ, Sketchfab) · `assets/server-rack` (Collada → glTF) · `assets/server-racking-system` (FBX) · `assets/radio-tower` (FBX) · `assets/hand` (OBJ).
+Not used: a Chinese feng-shui coin (CC-BY 3.0, Artec 3D), because the brief asks for an Indian coin, and a sci-fi supercomputer, because the brief rules out generic futuristic looks.
+
+## Accuracy notes
+All PINs are fictional. `*1XX*` stands in for operator short codes. The network and server views are labelled illustrative. Activation-before-sale is described as "in some systems". Shop rates and the talktime split are marked illustrative.
