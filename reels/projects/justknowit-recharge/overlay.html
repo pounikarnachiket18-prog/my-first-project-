@@ -1,0 +1,263 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Just Know It overlay</title>
+<style>
+  /* Transparent motion-graphics layer composited over the two source videos.
+     Timeline (final reel seconds): hook 0-6, explainer 6-55.6, end card 55.6-60. */
+  :root { --red: #e3122b; --deep: #7a0010; }
+  html, body { margin: 0; width: 1080px; height: 1920px; background: transparent; overflow: hidden; }
+  * { box-sizing: border-box; }
+  .abs { position: absolute; }
+  #stage { position: relative; width: 1080px; height: 1920px; font-family: "Inter", sans-serif; color: #fff; }
+
+  .brain { background: url(assets/brain.png) center / contain no-repeat; }
+  .brain.red { background-image: url(assets/brain_red.png); }
+
+  /* persistent brand bug */
+  #bug { left: 50px; top: 22px; display: flex; align-items: center; gap: 12px; filter: drop-shadow(0 2px 8px rgba(0,0,0,.7)); }
+  #bug .brain { width: 50px; height: 55px; }
+  #bug span { font: 800 26px/1 "Inter"; letter-spacing: .2em; }
+
+  /* hook */
+  #hookShade { left: 0; top: 0; width: 1080px; height: 760px; background: linear-gradient(to bottom, rgba(0,0,0,.82), rgba(0,0,0,.55) 45%, rgba(0,0,0,0)); }
+  #docLabel { left: 0; width: 1080px; top: 138px; display: flex; justify-content: center; align-items: center; gap: 16px; }
+  #docLabel .brain { width: 40px; height: 44px; }
+  #docLabel span { font: 700 25px/1 "Inter"; white-space: nowrap; }
+  #h1 { left: 0; width: 1080px; top: 206px; text-align: center; font: 900 112px/1.02 "Inter Display"; letter-spacing: -.02em; text-shadow: 0 6px 30px rgba(0,0,0,.6); }
+  #h1 .w { display: inline-block; }
+  #h1u { height: 10px; background: var(--red); top: 334px; left: 0; transform-origin: left center; box-shadow: 0 0 24px rgba(227,18,43,.8); }
+  #h2 { left: 0; width: 1080px; top: 200px; text-align: center; text-shadow: 0 6px 30px rgba(0,0,0,.7); }
+  #h2 .l1 { font: 800 78px/1.05 "Inter Display"; display: block; }
+  #h2 .l2 { font: 900 98px/1.05 "Inter Display"; display: block; }
+  #h2 em { font-family: "Caladea", serif; font-style: italic; font-weight: 700; color: var(--red); letter-spacing: 0; padding-right: 8px; }
+  #hookLogo { width: 74px; height: 82px; left: 863px; top: 1699px; filter: drop-shadow(0 2px 6px rgba(0,0,0,.6)); }
+
+  /* ribbons transition */
+  .ribbons { left: 0; top: 0; width: 1080px; height: 1920px; overflow: hidden; }
+  .rib { position: absolute; top: 0; height: 1920px; }
+  #flashLogo { width: 220px; height: 244px; left: 430px; top: 838px; }
+
+  /* lower third */
+  #lt { left: 64px; top: 1418px; padding-left: 30px; }
+  #ltBar { left: 0; top: 0; width: 7px; height: 100%; background: var(--red); transform-origin: top; box-shadow: 0 0 18px rgba(227,18,43,.7); }
+  #lt .ep { font: 500 24px/1 "JetBrains Mono"; letter-spacing: .32em; color: #ff4a5c; }
+  #lt .t { font: 800 62px/1.05 "Inter Display"; margin-top: 14px; text-shadow: 0 4px 20px rgba(0,0,0,.7); white-space: nowrap; }
+  #lt .s { font: 400 30px/1.2 "Inter"; color: rgba(255,255,255,.75); margin-top: 10px; text-shadow: 0 2px 12px rgba(0,0,0,.8); }
+  #ltBg { left: -64px; top: 1330px; width: 1080px; height: 420px; background: linear-gradient(to top, rgba(0,0,0,0), rgba(0,0,0,.55) 50%, rgba(0,0,0,0)); }
+
+  /* bottom brand (replaces old handle) */
+  #foot { left: 0; width: 1080px; top: 1817px; display: flex; justify-content: center; align-items: center; gap: 12px; }
+  #foot .brain { width: 26px; height: 29px; opacity: .9; }
+  #foot span { font: 500 25px/1 "JetBrains Mono"; letter-spacing: .34em; color: rgba(255,255,255,.62); }
+
+  /* chapter sweep */
+  #sweep { left: -700px; top: -300px; width: 520px; height: 2600px; transform-origin: center; mix-blend-mode: screen;
+    background: linear-gradient(90deg, rgba(227,18,43,0), rgba(227,18,43,.55) 40%, rgba(255,190,190,.7) 50%, rgba(227,18,43,.55) 60%, rgba(227,18,43,0)); filter: blur(18px); }
+
+  /* end card */
+  #end { left: 0; top: 0; width: 1080px; height: 1920px; background: #050102; overflow: hidden; }
+  #endGlow { left: -360px; top: 160px; width: 1800px; height: 1500px; background: radial-gradient(closest-side, rgba(150,0,18,.85), rgba(80,0,10,.45) 45%, rgba(0,0,0,0) 75%); }
+  #rays { left: -460px; top: -260px; width: 2000px; height: 2000px; opacity: .22;
+    background: repeating-conic-gradient(from 0deg at 50% 50%, rgba(227,18,43,.9) 0deg 3deg, rgba(0,0,0,0) 3deg 16deg); -webkit-mask: radial-gradient(closest-side, #000 10%, transparent 70%); mask: radial-gradient(closest-side, #000 10%, transparent 70%); }
+  #endGrid { left: 0; top: 1150px; width: 1080px; height: 770px; opacity: .35;
+    background-image: linear-gradient(rgba(227,18,43,.5) 2px, transparent 2px), linear-gradient(90deg, rgba(227,18,43,.5) 2px, transparent 2px);
+    background-size: 90px 90px; transform: perspective(600px) rotateX(62deg); transform-origin: top; -webkit-mask: linear-gradient(to bottom, transparent, #000 40%); mask: linear-gradient(to bottom, transparent, #000 40%); }
+  #endBrain { width: 250px; height: 277px; left: 415px; top: 470px; filter: drop-shadow(0 0 40px rgba(227,18,43,.9)); }
+  #endWord { left: 205px; width: 670px; top: 800px; height: 78px; background: url(assets/wordmark.png) center / contain no-repeat; }
+  #endTag { left: 0; width: 1080px; top: 912px; text-align: center; font: 500 30px/1 "JetBrains Mono"; letter-spacing: .28em; color: rgba(255,255,255,.65); }
+  #endQ { left: 0; width: 1080px; top: 1110px; text-align: center; font: 700 54px/1.15 "Inter Display"; }
+  #btn { left: 190px; width: 700px; top: 1238px; height: 108px; border-radius: 54px; background: var(--red);
+    display: flex; align-items: center; justify-content: center; gap: 18px; overflow: hidden; box-shadow: 0 10px 50px rgba(227,18,43,.55); }
+  #btn span { font: 800 38px/1 "Inter"; letter-spacing: .1em; white-space: nowrap; }
+  #btn b { font: 300 58px/1 "Inter"; margin-top: -6px; }
+  #shine { top: -20px; left: -200px; width: 120px; height: 160px; transform: skewX(-20deg); background: linear-gradient(90deg, transparent, rgba(255,255,255,.55), transparent); }
+  #endSub { left: 0; width: 1080px; top: 1384px; text-align: center; font: 400 30px/1 "Inter"; color: rgba(255,255,255,.6); }
+</style>
+</head>
+<body>
+<div id="stage">
+  <!-- hook layer -->
+  <div id="hookShade" class="abs"></div>
+  <div id="docLabel" class="abs"><div class="brain red"></div><span id="docTxt">DOCUMENTARY</span></div>
+  <div id="h1" class="abs"><span class="w">Remember</span> <span class="w">this?</span></div>
+  <div id="h1u" class="abs"></div>
+  <div id="h2" class="abs"><span class="l1">But how did it</span><span class="l2"><em>actually</em> work?</span></div>
+  <div id="hookLogo" class="abs brain"></div>
+
+  <!-- explainer layer -->
+  <div id="ltBg" class="abs"></div>
+  <div id="lt" class="abs"><div id="ltBar" class="abs"></div>
+    <div class="ep">EPISODE 01</div>
+    <div class="t">The ₹10 Scratch Card</div>
+    <div class="s">16 digits that put money in your phone</div>
+  </div>
+  <div id="foot" class="abs"><div class="brain"></div><span>JUST KNOW IT</span></div>
+  <div id="sweep" class="abs"></div>
+
+  <!-- end card -->
+  <div id="end" class="abs">
+    <div id="endGlow" class="abs"></div>
+    <div id="rays" class="abs"></div>
+    <div id="endGrid" class="abs"></div>
+    <div id="endBrain" class="abs brain"></div>
+    <div id="endWord" class="abs"></div>
+    <div id="endTag" class="abs">STORIES BEHIND EVERYDAY THINGS</div>
+    <div id="endQ" class="abs">Coin or nail? Tell me below <span style="font-family:'Noto Color Emoji'">👇</span></div>
+    <div id="btn" class="abs"><b>+</b><span>FOLLOW JUST KNOW IT</span><div id="shine" class="abs"></div></div>
+    <div id="endSub" class="abs">New explainer every week</div>
+  </div>
+
+  <div id="bug" class="abs"><div class="brain"></div><span>JUST KNOW IT</span></div>
+
+  <!-- ribbon transitions (hook→explainer, explainer→end) -->
+  <div id="rib1" class="abs ribbons"></div>
+  <div id="rib2" class="abs ribbons"></div>
+  <div id="flashLogo" class="abs brain"></div>
+</div>
+
+<script>
+const HOOK_END = 6.0, EXP_END = 55.6, DUR = 60, FPS = 30;
+const SE = 62.5 / (EXP_END - HOOK_END);                 // explainer speed factor
+const ex = (t) => HOOK_END + t / SE;                     // explainer source time -> reel time
+const CHAPTERS = [17.73, 23.73, 29.73, 35.73, 42.73, 49.73].map(ex);
+const FOOT_FROM = ex(11.93);                             // old @handle appears from here
+
+const $ = (id) => document.getElementById(id);
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const prog = (t, a, b) => clamp((t - a) / (b - a));
+const eOut = (x) => 1 - Math.pow(1 - x, 3);
+const eIn = (x) => x * x * x;
+const eIO = (x) => (x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
+const back = (x) => { const c = 1.9; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };
+// visibility envelope: fade in over [a, a+fi], out over [b-fo, b]
+const env = (t, a, b, fi = .3, fo = .3) => Math.min(prog(t, a, a + fi), 1 - prog(t, b - fo, b));
+const css = (el, o) => Object.assign(el.style, o);
+
+// ribbons
+const COLORS = ["#5c000c", "#b3001a", "#e3122b", "#8a0012", "#ff2d42", "#a00016", "#3d0008"];
+function buildRibbons(el) {
+  const w = 1080 / COLORS.length;
+  COLORS.forEach((c, i) => {
+    const d = document.createElement("div");
+    d.className = "rib"; d.style.left = (i * w - 1) + "px"; d.style.width = (w + 2) + "px"; d.style.background = c;
+    el.appendChild(d);
+  });
+}
+buildRibbons($("rib1")); buildRibbons($("rib2"));
+const ORDER = [3, 1, 5, 0, 6, 2, 4];
+function ribbons(el, t, mid) {
+  [...el.children].forEach((d, i) => {
+    const k = ORDER[i] * 0.028;
+    const pin = prog(t, mid - 0.40 + k, mid - 0.40 + k + 0.24);
+    const pout = prog(t, mid + 0.02 + k, mid + 0.02 + k + 0.30);
+    const y = 1920 * (1 - eOut(pin)) - 1920 * eIn(pout);
+    d.style.transform = `translateY(${y.toFixed(1)}px)`;
+  });
+  el.style.display = t > mid - 0.45 && t < mid + 0.6 ? "block" : "none";
+}
+
+const h1w = [...document.querySelectorAll("#h1 .w")];
+const DOC = "DOCUMENTARY";
+
+window.REEL = {
+  width: 1080, height: 1920, fps: FPS, duration: DUR,
+  cues: [
+    { t: 0.05, sfx: "riser_short", gain: 0.35 },
+    { t: 0.40, sfx: "hit", gain: 0.45 },
+    { t: 1.05, sfx: "pop_low", gain: 0.35 },
+    { t: 2.80, sfx: "swish", gain: 0.45 },
+    { t: 5.55, sfx: "whoosh", gain: 0.75 },
+    { t: 6.00, sfx: "boom", gain: 0.45 },
+    ...CHAPTERS.map((c) => ({ t: c - 0.15, sfx: "swish", gain: 0.28 })),
+    { t: 54.85, sfx: "riser_short", gain: 0.45 },
+    { t: 55.15, sfx: "whoosh_long", gain: 0.7 },
+    { t: 55.90, sfx: "boom", gain: 0.7 },
+    { t: 55.95, sfx: "pad", gain: 0.35, dur: 4.0 },
+    { t: 57.40, sfx: "pop", gain: 0.6 },
+    { t: 58.40, sfx: "ding", gain: 0.3 },
+  ],
+  seek(t) {
+    // ---------------- persistent brand bug
+    css($("bug"), { opacity: (t < EXP_END - 0.1 ? env(t, 0.1, EXP_END, .4, .2) : 0) });
+
+    // ---------------- hook (0 - 6)
+    const hookOn = t < HOOK_END + 0.05;
+    css($("hookShade"), { opacity: hookOn ? env(t, 0, HOOK_END, .25, .3) * 0.95 : 0 });
+    css($("hookLogo"), { opacity: hookOn ? 0.92 : 0 });
+    // documentary label: letters track in
+    const dl = prog(t, 0.1, 0.9);
+    css($("docLabel"), { opacity: env(t, 0.1, 5.8, .5, .3) });
+    $("docTxt").style.letterSpacing = (0.95 - 0.45 * eOut(dl)).toFixed(3) + "em";
+    // "Remember this?" word pops
+    h1w.forEach((w, i) => {
+      const p = prog(t, 0.38 + i * 0.22, 0.38 + i * 0.22 + 0.32);
+      const out = prog(t, 2.5, 2.78);
+      css(w, {
+        opacity: eOut(p) * (1 - out),
+        transform: `translateY(${(40 * (1 - eOut(p)) - 30 * eIn(out)).toFixed(1)}px) scale(${(0.85 + 0.15 * back(p)).toFixed(3)})`,
+        filter: `blur(${(14 * (1 - p) + 16 * out).toFixed(1)}px)`,
+      });
+    });
+    const u = eIO(prog(t, 0.95, 1.35)) * (1 - prog(t, 2.45, 2.65));
+    css($("h1u"), { left: "300px", width: "480px", transform: `scaleX(${u.toFixed(3)})`, opacity: u > 0 ? 1 : 0 });
+    // "But how did it actually work?"
+    const a1 = prog(t, 2.82, 3.2), a2 = prog(t, 3.15, 3.6), o2 = prog(t, 5.45, 5.75);
+    const l1 = $("h2").querySelector(".l1"), l2 = $("h2").querySelector(".l2");
+    css(l1, { opacity: eOut(a1) * (1 - o2), transform: `translateY(${(30 * (1 - eOut(a1))).toFixed(1)}px)`, filter: `blur(${(10 * (1 - a1)).toFixed(1)}px)` });
+    css(l2, { opacity: eOut(a2) * (1 - o2), transform: `translateY(${(40 * (1 - eOut(a2))).toFixed(1)}px) scale(${(0.9 + 0.1 * back(a2) + 0.03 * prog(t, 3.6, 5.5)).toFixed(3)})`, filter: `blur(${(10 * (1 - a2)).toFixed(1)}px)` });
+
+    // ---------------- transitions
+    ribbons($("rib1"), t, HOOK_END);
+    ribbons($("rib2"), t, EXP_END);
+    const fl = Math.min(prog(t, HOOK_END - 0.18, HOOK_END), 1 - prog(t, HOOK_END + 0.02, HOOK_END + 0.22));
+    css($("flashLogo"), { opacity: fl, transform: `scale(${(0.8 + 0.25 * prog(t, HOOK_END - 0.18, HOOK_END + 0.22)).toFixed(3)})` });
+
+    // ---------------- explainer layer
+    const lt = env(t, 6.45, 9.9, .5, .4);
+    const lin = prog(t, 6.45, 7.0);
+    css($("lt"), { opacity: lt, transform: `translateX(${(-40 * (1 - eOut(lin))).toFixed(1)}px)` });
+    css($("ltBg"), { opacity: lt });
+    css($("ltBar"), { transform: `scaleY(${eOut(prog(t, 6.45, 6.85)).toFixed(3)})` });
+    css($("foot"), { opacity: t >= FOOT_FROM && t < EXP_END ? env(t, FOOT_FROM, EXP_END, .25, .15) : 0 });
+    // chapter sweep
+    let sw = null;
+    for (const c of CHAPTERS) if (t > c - 0.35 && t < c + 0.35) sw = prog(t, c - 0.35, c + 0.35);
+    css($("sweep"), sw === null ? { opacity: 0 } : { opacity: Math.sin(Math.PI * sw).toFixed(3), transform: `translateX(${(2300 * eIO(sw)).toFixed(1)}px) rotate(14deg)` });
+
+    // ---------------- end card (55.6 - 60)
+    const endOn = t >= EXP_END - 0.02;
+    css($("end"), { display: endOn ? "block" : "none" });
+    if (endOn) {
+      const tt = t - EXP_END;
+      css($("rays"), { transform: `rotate(${(tt * 6).toFixed(2)}deg)` });
+      css($("endGlow"), { opacity: (0.75 + 0.25 * Math.sin(tt * 2.2)).toFixed(3) });
+      css($("endGrid"), { backgroundPosition: `0 ${(tt * 60).toFixed(1)}px` });
+      const b = prog(t, 55.85, 56.35);
+      css($("endBrain"), { opacity: eOut(b), transform: `scale(${(1.45 - 0.45 * eOut(b)).toFixed(3)})`, filter: `blur(${(18 * (1 - b)).toFixed(1)}px) drop-shadow(0 0 ${(30 + 20 * Math.sin(tt * 3)).toFixed(1)}px rgba(227,18,43,.9))` });
+      const w = eIO(prog(t, 56.2, 56.75));
+      css($("endWord"), { clipPath: `inset(0 ${(100 - 100 * w).toFixed(2)}% 0 0)` });
+      const tg = prog(t, 56.6, 57.0);
+      css($("endTag"), { opacity: eOut(tg), transform: `translateY(${(16 * (1 - eOut(tg))).toFixed(1)}px)` });
+      const q = prog(t, 56.95, 57.35);
+      css($("endQ"), { opacity: eOut(q), transform: `translateY(${(24 * (1 - eOut(q))).toFixed(1)}px)` });
+      const bp = prog(t, 57.4, 57.85);
+      const pulse = t > 58.0 ? 1 + 0.035 * Math.sin((t - 58.0) * 5.5) : 1;
+      css($("btn"), { opacity: bp > 0 ? 1 : 0, transform: `scale(${((0.55 + 0.45 * back(bp)) * pulse).toFixed(3)})` });
+      css($("shine"), { left: `${(-200 + 1100 * eIO(prog(t, 58.3, 58.95))).toFixed(1)}px` });
+      const sb = prog(t, 57.9, 58.3);
+      css($("endSub"), { opacity: eOut(sb) });
+    }
+  },
+};
+window.REEL_READY = (async () => {
+  await document.fonts.ready;
+  await Promise.all(["assets/brain.png", "assets/brain_red.png", "assets/wordmark.png"].map((s) => new Promise((r) => { const i = new Image(); i.onload = i.onerror = r; i.src = s; })));
+  // touch every font family once so they're loaded before frame 0
+  await Promise.all(['900 40px "Inter Display"', '700 40px "Inter"', 'italic 700 40px "Caladea"', '500 40px "JetBrains Mono"', '40px "Noto Color Emoji"'].map((f) => document.fonts.load(f)));
+  window.REEL.seek(0);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,141 @@
+#!/usr/bin/env node
+/**
+ * Just Know It — "₹10 scratch card" reel (60 s, 1080x1920, 30 fps).
+ *
+ *   hook.mp4      (10.03 s) -> 0.0–6.0 s   sped up 1.67x, sparkle watermark replaced by the brain logo
+ *   explainer.mp4 (0–62.5 s) -> 6.0–55.6 s  sped up 1.26x, crimson "documentary" grade, old @handle removed
+ *   end card                -> 55.6–60 s   "Follow Just Know It"
+ *   overlay.html            -> motion graphics + branding on every frame (rendered with Playwright)
+ *
+ * Usage (from this folder):
+ *   node build.mjs <hook.mp4> <explainer.mp4>                 # full render -> ../../output/justknowit-recharge.mp4
+ *   node build.mjs <hook.mp4> <explainer.mp4> --preview 1,4,7  # stills at those seconds -> ../../output/justknowit-recharge-contact.jpg
+ */
+import { spawn, spawnSync } from "node:child_process";
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import { createRequire } from "node:module";
+
+const { chromium } = createRequire(import.meta.url)("playwright");
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const REELS = path.resolve(HERE, "../..");
+const OUT = path.join(REELS, "output");
+const BUILD = path.join(HERE, "build");
+fs.mkdirSync(OUT, { recursive: true });
+fs.mkdirSync(BUILD, { recursive: true });
+
+const args = process.argv.slice(2);
+const [HOOK, EXPL] = args.filter((a) => !a.startsWith("--") && /\.(mp4|mov|m4v)$/i.test(a)).map((p) => path.resolve(p));
+if (!HOOK || !EXPL) { console.error("usage: node build.mjs <hook.mp4> <explainer.mp4> [--preview t1,t2,...]"); process.exit(1); }
+const pi = args.indexOf("--preview");
+const previewTimes = pi >= 0 ? String(args[pi + 1] || "").split(",").filter(Boolean).map(Number) : null;
+
+const HOOK_DUR = Number(probe(HOOK));
+const HOOK_END = 6.0, EXP_CUT = 62.5, EXP_END = 55.6, DUR = 60, FPS = 30;
+const SH = HOOK_DUR / HOOK_END;                    // hook speed (~1.67x)
+const SE = EXP_CUT / (EXP_END - HOOK_END);         // explainer speed (~1.26x)
+const EXP_AUDIO_LEN = probe(EXPL) / SE;            // let the explainer's music tail run into the end card
+
+function probe(f) {
+  return Number(spawnSync("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", f]).stdout.toString().trim());
+}
+function run(cmd, a) {
+  const r = spawnSync(cmd, a, { stdio: "inherit" });
+  if (r.status !== 0) { console.error(`${cmd} failed`); process.exit(1); }
+}
+
+// ------------------------------------------------------------------ 1. color LUT
+const LUT = path.join(BUILD, "doc_red.cube");
+if (!fs.existsSync(LUT)) run("python3", [path.join(HERE, "make_lut.py"), LUT]);
+
+// ------------------------------------------------------------------ 2. base picture (graded, sped up, concatenated)
+const BASE = path.join(BUILD, "base.mp4");
+const baseGraph = [
+  // hook: remove the sparkle watermark (bottom-right), upscale, light filmic grade, speed up
+  `[0:v]delogo=x=570:y=1130:w=62:h=62,scale=1080:1920:flags=lanczos,setsar=1,` +
+    `eq=contrast=1.08:saturation=0.9:brightness=-0.015,vignette=PI/4.6,` +
+    `setpts=(PTS-STARTPTS)/${SH.toFixed(6)},fps=${FPS},trim=duration=${HOOK_END},setpts=PTS-STARTPTS,format=yuv420p[h]`,
+  // explainer: cut before its old outro, remove the old @handle, crimson documentary grade, speed up
+  `[1:v]trim=0:${EXP_CUT},setpts=PTS-STARTPTS,delogo=x=378:y=1808:w=326:h=58:enable='gte(t,11.9)',` +
+    `lut3d=file='${LUT}':interp=tetrahedral,vignette=PI/4.2,` +
+    `setpts=PTS/${SE.toFixed(6)},fps=${FPS},trim=duration=${(EXP_END - HOOK_END).toFixed(3)},setpts=PTS-STARTPTS,format=yuv420p[e]`,
+  `color=c=black:s=1080x1920:r=${FPS}:d=${(DUR - EXP_END).toFixed(3)},setsar=1,format=yuv420p[k]`,
+  `[h][e][k]concat=n=3:v=1:a=0,noise=alls=7:allf=t,format=yuv420p[base]`,
+].join(";");
+if (!fs.existsSync(BASE) || fs.statSync(BASE).mtimeMs < fs.statSync(path.join(HERE, "build.mjs")).mtimeMs) {
+  console.log(`[base] hook x${SH.toFixed(3)}, explainer x${SE.toFixed(3)}`);
+  run("ffmpeg", ["-v", "error", "-stats", "-y", "-i", HOOK, "-i", EXPL, "-filter_complex", baseGraph, "-map", "[base]",
+    "-c:v", "libx264", "-preset", "medium", "-crf", "14", "-r", String(FPS), BASE]);
+}
+
+// ------------------------------------------------------------------ 3. overlay frames
+const browser = await chromium.launch({ args: ["--force-color-profile=srgb", "--disable-lcd-text"] });
+const page = await browser.newPage({ viewport: { width: 1080, height: 1920 }, deviceScaleFactor: 1 });
+page.on("pageerror", (e) => console.error("[page error]", e.message));
+await page.goto(pathToFileURL(path.join(HERE, "overlay.html")).href);
+await page.evaluate(() => window.REEL_READY);
+const cues = await page.evaluate(() => window.REEL.cues);
+const seek = (t) => page.evaluate((t) => window.REEL.seek(t), t);
+const shot = () => page.screenshot({ type: "png", omitBackground: true, animations: "disabled" });
+
+if (previewTimes) {
+  const dir = path.join(BUILD, "preview");
+  fs.rmSync(dir, { recursive: true, force: true });
+  fs.mkdirSync(dir, { recursive: true });
+  const outs = [];
+  for (const [i, t] of previewTimes.entries()) {
+    await seek(t);
+    const ov = path.join(dir, `ov_${i}.png`);
+    fs.writeFileSync(ov, await shot());
+    const o = path.join(dir, `${String(i).padStart(2, "0")}.png`);
+    run("ffmpeg", ["-v", "error", "-y", "-ss", String(t), "-i", BASE, "-i", ov, "-filter_complex", "[0:v][1:v]overlay", "-frames:v", "1", o]);
+    outs.push(o);
+  }
+  await browser.close();
+  const cols = Math.min(4, outs.length);
+  run("ffmpeg", ["-v", "error", "-y", ...outs.flatMap((o) => ["-i", o]), "-filter_complex",
+    `${outs.map((_, i) => `[${i}:v]scale=360:640[s${i}]`).join(";")};${outs.map((_, i) => `[s${i}]`).join("")}xstack=inputs=${outs.length}:grid=${cols}x${Math.ceil(outs.length / cols)}:fill=gray`,
+    "-frames:v", "1", path.join(OUT, "justknowit-recharge-contact.jpg")]);
+  console.log("preview -> output/justknowit-recharge-contact.jpg  (full stills in build/preview)");
+  process.exit(0);
+}
+
+const OVL = path.join(BUILD, "overlay.mov");
+const total = DUR * FPS;
+const ff = spawn("ffmpeg", ["-v", "error", "-y", "-f", "image2pipe", "-framerate", String(FPS), "-i", "-",
+  "-c:v", "qtrle", "-pix_fmt", "argb", OVL], { stdio: ["pipe", "inherit", "inherit"] });
+const t0 = Date.now();
+for (let f = 0; f < total; f++) {
+  await seek(f / FPS);
+  const buf = await shot();
+  if (!ff.stdin.write(buf)) await new Promise((r) => ff.stdin.once("drain", r));
+  if (f % 60 === 0) process.stdout.write(`\r[overlay] frame ${f}/${total} (${((f / (Date.now() - t0)) * 1000).toFixed(1)} fps)   `);
+}
+ff.stdin.end();
+await new Promise((r) => ff.on("close", r));
+await browser.close();
+console.log(`\n[overlay] done in ${((Date.now() - t0) / 1000).toFixed(0)}s`);
+
+// ------------------------------------------------------------------ 4. sound effects
+const CUES = path.join(BUILD, "cues.json"), SFX = path.join(BUILD, "sfx.wav");
+fs.writeFileSync(CUES, JSON.stringify(cues, null, 1));
+run("python3", [path.join(REELS, "tools/sfx.py"), "mix", CUES, SFX, String(DUR)]);
+
+// ------------------------------------------------------------------ 5. final mux
+const FINAL = path.join(OUT, "justknowit-recharge.mp4");
+const expFadeStart = (EXP_END - HOOK_END) - 0.2;
+const audio = [
+  `[0:a]atempo=${SH.toFixed(6)},atrim=0:${HOOK_END},asetpts=PTS-STARTPTS,afade=t=out:st=${HOOK_END - 0.35}:d=0.35,aresample=48000[ha]`,
+  `[1:a]atempo=${SE.toFixed(6)},atrim=0:${EXP_AUDIO_LEN.toFixed(3)},asetpts=PTS-STARTPTS,afade=t=in:st=0:d=0.12,` +
+    `afade=t=out:st=${expFadeStart.toFixed(3)}:d=2.2,aresample=48000,adelay=${HOOK_END * 1000}:all=1[ea]`,
+  `[4:a]volume=0.55,aresample=48000[sa]`,
+  `[ha][ea][sa]amix=inputs=3:normalize=0:duration=longest,atrim=0:${DUR},loudnorm=I=-14:TP=-1.5:LRA=11,aresample=48000[a]`,
+].join(";");
+run("ffmpeg", ["-v", "error", "-stats", "-y", "-i", HOOK, "-i", EXPL, "-i", BASE, "-i", OVL, "-i", SFX,
+  "-filter_complex", `[2:v][3:v]overlay=format=auto,format=yuv420p[v];${audio}`,
+  "-map", "[v]", "-map", "[a]", "-t", String(DUR),
+  "-c:v", "libx264", "-preset", "slow", "-crf", "17", "-profile:v", "high", "-pix_fmt", "yuv420p",
+  "-color_primaries", "bt709", "-color_trc", "bt709", "-colorspace", "bt709",
+  "-c:a", "aac", "-b:a", "256k", "-ar", "48000", "-movflags", "+faststart", FINAL]);
+console.log(`done -> ${FINAL}`);
