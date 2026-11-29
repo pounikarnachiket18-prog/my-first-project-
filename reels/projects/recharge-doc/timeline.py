@@ -91,7 +91,7 @@ EVENTS = {
     "s04": dict(stop1=1.4, stop2=2.9, arrive=5.3, shop=5.85, slide=5.85 + 1.2, inactive=7.0, active=8.2),
     "s05": dict(dial0=1.2, call=4.9, request=4.4 + 11 / 15 / 1.6, db=4.4 + 46 / 15 / 1.6, verified=8.6),
     "s06": dict(fill=0.2, success=4.1 + 2.35),
-    "s07": dict(slide=0.9, upi=0.0 + 61 / 89 * 4.6, tags=4.9, endcard=8.2),
+    "s07": dict(slide=0.9, upi=0.0 + 61 / 89 * 4.6, tags=4.9, endcard=8.2, memories=8.95, meme=8.95 - 0.27),  # meme: user clip, "Matlab" lands on the memories line
 }
 
 

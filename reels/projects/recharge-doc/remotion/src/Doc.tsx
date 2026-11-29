@@ -358,12 +358,21 @@ const S07: React.FC = () => {
       </div>
       <AbsoluteFill style={{ background: "rgba(6,6,8,.74)", opacity: k(t, e.endcard, e.endcard + 0.6) }} />
       <div style={{ position: "absolute", left: 50, right: 50, top: 740, textAlign: "center" }}>
-        <div style={{ font: `900 90px/1.04 ${F.serif}`, color: "#fff", opacity: k(t, e.endcard + 0.3, e.endcard + 0.7), transform: `scale(${1.25 - 0.25 * k(t, e.endcard + 0.3, e.endcard + 0.7, Easing.out(Easing.cubic))})`,
-          filter: `blur(${((1 - k(t, e.endcard + 0.3, e.endcard + 0.7)) * 8).toFixed(1)}px)` }}>Technology changed.</div>
-        <div style={{ marginTop: 24, font: `italic 400 78px/1.1 ${F.serif}`, color: C.amberSoft, opacity: k(t, e.endcard + 1.1, e.endcard + 1.7), transform: `translateY(${(1 - k(t, e.endcard + 1.1, e.endcard + 1.7)) * 30}px)` }}>But some memories remain.</div>
-        <div style={{ margin: "36px auto 0", width: 260 * k(t, e.endcard + 1.7, e.endcard + 2.2), height: 4, background: C.amber }} />
+        <div style={{ font: `900 90px/1.04 ${F.serif}`, color: "#fff", opacity: k(t, e.endcard + 0.15, e.endcard + 0.5), transform: `scale(${1.25 - 0.25 * k(t, e.endcard + 0.15, e.endcard + 0.5, Easing.out(Easing.cubic))})`,
+          filter: `blur(${((1 - k(t, e.endcard + 0.15, e.endcard + 0.5)) * 8).toFixed(1)}px)` }}>Technology changed.</div>
+        <div style={{ marginTop: 24, font: `italic 400 78px/1.1 ${F.serif}`, color: C.amberSoft, opacity: k(t, e.memories, e.memories + 0.4), transform: `translateY(${(1 - k(t, e.memories, e.memories + 0.4)) * 30}px)` }}>But some memories remain.</div>
+        <div style={{ margin: "36px auto 0", width: 260 * k(t, e.memories + 0.4, e.memories + 0.9), height: 4, background: C.amber }} />
+        {/* the user's meme clip: "Matlab... wo alag hi level ka banda tha" */}
+        <div style={{ marginTop: 40, font: `700 44px/1.25 ${F.ui}`, color: "#fff", textShadow: "0 3px 18px rgba(0,0,0,.7)" }}>
+          {[["Matlab…", 0.27], ["woh", 1.28], ["alag", 1.45], ["hi", 1.62], ["level", 1.75], ["ka", 1.98], ["banda", 2.1], ["tha.", 2.35]].map(([w, d], i) => {
+            const a = k(t, e.meme + (d as number), e.meme + (d as number) + 0.14, Easing.out(Easing.back(2)));
+            const hl = i >= 2 && i <= 4;
+            return <span key={i} style={{ display: "inline-block", margin: "4px 6px", padding: hl ? "0 10px 2px" : 0, borderRadius: 8, opacity: a,
+              background: hl ? `rgba(245,165,36,${0.95 * a})` : "transparent", color: hl ? "#1a1206" : "#fff", transform: `translateY(${(1 - a) * 20}px) scale(${0.85 + 0.15 * a})` }}>{w as string}</span>;
+          })}
+        </div>
       </div>
-      <AbsoluteFill style={{ background: "#000", opacity: k(t, D - 0.4, D) }} />
+      <AbsoluteFill style={{ background: "#000", opacity: k(t, D - 0.2, D) }} />
     </>
   );
 };

@@ -145,7 +145,10 @@ cue(a + e["slide"], "swish", 0.3)                                # smartphone sl
 cue(a + e["upi"], "upi_ding", 0.5)                               # UPI: one tap
 cue(a + e["tags"], "pop", 0.25); cue(a + e["tags"] + 0.25, "pop_high", 0.25)
 cue(a + e["endcard"], "whoosh_down", 0.25)
-cue(a + e["endcard"] + 0.3, "pad", 0.3)
+cue(a + e["endcard"] + 0.3, "pad", 0.22)
+MEME = os.path.join(HERE, "assets", "sfx", "alag_level_meme.wav")   # user clip, not committed
+if os.path.exists(MEME):
+    cues.append({"t": round(a + e["meme"], 3), "sfx": "alag_level_meme", "file": MEME, "gain": 1.0})
 
 out_dir = os.path.join(HERE, "remotion", "public", "audio")
 os.makedirs(out_dir, exist_ok=True)

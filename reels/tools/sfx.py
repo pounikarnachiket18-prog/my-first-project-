@@ -645,7 +645,7 @@ def mix(cues_path, out_path, duration):
     # bus glue: soft-clip + normalise to about -1 dBFS peak
     bus = np.tanh(bus * 1.1)
     bus = bus / (np.max(np.abs(bus)) or 1) * 0.89
-    fade = int(SR * 0.4)
+    fade = int(SR * 0.15)
     bus[-fade:] *= np.linspace(1, 0, fade)[:, None]
     wavfile.write(out_path, SR, (bus * 32767).astype(np.int16))
     print(f"mixed {len(cues)} cues -> {out_path}")
