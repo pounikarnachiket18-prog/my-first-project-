@@ -96,7 +96,7 @@ const S02: React.FC = () => {
       <At from={3.5} dur={8.7}><Plate shot="s02b" count={60} map={[[0, 1], [4.0, 60], [8.7, 60]]} zoom={[1, 1]} /></At>
       <Chapter n="01" title="The Birth of the PIN" hindi="PIN ka janm" />
       {/* generator logic: duplicates are rejected, only unique PINs are saved */}
-      <Glass style={{ left: 60, right: 60, top: 1060, padding: "26px 30px", opacity: env(t, 5.0, 12.1) }}>
+      <Glass style={{ left: 60, right: 60, top: 1175, padding: "22px 30px", opacity: env(t, 5.0, 12.1) }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
           <div style={{ font: `700 22px ${F.mono}`, letterSpacing: ".22em", color: C.teal }}>PIN GENERATOR</div>
           <div style={{ font: `600 18px ${F.mono}`, color: C.mute }}>illustrative</div>
@@ -326,12 +326,11 @@ const S06: React.FC = () => {
 /* =========================================================================== S07 THEN & NOW */
 const S07: React.FC = () => {
   const t = useT();
-  const { durationInFrames, fps } = useVideoConfig();
-  const D = durationInFrames / fps - 0.45;
+  const D = S.s07.end - S.s07.start;               // this scene's own length
   const end0 = D - 3.6;
   return (
     <>
-      <Plate shot="s07a" count={90} map={[[0, 1], [7.0, 90]]} zoom={[1, 1.08]} />
+      <Plate shot="s07a" count={90} map={[[0, 1], [7.0, 90], [16.3, 90]]} zoom={[1, 1.08]} />
       <Chapter n="06" title="Then & Now" hindi="Tab aur ab" />
       <div style={{ position: "absolute", left: 300, top: 560, transform: "translateX(-50%)", opacity: env(t, 7.2, end0) }}>
         <Pill bg="rgba(10,12,16,.75)" color={C.amberSoft} style={{ border: `2px solid ${C.amber}`, fontSize: 28 }}>THEN · 2008</Pill>

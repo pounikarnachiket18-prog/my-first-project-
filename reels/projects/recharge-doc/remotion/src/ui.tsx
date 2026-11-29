@@ -79,11 +79,10 @@ export const frameAt = (map: [number, number][], t: number, count: number) => {
 const STEP2 = new Set(["s01a", "s01b", "s03b", "s03c", "s05a", "s06b"]);
 export const Plate: React.FC<PlateProps> = ({ shot, count, map, zoom = [1, 1.04], pan = [0, 0, 0, 0], style, height = 1920, top = 0 }) => {
   const t = useT();
-  const { durationInFrames, fps } = useVideoConfig();
-  const dur = durationInFrames / fps;
+  const dur = Math.max(0.1, map[map.length - 1][0]);   // push runs over the plate's own timeline (not the whole film)
   let n = frameAt(map, t, count);
   if (STEP2.has(shot) && n % 2 === 0 && n !== count) n -= 1;
-  const p = t / dur;
+  const p = Math.min(1, t / dur);
   const z = lerp(zoom[0], zoom[1], p);
   const x = lerp(pan[0], pan[2], p), y = lerp(pan[1], pan[3], p);
   return (
