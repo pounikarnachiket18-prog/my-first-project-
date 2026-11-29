@@ -316,7 +316,7 @@ async function setPlate(img, seg, t) {
   const f = seg.frame(t, seg);
   const src = `renders/${seg.shot}/${pad(f)}.png`;
   const k = prog(t, seg.t0, seg.t1);
-  img.style.transform = `scale(${lerp(seg.z[0], seg.z[1], k)})`;
+  img.style.transform = `translateY(${seg.dy || 0}px) scale(${lerp(seg.z[0], seg.z[1], k)})`;
   if (img.dataset.src !== src) {
     img.dataset.src = src;
     img.src = src;
@@ -327,6 +327,7 @@ function zoomOf(shot, t) {
   const s = SEG.find((g) => g.shot === shot && t >= g.t0 && t <= g.t1);
   return s ? lerp(s.z[0], s.z[1], prog(t, s.t0, s.t1)) : 1;
 }
+const dyOf = (shot) => (SEG.find((g) => g.shot === shot && g.dy) || {}).dy || 0;
 async function updatePlates(t) {
   const act = SEG.filter((s) => t >= s.t0 && t < s.t1);
   if (!act.length) return;
@@ -397,7 +398,7 @@ function pinLabel(host, shot, key, html, { up = 150, t, fallback = [540, 960], c
   updaters.push((tt) => {
     const z = zoomOf(shot, tt);
     el.style.left = 540 + (p[0] - 540) * z + "px";
-    el.style.top = 960 + (p[1] - 960) * z + "px";
+    el.style.top = 960 + (p[1] - 960) * z + dyOf(shot) + "px";
     const tx = $(".tx", el);
     const x = 540 + (p[0] - 540) * z;
     const shift = Math.max(clampX[0] - x, Math.min(0, clampX[1] - x));
@@ -571,8 +572,11 @@ tl.fromTo("#black", { opacity: 1 }, { opacity: 0, duration: 0.8, ease: "power1.o
   sfx(brT, "pop_high", 0.25);
   const host = $("#netPins");
   const pk0 = a + 2.6 + 5 / 15, pk1 = a + 2.6 + 39 / 15;
-  [["phone", "YOUR PHONE", "sends the request"], ["tower", "CELL TOWER", "nearest site"], ["switch", "SWITCHING CENTRE", "routes it"], ["gw", "USSD GATEWAY", "reads *120*"], ["op", "OPERATOR", "voucher + billing"]]
-    .forEach(([k, n1, n2], i) => pinLabel(host, "network", k, `${n1}<small>${n2}</small>`, { t: a + 2.4 + i * 0.12, up: 70 }));
+  tl.to("#codeP", { opacity: 0, y: -20, duration: 0.4 }, a + 2.2);
+  const php = (META.network && META.network.points && META.network.points.phone) || [356, 1768];
+  pinLabel(host, "network", "phone", `YOUR PHONE<small>sends the request</small>`, { t: a + 2.4, up: 40, at: [php[0], php[1] - 210] });
+  [["tower", "CELL TOWER", "nearest site"], ["switch", "SWITCHING CENTRE", "routes it"], ["gw", "USSD GATEWAY", "reads *120*"], ["op", "OPERATOR", "voucher + billing"]]
+    .forEach(([k, n1, n2], i) => pinLabel(host, "network", k, `${n1}<small>${n2}</small>`, { t: a + 2.52 + i * 0.12, up: 70 }));
   for (let i = 0; i < 5; i++) sfx(pk0 + (i / 4) * (pk1 - pk0), "loading_blip", 0.5);
   sfx(pk0, "whoosh_long", 0.3);
   cap("No internet needed. A tiny *USSD* signal rides the mobile network straight to the operator.", a + 2.8, b);
