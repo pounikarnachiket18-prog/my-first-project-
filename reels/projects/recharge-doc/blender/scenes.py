@@ -266,6 +266,89 @@ def _make_phone_compat(name, loc=(0, 0, 0), rotz=0.0, lcd="lcd/idle.png", lcd_se
 B.make_phone = _make_phone_compat   # every phone in every set is now the Nokia 6230
 
 
+# ===================================================================== iPHONE 12 (user-supplied model, the "now" phone)
+IPHONE_DIR = os.path.join(PROJ, "assets", "iphone-12")
+
+
+def screen_glass():
+    """Very clear cover glass: only a faint fresnel sheen so the display reads."""
+    m = bpy.data.materials.get("screenglass")
+    if m:
+        return m
+    m = bpy.data.materials.new("screenglass"); m.use_nodes = True
+    nt = m.node_tree; N = nt.nodes; L = nt.links
+    N.remove(N["Principled BSDF"])
+    tr = N.new("ShaderNodeBsdfTransparent")
+    gl = N.new("ShaderNodeBsdfGlossy"); gl.inputs["Roughness"].default_value = 0.02
+    lw = N.new("ShaderNodeLayerWeight"); lw.inputs["Blend"].default_value = 0.05
+    mx = N.new("ShaderNodeMixShader")
+    L.new(lw.outputs["Fresnel"], mx.inputs["Fac"]); L.new(tr.outputs["BSDF"], mx.inputs[1]); L.new(gl.outputs["BSDF"], mx.inputs[2])
+    L.new(mx.outputs["Shader"], N["Material Output"].inputs["Surface"])
+    return m
+
+
+def iphone(name, loc=(0, 0, 0), rotz=0.0, screen_path=None, seq=None):
+    """Face-up modern smartphone; the UPI screen goes on its real display surface."""
+    before = set(bpy.data.objects)
+    bpy.ops.wm.obj_import(filepath=os.path.join(IPHONE_DIR, "Iphone12-SubDReady.obj"))
+    parts = [o for o in bpy.data.objects if o not in before]
+    for im in bpy.data.images:  # MTL uses Windows paths
+        base = os.path.basename(im.filepath.replace("\\", "/"))
+        cand = os.path.join(IPHONE_DIR, "Texture", base)
+        if os.path.exists(cand) and not os.path.exists(bpy.path.abspath(im.filepath)):
+            im.filepath = cand; im.reload()
+    root = B.empty(name + "_root", loc); root.rotation_euler = (0, 0, rotz)
+    pose = B.empty(name + "_pose"); pose.parent = root
+    pose.rotation_euler = (math.radians(-90), 0, 0)          # screen up, top toward +Y
+    pose.location = (0, 0, 0.0037)
+    sc_ = 0.146 / 0.159                                       # match real iPhone 12 height
+    clear = clear_glass() if "clear_glass" in globals() else None
+    screen = None
+    for o in parts:
+        o.parent = pose
+        o.location = (0, 0, -0.0827) if False else o.location
+        o.scale = (sc_, sc_, sc_)
+        o.location = Vector((0, 0, -0.0827 * sc_))
+        if len(o.data.polygons) > 60 and not o.name.startswith(("InsideDisplay", "Flash")):
+            sub = o.modifiers.new("subd", "SUBSURF"); sub.levels = 1; sub.render_levels = 2
+        for i, m in enumerate(o.data.materials):
+            if m and m.name.startswith("Glass"):
+                o.data.materials[i] = screen_glass()
+        if o.name.startswith("OutsideDisplay"):
+            o.hide_render = True           # the black "screen off" plate would cover the display
+        if o.name.startswith("InsideDisplay"):
+            screen = o
+    if screen is not None and screen_path:
+        bpy.context.view_layer.update()
+        me = screen.data
+        if not me.uv_layers:
+            me.uv_layers.new(name="UV")
+        uv = me.uv_layers.active.data
+        # map UVs over the display's two widest local axes (importer may store it rotated)
+        span = [max(v.co[i] for v in me.vertices) - min(v.co[i] for v in me.vertices) for i in range(3)]
+        ax = sorted(range(3), key=lambda i: -span[i])[:2]
+        u_ax, v_ax = (ax[1], ax[0]) if span[ax[0]] > span[ax[1]] else (ax[0], ax[1])   # u = width, v = height
+        lo = [min(v.co[i] for v in me.vertices) for i in range(3)]
+        # decide orientation from world space so the screen reads upright when the phone stands
+        wz = [(screen.matrix_world @ v.co).z for v in me.vertices]
+        top_is_max = True
+        vs = [v.co[v_ax] for v in me.vertices]
+        if wz[vs.index(max(vs))] < wz[vs.index(min(vs))]:
+            top_is_max = False
+        wx = [(screen.matrix_world @ v.co).x for v in me.vertices]
+        us = [v.co[u_ax] for v in me.vertices]
+        right_is_max = wx[us.index(max(us))] < wx[us.index(min(us))]   # front faces -Y, so viewer's right is world -X
+        for poly in me.polygons:
+            for li in poly.loop_indices:
+                co = me.vertices[me.loops[li].vertex_index].co
+                u = (co[u_ax] - lo[u_ax]) / span[u_ax]; v = (co[v_ax] - lo[v_ax]) / span[v_ax]
+                uu, vv = (u if right_is_max else 1 - u), (v if top_is_max else 1 - v)
+                uv[li].uv = (1 - uu, 1 - vv)   # verified on render: lying face-up needs a 180° turn
+        me.materials.clear()
+        me.materials.append(B.img_mat(name + "_scr", screen_path, rough=0.1, emission=1.0, sequence=seq))
+    return root
+
+
 # ===================================================================== S01 HOOK
 S01A_N, S01A_SCR0 = 180, 15  # 7.5 s at 24 fps; scratching starts at frame 15
 N24 = 128
@@ -1270,11 +1353,11 @@ def shot_s07a():
     make_coin("coin2", (0.075, -0.1, 0.00085))
     card.location = (0.02, -0.1, 0.00052)
     ph["root"].location = (0.0, 0.035, 0.0); ph["root"].rotation_euler = (0, 0, math.radians(6))
-    sp = smartphone("smart", (0.3, 0.04, 0.0), math.radians(-6), first, seq=n)
+    sp = iphone("smart", (0.3, 0.04, 0.0), math.radians(-6), first, seq=n)
     B.key(sp, 1, location=Vector((0.3, 0.05, 0.0)))
     B.key(sp, 14, location=Vector((0.3, 0.05, 0.0)))
     B.key(sp, 42, location=Vector((0.088, 0.04, 0.0)), rotation_euler=Euler((0, 0, math.radians(-4))))
-    B.area_light("daylight", (0.35, 0.0, 0.45), (0.09, 0.03, 0.0), 0.4, 18, (0.78, 0.88, 1.0))
+    B.area_light("daylight", (0.6, 0.25, 0.14), (0.09, 0.03, 0.0), 0.3, 14, (0.78, 0.88, 1.0))
     cam, tgt = B.camera("cam", (0.04, -0.3, 0.3), (0.045, 0.0, 0.0), lens=40, fstop=5.6)
     foc = B.empty("foc7", (0.045, 0.0, 0)); cam.data.dof.focus_object = foc
     B.key(cam, 1, location=Vector((-0.06, -0.36, 0.22)))
