@@ -1,3 +1,7 @@
+> **Status:** approved and built as a 65-second, all-3D (Blender) reel. The final timing is in README.md.
+> Final structure: a 15 s Blender hook (scratch → dial → success), a title, then 7 explainer steps
+> (born in a computer, printed & hidden, switched on in transit, the dial, the check, talktime or data, the reply), and an outro.
+
 # HOW A ₹10 SCRATCH CARD WORKED: Explainer Reel Script (draft v2)
 
 **Format:** 1080×1920 vertical reel, 30 fps, about 75 seconds

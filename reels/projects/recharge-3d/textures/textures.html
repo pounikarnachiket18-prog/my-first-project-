@@ -1,0 +1,99 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<!-- Texture sheet for the Blender scenes. Rendered to PNGs by textures/make.mjs -->
+<style>
+  @font-face { font-family: "VT323"; src: url(../fonts/vt323-latin-400-normal.woff2) format("woff2"); }
+  @font-face { font-family: "Bebas Neue"; src: url(../fonts/bebas-neue-latin-400-normal.woff2) format("woff2"); }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: transparent; font-family: Inter, sans-serif; }
+  #host { position: absolute; left: 0; top: 0; }
+
+  .card { position: relative; width: 900px; height: 400px; overflow: hidden; background: #f4eee2; display: flex; }
+  .card .cl { width: 300px; height: 100%; position: relative; color: #fff; padding: 34px 30px;
+    background: radial-gradient(circle at 20% 15%, #ff5a4a, #d42a20 55%, #a3160f); }
+  .card.data .cl { background: radial-gradient(circle at 20% 15%, #5aa8ff, #1f63c4 55%, #123d7d); }
+  .card .cl::after { content: ""; position: absolute; right: -40px; top: 0; bottom: 0; width: 80px; background: #f4eee2; border-radius: 50%; }
+  .card .brand { font: 800 34px Inter; letter-spacing: -.02em; }
+  .card .brand b { font-weight: 300; }
+  .card .mrp { font: 400 150px/1 "Bebas Neue"; margin-top: 26px; }
+  .card .pr { font: 700 19px/1.25 Inter; letter-spacing: .06em; margin-top: 8px; opacity: .92; }
+  .card .cr { flex: 1; position: relative; padding: 34px 30px 0 40px; color: #3a2a22; }
+  .card .hint { font: 600 22px Inter; color: #b0261d; }
+  .card.data .hint { color: #1f63c4; }
+  .card .panel { position: absolute; left: 30px; top: 92px; width: 540px; height: 116px; border-radius: 12px; background: #fbf8f1; overflow: hidden;
+    box-shadow: inset 0 0 0 2px rgba(0,0,0,.06); }
+  .card .digits { position: absolute; inset: 0; display: grid; place-items: center; white-space: nowrap; font: 600 44px "JetBrains Mono", monospace; color: #1b1b1b; }
+  .card .panel canvas { position: absolute; inset: 0; }
+  .card .meta { position: absolute; left: 40px; right: 30px; top: 236px; display: flex; justify-content: space-between; font: 500 20px "JetBrains Mono", monospace; color: #6a5a50; }
+  .card .terms { position: absolute; left: 40px; right: 30px; top: 282px; font: 400 17px/1.4 Inter; color: #8a7a70; }
+  .card .mrpline { position: absolute; left: 40px; bottom: 26px; font: 700 20px Inter; color: #3a2a22; }
+  .card.pinonly { background: transparent; }
+  .card.pinonly > * { visibility: hidden; }
+  .card.pinonly .cr, .card.pinonly .panel, .card.pinonly .digits { visibility: visible; }
+  .card.pinonly .cr > :not(.panel) { visibility: hidden; }
+  .card.pinonly .panel { background: transparent; box-shadow: none; }
+  .card.pinonly .digits { color: #fff; text-shadow: 0 0 6px rgba(255,255,255,.6); }
+
+  .lcd { position: relative; width: 560px; height: 440px; background: linear-gradient(160deg, #bcd57e, #94b45c); color: #1f2c12;
+    font: 400 64px/1.02 VT323; padding: 26px 34px; overflow: hidden; }
+  .lcd::after { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(0deg, rgba(0,0,0,.05) 0 3px, transparent 3px 6px),
+    radial-gradient(ellipse at 50% 40%, transparent 50%, rgba(0,0,0,.18)); }
+  .lcd .bar { display: flex; justify-content: space-between; font-size: 42px; opacity: .85; margin-bottom: 14px; }
+  .lcd .c { text-align: center; }
+  .lcd .ok { position: absolute; left: 34px; right: 34px; bottom: 20px; display: flex; justify-content: space-between; font-size: 44px; }
+  .lcd .prog { margin: 18px auto 0; width: 360px; height: 34px; border: 4px solid #1f2c12; padding: 4px; }
+  .lcd .prog i { display: block; height: 100%; background: #1f2c12; }
+</style></head>
+<body><div id="host"></div>
+<script>
+const PIN = "8413 2097 5562 3108";
+let seed = 77; const rnd = () => ((seed = (seed * 1664525 + 1013904223) % 4294967296) / 4294967296); const R = (a, b) => a + rnd() * (b - a);
+const easeIO = (x) => (x < 0.5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2);
+const host = document.getElementById("host");
+
+function card({ variant = "", digits = true, silver = null, mrp = "₹10", brand = "TALK<b>TIME</b>", pr = "PREPAID<br>RECHARGE<br>VOUCHER" } = {}) {
+  host.innerHTML = `<div class="card ${variant}"><div class="cl"><div class="brand">${brand}</div><div class="mrp">${mrp}</div><div class="pr">${pr}</div></div>
+    <div class="cr"><div class="hint">Scratch here to get your recharge PIN ▶</div>
+    <div class="panel"><div class="digits" style="visibility:${digits ? "visible" : "hidden"}">${PIN}</div><canvas width="540" height="116"></canvas></div>
+    <div class="meta"><span>SR0049217</span><span>VALID TILL 31-12-2008</span></div>
+    <div class="terms">Dial *120*PIN# or call customer care to recharge.<br>Do not accept if scratched. Not for resale.</div>
+    <div class="mrpline">MRP ${mrp}.00 (incl. of all taxes)</div></div></div>`;
+  const cv = host.querySelector("canvas");
+  if (silver !== null) drawSilver(cv, silver);
+  return host.firstElementChild;
+}
+let base = null;
+function drawSilver(canvas, p) {
+  const W = canvas.width, H = canvas.height;
+  if (!base) {
+    seed = 77;
+    base = document.createElement("canvas"); base.width = W; base.height = H;
+    const b = base.getContext("2d");
+    const g = b.createLinearGradient(0, 0, W, H);
+    g.addColorStop(0, "#8f969f"); g.addColorStop(0.3, "#e6e9ec"); g.addColorStop(0.55, "#a5acb6"); g.addColorStop(0.8, "#eef0f2"); g.addColorStop(1, "#8f969f");
+    b.fillStyle = g; b.fillRect(0, 0, W, H);
+    for (let i = 0; i < 1800; i++) { b.fillStyle = `rgba(${rnd() < 0.5 ? "255,255,255" : "60,66,76"},${R(0.05, 0.22)})`; b.fillRect(R(0, W), R(0, H), R(1, 3), R(1, 3)); }
+    b.font = "700 26px Inter"; b.fillStyle = "rgba(80,86,96,.35)"; b.textAlign = "center";
+    for (let x = 90; x < W; x += 180) b.fillText("SCRATCH", x, H / 2 + 9);
+  }
+  const ctx = canvas.getContext("2d");
+  ctx.drawImage(base, 0, 0);
+  if (p <= 0) return;
+  ctx.globalCompositeOperation = "destination-out";
+  ctx.lineWidth = 44; ctx.lineCap = "round"; ctx.lineJoin = "round";
+  ctx.beginPath();
+  const n = Math.max(2, Math.round(400 * p));
+  for (let i = 0; i <= n; i++) { const q = scratchPath((i / n) * p); i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y); }
+  ctx.stroke();
+  if (p >= 1) ctx.fillRect(0, 0, W, H);
+  ctx.globalCompositeOperation = "source-over";
+}
+function scratchPath(u) { return { x: 22 + u * 496, y: 58 + 40 * Math.sin(u * Math.PI * 2 * 7.5) }; }
+
+function lcd(html, cls = "") {
+  host.innerHTML = `<div class="lcd ${cls}"><div class="bar"><span>▮▮▮▯ TALKTIME</span><span>▭</span></div>${html}</div>`;
+  return host.firstElementChild;
+}
+window.TEX = { card, lcd, PIN, scratchPath, easeIO };
+window.TEX_READY = Promise.all([document.fonts.load("64px VT323"), document.fonts.load("150px 'Bebas Neue'")]).then(() => document.fonts.ready);
+</script></body></html>

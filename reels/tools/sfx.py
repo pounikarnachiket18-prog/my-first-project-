@@ -404,6 +404,7 @@ LIBRARY = {
     "room_tone": room_tone,
     "score_nostalgia": score_nostalgia,
     "score_explainer": lambda: score_nostalgia(62.0, 80, 0),
+    "score_recharge3d": lambda: score_nostalgia(67.0, 76, 15.0),
     "whoosh": whoosh,
     "whoosh_down": whoosh_down,
     "whoosh_long": lambda: whoosh(0.9, 200, 7000),
