@@ -6,334 +6,174 @@
    "id": "s01",
    "title": "The Hook",
    "start": 0.0,
-   "end": 9.0
+   "end": 10.0
   },
   {
    "id": "s02",
    "title": "The Birth of the PIN",
-   "start": 9.0,
-   "end": 18.0
+   "start": 10.0,
+   "end": 19.0
   },
   {
    "id": "s03",
    "title": "Printed & Hidden",
-   "start": 18.0,
-   "end": 28.0
+   "start": 19.0,
+   "end": 29.0
   },
   {
    "id": "s04",
    "title": "The Journey",
-   "start": 28.0,
-   "end": 38.5
+   "start": 29.0,
+   "end": 39.5
   },
   {
    "id": "s05",
    "title": "The Recharge",
-   "start": 38.5,
-   "end": 49.5
+   "start": 39.5,
+   "end": 50.5
   },
   {
    "id": "s06",
    "title": "Talktime & Data",
-   "start": 49.5,
-   "end": 58.5
+   "start": 50.5,
+   "end": 59.5
   },
   {
    "id": "s07",
    "title": "Then & Now",
-   "start": 58.5,
+   "start": 59.5,
    "end": 70.0
   }
  ],
  "captions": [
   {
-   "scene": "s01",
-   "text": "Aaj recharge sirf *ek tap* ka kaam hai.",
-   "start": 0.4,
-   "end": 2.48
-  },
-  {
-   "scene": "s01",
-   "text": "Lekin yaad hai woh zamaana?",
-   "start": 2.6,
-   "end": 4.28
-  },
-  {
-   "scene": "s01",
-   "text": "Jab ek chhota sa *card* khareedna padta tha…",
-   "start": 4.4,
-   "end": 6.78
-  },
-  {
-   "scene": "s01",
-   "text": "aur shuru hota tha *asli process!*",
-   "start": 6.9,
-   "end": 8.75
-  },
-  {
    "scene": "s02",
    "text": "Yeh recharge number aata *kahaan* se tha?",
-   "start": 9.4,
-   "end": 11.68
+   "start": 10.4,
+   "end": 12.68
   },
   {
    "scene": "s02",
    "text": "Telecom company ka computer *unique PINs* banata tha.",
-   "start": 11.8,
-   "end": 14.08
+   "start": 12.8,
+   "end": 15.08
   },
   {
    "scene": "s02",
    "text": "Har PIN ka apna *record* — taaki code *do baar* use na ho.",
-   "start": 14.2,
-   "end": 17.75
+   "start": 15.2,
+   "end": 18.75
   },
   {
    "scene": "s03",
    "text": "Phir PINs coupons par *print* hote the,",
-   "start": 18.4,
-   "end": 20.78
+   "start": 19.4,
+   "end": 21.78
   },
   {
    "scene": "s03",
    "text": "upar se *silver coating* lagti thi.",
-   "start": 20.9,
-   "end": 23.28
+   "start": 21.9,
+   "end": 24.28
   },
   {
    "scene": "s03",
    "text": "Number card par tha… lekin scratch kiye bina *chhupa* rehta tha.",
-   "start": 23.4,
-   "end": 27.75
+   "start": 24.4,
+   "end": 28.75
   },
   {
    "scene": "s04",
    "text": "Cards company se *distributors* tak,",
-   "start": 28.4,
-   "end": 30.48
+   "start": 29.4,
+   "end": 31.48
   },
   {
    "scene": "s04",
    "text": "phir chhoti *mobile shops* tak pahunchte the.",
-   "start": 30.6,
-   "end": 33.28
+   "start": 31.6,
+   "end": 34.28
   },
   {
    "scene": "s04",
    "text": "Kuch systems mein sale se pehle card *active* nahi hota tha —",
-   "start": 33.4,
-   "end": 36.78
+   "start": 34.4,
+   "end": 37.78
   },
   {
    "scene": "s04",
    "text": "chori ka card? *Bekaar.*",
-   "start": 36.9,
-   "end": 38.25
+   "start": 37.9,
+   "end": 39.25
   },
   {
    "scene": "s05",
    "text": "Ab sabse *interesting* part.",
-   "start": 38.9,
-   "end": 40.28
+   "start": 39.9,
+   "end": 41.28
   },
   {
    "scene": "s05",
    "text": "Scratch karke hum ek *special number* dial karte the.",
-   "start": 40.4,
-   "end": 43.58
+   "start": 41.4,
+   "end": 44.58
   },
   {
    "scene": "s05",
    "text": "Request network se operator ke *recharge system* tak jaati thi,",
-   "start": 43.7,
-   "end": 46.58
+   "start": 44.7,
+   "end": 47.58
   },
   {
    "scene": "s05",
    "text": "jahan *PIN aur mobile number* verify hote the.",
-   "start": 46.7,
-   "end": 49.25
+   "start": 47.7,
+   "end": 50.25
   },
   {
    "scene": "s06",
    "text": "Verify hote hi amount account mein *credit* —",
-   "start": 49.9,
-   "end": 51.98
+   "start": 50.9,
+   "end": 52.98
   },
   {
    "scene": "s06",
    "text": "kabhi *talktime*, kabhi *data*.",
-   "start": 52.1,
-   "end": 53.58
+   "start": 53.1,
+   "end": 54.58
   },
   {
    "scene": "s06",
    "text": "Aur phir woh message jiska intezaar tha…",
-   "start": 53.7,
-   "end": 55.78
+   "start": 54.7,
+   "end": 56.78
   },
   {
    "scene": "s06",
    "text": "*Recharge Successful!*",
-   "start": 55.9,
-   "end": 58.25
+   "start": 56.9,
+   "end": 59.25
   },
   {
    "scene": "s07",
    "text": "Yeh sab *kuch hi seconds* mein ho jaata tha.",
-   "start": 58.9,
-   "end": 61.28
+   "start": 59.9,
+   "end": 62.13
   },
   {
    "scene": "s07",
    "text": "Aaj *UPI* se ek tap.",
-   "start": 61.4,
-   "end": 63.28
+   "start": 62.25,
+   "end": 63.58
   },
   {
    "scene": "s07",
    "text": "Lekin woh scratch ka excitement… *kuch alag hi tha,* hai na?",
-   "start": 63.4,
+   "start": 63.7,
    "end": 66.6
   }
  ],
  "plates": [
-  {
-   "scene": "s01",
-   "shot": "s01a",
-   "count": 180,
-   "at": 0.0,
-   "dur": 5.15,
-   "map": [
-    [
-     0,
-     1
-    ],
-    [
-     0.45,
-     15
-    ],
-    [
-     1.0,
-     40
-    ],
-    [
-     3.6,
-     128
-    ],
-    [
-     4.25,
-     142
-    ],
-    [
-     5.15,
-     180
-    ]
-   ],
-   "cam": [
-    [
-     0,
-     1.0,
-     0,
-     0,
-     0
-    ],
-    [
-     0.45,
-     1.0,
-     0,
-     0,
-     0
-    ],
-    [
-     0.7,
-     1.14,
-     -10,
-     20,
-     0
-    ],
-    [
-     3.9,
-     1.18,
-     -18,
-     30,
-     0
-    ],
-    [
-     5.15,
-     1.04,
-     0,
-     0,
-     0
-    ]
-   ]
-  },
-  {
-   "scene": "s01",
-   "shot": "s01b",
-   "count": 108,
-   "at": 5.1,
-   "dur": 4.25,
-   "map": [
-    [
-     0,
-     1
-    ],
-    [
-     0.7,
-     40
-    ],
-    [
-     1.6,
-     56
-    ],
-    [
-     2.2,
-     64
-    ],
-    [
-     3.9,
-     108
-    ]
-   ],
-   "cam": [
-    [
-     0,
-     1.0,
-     0,
-     0,
-     0
-    ],
-    [
-     1.4,
-     1.05,
-     0,
-     0,
-     0
-    ],
-    [
-     1.65,
-     1.2,
-     0,
-     -40,
-     0
-    ],
-    [
-     3.9,
-     1.32,
-     0,
-     -90,
-     0
-    ],
-    [
-     4.25,
-     1.9,
-     0,
-     -220,
-     0
-    ]
-   ]
-  },
   {
    "scene": "s02",
    "shot": "s02a",
@@ -991,7 +831,7 @@
      90
     ],
     [
-     11.5,
+     10.5,
      90
     ]
    ],
@@ -1011,7 +851,7 @@
      0
     ],
     [
-     11.5,
+     10.5,
      1.1,
      0,
      0,
@@ -1022,13 +862,10 @@
  ],
  "events": {
   "s01": {
-   "coin_in": 0.0,
-   "scratch": 0.45,
-   "scratch_end": 4.25,
-   "lift": 4.3,
-   "glow": 6.3,
-   "burst": 6.75,
-   "flash": 8.7
+   "scratched": 2.2,
+   "dial": 3.5,
+   "processing": 7.8,
+   "success": 8.5
   },
   "s02": {
    "dolly": 0.0,
@@ -1072,9 +909,9 @@
    "slide": 0.9,
    "upi": 3.153,
    "tags": 4.9,
-   "endcard": 8.2,
-   "memories": 8.95,
-   "meme": 8.68
+   "endcard": 7.2,
+   "memories": 7.95,
+   "meme": 7.68
   }
  }
 }

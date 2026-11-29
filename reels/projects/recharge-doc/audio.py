@@ -57,17 +57,12 @@ for sid in ["s02", "s03", "s04", "s05", "s06", "s07"]:
     cue(a - 0.02, "hit", 0.38)
     cue(a + 0.2, "pop_low", 0.3)          # chapter title slams in
 
-# ---------------------------------------------------------------- S01 hook
-a = S["s01"]; e = EV["s01"]
-cue(a, "room_tone", 0.5, dur=9.2)
-cue(a + 0.02, "swish", 0.28)                                     # coin glides in
-cue(a + e["scratch"] - 0.05, "scratch_long", 0.9, dur=e["scratch_end"] - e["scratch"] + 0.15)
-cue(a + e["lift"], "whoosh", 0.22)                               # coin lifts away
-cue(a + e["glow"] - 1.0, "riser", 0.35)
-cue(a + e["glow"], "shimmer", 0.6)                               # digit lifts off as light
-cue(a + e["burst"], "boom", 0.6)
-cue(a + 7.7, "whoosh_long", 0.45)                                # crash zoom into the light
-cue(S["s02"] - 0.08, "boom", 0.7)
+# ---------------------------------------------------------------- S01 hook: the user's clip with its own audio
+a = S["s01"]
+HOOK = os.path.join(HERE, "assets", "hook", "hook.wav")       # user-supplied clip (not committed)
+if os.path.exists(HOOK):
+    cues.append({"t": a, "sfx": "hook", "file": HOOK, "gain": 2.6, "fg": True})
+cue(S["s02"] - 0.08, "boom", 0.6)                                # into the explanation
 
 # ---------------------------------------------------------------- S02 birth of the PIN
 a = S["s02"]; e = EV["s02"]
@@ -142,7 +137,7 @@ cue(a + e["success"] + 0.15, "pop", 0.35)
 
 # ---------------------------------------------------------------- S07 then & now
 a = S["s07"]; e = EV["s07"]
-cue(a, "room_tone", 0.5, dur=11.5)
+cue(a, "room_tone", 0.5, dur=10.5)
 cue(a + e["slide"], "swish", 0.3)                                # smartphone slides in
 cue(a + e["upi"], "upi_ding", 0.5)                               # UPI: one tap
 cue(a + e["tags"], "pop", 0.25); cue(a + e["tags"] + 0.25, "pop_high", 0.25)
@@ -163,7 +158,7 @@ def M(clip, t, off=0.0, dur=None, fade=0.25, norm=-17.0, why=""):
         cues.append(c)
 
 E1, E2, E3, E4, E5, E6, E7 = (EV[k] for k in ("s01", "s02", "s03", "s04", "s05", "s06", "s07"))
-M("m02", S["s01"] + E1["lift"] - 1.22, norm=-19, why="Among Us reveal: bass hit as the PIN is revealed")
+M("m02", S["s02"] + E2["pin_lock"] - 1.22, dur=2.9, fade=0.6, norm=-19, why="Among Us reveal: bass hit as the 3D PIN locks in")
 M("m08", S["s02"] + E2["gen1_v"], norm=-15, why="duplicate PIN rejected")
 M("m04", S["s03"] + 0.4, dur=3.4, fade=0.6, norm=-20, why="music under the printing montage")
 M("m03", S["s03"] + E3["chop"] - 0.08, norm=-16, why="bass blast on the guillotine")
@@ -172,7 +167,7 @@ M("m01", S["s04"] + 8.95, dur=1.6, fade=0.3, why="'chori ka card? Bekaar.'")
 M("m09", S["s05"] + E5["call"] + 0.35, dur=0.95, fade=0.1, why="'Hello? chacha?' as the call connects")
 M("m07", S["s06"] + 0.3, dur=3.2, fade=0.4, norm=-18, why="over the talktime/data fill")
 M("m06", S["s06"] + 4.0, dur=1.7, fade=0.15, norm=-14, why="beeps as the 'Please wait' loading")
-M("m10", S["s07"] + E7["tags"] - 0.75, dur=4.3, fade=0.8, norm=-19, why="dramatic sting on 'Lekin woh scratch ka excitement'")
+M("m10", S["s07"] + E7["tags"] - 0.75, dur=3.4, fade=0.7, norm=-19, why="dramatic sting on 'Lekin woh scratch ka excitement'")
 
 out_dir = os.path.join(HERE, "remotion", "public", "audio")
 os.makedirs(out_dir, exist_ok=True)

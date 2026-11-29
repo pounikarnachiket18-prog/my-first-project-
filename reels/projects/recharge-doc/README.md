@@ -3,7 +3,10 @@
 **Output (current, 70 s cut):** `reels/output/recharge-doc-70s.mp4`. Vertical 1080×1920, 30 fps, 70 s, AAC audio.
 The earlier 91 s cut is kept as `reels/output/recharge-doc.mp4`.
 
-The 70 s cut uses the same Blender plates, re-edited:
+**Hook:** the user's own 10 s clip (`assets/hook/hook_source.mp4`, not in git) is played clean with its own audio: a ₹10 card is scratched, then `*121*PIN#` is dialled on a Nokia 3310, then "Recharge Successful". It cuts straight into the explanation; the earlier Blender scratch hook (`s01a`, `s01b`) is no longer in the edit.
+**Meme sounds:** ten user-supplied clips plus an "alag hi level" ending (`assets/sfx/memes`, not in git) are placed on story beats in `audio.py`, with the music and effects ducked under them.
+
+The rest of the 70 s cut uses the Blender plates, re-edited:
 - **Speed camera:** speed ramps that remap the plates in time, 2D punch-ins, crash zooms and drifts with speed-driven motion blur and speed lines, and whip-pan transitions with a light streak and a whoosh and hit on every cut. The guillotine and success moments get an impact shake.
 - **Motion graphics:** slam-in numbered chapter titles, kinetic captions with amber highlight slabs, and a viewfinder HUD on the system scenes. Also signal rings, a burst and "DONE" stamp, and a "1 NEW MESSAGE" chip.
 - **Sound:** a new 70 s score. The SMS arrival plays the user-supplied Nokia message tone (`assets/sfx/nokia_sms.wav`, cut from the uploaded MP3 and not in git); without it an original chime is used.
@@ -13,7 +16,7 @@ Story order follows the approved brief. The Hinglish narration appears on screen
 
 | # | Scene | 3D shots (Blender) | Motion graphics (Remotion) |
 |---|---|---|---|
-| 1 | Hook | `s01a` macro scratch: hand holds a ₹1 coin, latex crumbs, digits revealed · `s01b` the "8" lifts off as light | Live 16-digit reveal tracker, "INDIA · 2000s" |
+| 1 | Hook | the user's clip (scratch → dial → Recharge Successful). The Blender hook `s01a`/`s01b` is kept in `scenes.py` but no longer used | none, played clean |
 | 2 | Birth of the PIN | `s02a` dolly down a server aisle · `s02b` orbit as the PIN assembles | PIN generator (duplicate rejected, unique accepted), UNUSED record, 10¹⁶ counter |
 | 3 | Printed & hidden | `s03a–d` press line: PIN printer → silver coating → guillotine stack · `s03e` exploded layers | 4-step process tracker, numbered layer legend |
 | 4 | Journey | `s04a` isometric India map, one hero card · `s04b` neighbourhood recharge shop, card handed over | Labels that follow the camera, INACTIVE→ACTIVE explainer ("in some systems") |

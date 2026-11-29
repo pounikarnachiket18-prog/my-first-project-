@@ -1,5 +1,5 @@
 import React from "react";
-import { AbsoluteFill, Audio, Sequence, staticFile, Easing } from "remotion";
+import { AbsoluteFill, Audio, Freeze, OffthreadVideo, Sequence, staticFile, Easing } from "remotion";
 import timeline from "../../timeline.json";
 import metaJson from "./meta.json";
 import {
@@ -89,42 +89,12 @@ const Glass: React.FC<{ style: React.CSSProperties; children: React.ReactNode }>
     boxShadow: "0 30px 70px rgba(0,0,0,.5)", ...style }}>{children}</div>
 );
 
-/* =========================================================================== S01 HOOK */
+/* =========================================================================== S01 HOOK: the user's clip */
 const S01: React.FC = () => {
   const t = useT();
-  const e = EV.s01;
-  const p1 = PL("s01")[0];
-  const n = frameAt(p1.map, t, p1.count);
-  const q = Math.min(1, Math.max(0, (n - 15) / 127));
-  const prog = q < 0.5 ? 2 * q * q : 1 - (-2 * q + 2) ** 2 / 2;
-  const revealed = t < e.lift ? Math.floor(prog * 16.6) : 16;
-  const digits = PIN.replace(/ /g, "").split("");
-  const word = "INDIA · 2000s";
-  return (
-    <>
-      <div style={{ position: "absolute", left: 64, top: 1330, display: "flex", gap: 16, alignItems: "center", opacity: env(t, 0.2, 2.5), font: `700 30px ${F.mono}`, letterSpacing: ".3em", color: "#fff" }}>
-        <span style={{ width: 6, height: 44, background: C.amber, display: "block" }} />{word.slice(0, Math.floor(k(t, 0.25, 1.0) * word.length))}
-      </div>
-      <div style={{ position: "absolute", left: 0, right: 0, top: 150, display: "flex", flexDirection: "column", alignItems: "center", opacity: env(t, 0.5, 5.2), transform: `scale(${0.9 + 0.1 * pop(t, 0.5)})` }}>
-        <div style={{ font: `700 22px ${F.mono}`, letterSpacing: ".3em", color: C.amberSoft }}>SCRATCHING · {String(Math.min(16, revealed)).padStart(2, "0")}/16</div>
-        <div style={{ marginTop: 14, display: "flex", gap: 20 }}>
-          {[0, 1, 2, 3].map((g) => (
-            <div key={g} style={{ display: "flex", gap: 6 }}>
-              {[0, 1, 2, 3].map((d) => {
-                const i = g * 4 + d, on = i < revealed;
-                return <div key={d} style={{ width: 42, height: 60, borderRadius: 8, display: "grid", placeItems: "center",
-                  background: on ? "rgba(245,165,36,.22)" : "rgba(255,255,255,.08)", border: `2px solid ${on ? C.amber : "rgba(255,255,255,.25)"}`,
-                  boxShadow: on ? `0 0 16px ${C.amber}88` : "none", font: `400 48px/1 ${F.bebas}`, color: on ? C.amberSoft : "rgba(255,255,255,.35)", paddingTop: 4 }}>{on ? digits[i] : "•"}</div>;
-              })}
-            </div>
-          ))}
-        </div>
-      </div>
-      <Burst t0={e.burst} cx={540} cy={900} />
-      <AbsoluteFill style={{ background: "radial-gradient(circle at 50% 45%, #fff6dc, #f5a524 45%, transparent 75%)", mixBlendMode: "screen",
-        opacity: k(t, e.flash - 0.25, e.flash) * (1 - k(t, e.flash + 0.1, e.flash + 0.45)) + 0.5 * k(t, e.burst, e.burst + 0.08) * (1 - k(t, e.burst + 0.08, e.burst + 0.5)) }} />
-    </>
-  );
+  const v = <OffthreadVideo src={staticFile("hook/hook.mp4")} muted style={{ position: "absolute", inset: 0, width: 1080, height: 1920, objectFit: "cover" }} />;
+  // the clip is 10.03 s; hold its last frame under the whip into the explanation
+  return t < 9.95 ? v : <Freeze frame={Math.round(9.95 * FPS)}>{v}</Freeze>;
 };
 
 /* =========================================================================== S02 BIRTH OF THE PIN */
@@ -381,7 +351,7 @@ const S07: React.FC = () => {
 export const Doc: React.FC = () => (
   <AbsoluteFill style={{ background: "#000" }}>
     <FontFaces />
-    <Scene id="s01" shake={[EV.s01.burst]} speedFrom="s01b"><S01 /></Scene>
+    <Scene id="s01"><S01 /></Scene>
     <Scene id="s02" dir={1} speedFrom="s02a"><S02 /></Scene>
     <Scene id="s03" dir={-1} shake={[EV.s03.chop]} speedFrom="s03a"><S03 /></Scene>
     <Scene id="s04" dir={1} speedFrom="s04a"><S04 /></Scene>
