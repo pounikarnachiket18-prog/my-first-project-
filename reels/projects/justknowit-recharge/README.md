@@ -18,6 +18,8 @@ Branding is on every frame: a brain + JUST KNOW IT bug in the top-left, plus the
 - `make_lut.py`: builds the `doc_red.cube` grade (cool hues become crimson, filmic contrast).
 - `build.mjs`: grades and speeds up both clips, renders the overlay with Playwright, mixes the SFX and muxes the final MP4.
 - `script.json`: the Hinglish voiceover lines and their timings (captions are built from it).
+- `tools/align_vo.py`: splits the one-take voiceover at its pauses and matches the pieces to the script lines.
+- `edit_short.json` + `tools/make_edit.py`: the ~49 s cut. The hook stays as is; voice at 1.25x with a few phrases dropped; each explainer scene is re-timed to last exactly as long as its line.
 - `VOICEOVER.md` / `CAPTION.md`: ElevenLabs script and post captions.
 - `assets/`: white and red brain marks, wordmark, and `nokia_sms.wav`.
 
@@ -26,6 +28,8 @@ Branding is on every frame: a brain + JUST KNOW IT bug in the top-left, plus the
 cd reels/projects/justknowit-recharge
 node build.mjs hook.mp4 explainer.mp4 --preview 1,4,6,20,57   # stills -> reels/output/justknowit-recharge-contact.jpg
 node build.mjs hook.mp4 explainer.mp4                         # -> reels/output/justknowit-recharge.mp4
-node build.mjs hook.mp4 explainer.mp4 --vo voiceover.mp3      # with voiceover (music ducks under it)
+node build.mjs hook.mp4 explainer.mp4 --vo voiceover.mp3      # 71 s cut with voiceover (music ducks under it)
+node build.mjs hook.mp4 explainer.mp4 --vo assets/voiceover_hinglish.mp3 --edit edit_short.json
+                                                              # ~49 s cut -> reels/output/justknowit-recharge-short.mp4
 ```
 Delete `build/base.mp4` after changing either source clip, so it gets rebuilt.

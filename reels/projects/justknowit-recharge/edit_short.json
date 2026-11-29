@@ -1,0 +1,32 @@
+{
+ "_note": "Short cut (~48 s). The hook (lines 1-4, 0-10 s) is untouched. The explainer is re-timed scene by scene so each scene lasts as long as its (sped-up, trimmed) voiceover line. keep = which spoken segments of each line to keep (indexes into that line's segments from align_vo.py); text = the caption for each kept segment.",
+ "tempo": 1.25,
+ "gap": 0.1,
+ "breath": 0.17,
+ "scenes": {
+  "5":  [0.0, 11.93],
+  "6":  [11.93, 17.73],
+  "7":  [17.73, 23.73],
+  "8":  [23.73, 29.73],
+  "9":  [29.73, 35.73],
+  "10": [35.73, 42.73],
+  "11": [42.73, 49.73],
+  "12": [49.73, 55.73],
+  "13": [55.73, 61.0],
+  "14": [61.0, 62.55]
+ },
+ "sms_bubble_src": [58.1, 60.2],
+ "keep": {
+  "5":  { "segs": [0, 1, 3], "text": ["India, saal do hazaar aath.", "Har nukkad ki dukaan pe ye milta tha.", "Na app. Na internet."] },
+  "6":  { "segs": [0, 1, 2], "text": ["Toh un kuch seconds mein asal mein hua kya?", "Chalo,", "PIN ka safar dekhte hain."] },
+  "7":  { "segs": [0, 1],    "text": ["Iska janam hua operator ke computer mein.", "Random, unique, aur 'unused' mark."] },
+  "8":  { "segs": [0],       "text": ["Phir ye print hua, aur silver ink ke neeche chhup gaya."] },
+  "9":  { "segs": [0, 1],    "text": ["Distributor ke khareedne tak card bekaar tha.", "Uske baad hi ye switch on hota tha."] },
+  "10": { "segs": [1],       "text": ["Ek chhota sa USSD signal seedha operator tak pahuncha."] },
+  "11": { "segs": [1, 2, 3], "text": ["Chaar checks. Asli? Active?", "Pehle use nahi hua?", "Expire toh nahi?"] },
+  "12": { "segs": [1, 2],    "text": ["Zyada hissa talktime bana.", "Baaki tax aur fees mein gaya."] },
+  "13": { "segs": [0],       "text": ["Scratch. Dial. Check. Credit."] },
+  "14": { "segs": [0, 1, 2], "text": ["Aaj ek UPI tap.", "Tab...", "ek sikka aur solah digits."] },
+  "15": { "segs": [0, 1],    "text": ["Sikka ya nakhoon?", "Comment karo. Aur follow karo Just Know It."] }
+ }
+}

@@ -125,11 +125,16 @@
   <div id="flashLogo" class="abs brain"></div>
 </div>
 
-<script src="build/captions.js"></script>
+<script src="build/timeline.js"></script>
 <script>
-const HOOK_END = 10.0, EXP_END = 65.6, DUR = 71, FPS = 30;   // keep in sync with build.mjs
-const SE = 62.5 / (EXP_END - HOOK_END);                 // explainer speed factor
-const ex = (t) => HOOK_END + t / SE;                     // explainer source time -> reel time
+// timeline written by build.mjs (hook end, explainer end, reel length, explainer time map, voiceover lines)
+const TLN = window.TIMELINE || {};
+const HOOK_END = TLN.HOOK_END ?? 10.0, EXP_END = TLN.EXP_END ?? 65.6, DUR = TLN.DUR ?? 71, FPS = 30;
+const MAP = TLN.map || [[0, HOOK_END], [62.5, EXP_END]];
+const ex = (t) => {                                       // explainer source time -> reel time (piecewise linear)
+  for (let i = 1; i < MAP.length; i++) if (t <= MAP[i][0] || i === MAP.length - 1)
+    return MAP[i - 1][1] + (t - MAP[i - 1][0]) * (MAP[i][1] - MAP[i - 1][1]) / (MAP[i][0] - MAP[i - 1][0]);
+};
 const CHAPTERS = [17.73, 23.73, 29.73, 35.73, 42.73, 49.73].map(ex);
 const FOOT_FROM = ex(11.93);                             // old @handle appears from here
 
@@ -171,7 +176,7 @@ function ribbons(el, t, mid) {
 // ---------------- captions: split each voiceover line into words, spread over its time, group into short chunks
 const CHUNKS = [];
 (function buildCaptions() {
-  const lines = window.CAPTION_LINES || [];
+  const lines = TLN.lines || [];
   for (const line of lines) {
     const words = line.text.split(/[ \t\n]+/).filter(Boolean);   // "Just\u00a0Know\u00a0It" stays one token
     const core = (w) => w.replace(/[^A-Za-z0-9']/g, "").length + 2;
@@ -185,7 +190,9 @@ const CHUNKS = [];
     // with the real voice: split the line into phrases at punctuation; if they match the spoken
     // segments one-to-one (or can be merged in order), time each phrase to its own segment
     let timed = null;
-    if (line.segs && line.segs.length > 1) {
+    if (line.segText && line.segs && line.segText.length === line.segs.length)   // exact text per spoken segment
+      timed = line.segText.flatMap((txt, si) => spread(txt.split(/[ \t\n]+/).filter(Boolean), line.segs[si][0], line.segs[si][1]));
+    else if (line.segs && line.segs.length > 1) {
       const phrases = []; let cur = [];
       words.forEach((w) => { cur.push(w); if (/(\.\.\.|…|[.?!,])$/.test(w)) { phrases.push(cur); cur = []; } });
       if (cur.length) phrases.push(cur);
