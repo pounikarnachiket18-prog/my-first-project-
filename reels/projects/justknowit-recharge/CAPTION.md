@@ -30,7 +30,47 @@ Follow Just Know It for the stories behind everyday things 🧠
 #JustKnowIt #Nostalgia #2000sKids #90sKids #IndianNostalgia #ScratchCard #MobileRecharge #Nokia #Nokia3310 #USSD #UPI #HowItWorks #Explained #TechHistory #DesiNostalgia
 ```
 
-## YouTube Shorts
+## YouTube Shorts (Hinglish, for the 49 s cut)
+
+**Title** (pick one, all under 70 characters):
+1. ₹10 ka Scratch Card Recharge Kaise Karta Tha? 🤯 #shorts
+2. Bina Internet ke ₹10 Recharge Kaise Hota Tha? 📱 #shorts
+3. Scratch Card ke 16 Digits ka Asli Safar 🔍 #shorts
+
+**Description:**
+```
+Yaad hai ye? 🪙📱 ₹10 ka card, ek sikka aur 16 digits… aur 5 second mein balance aa jaata tha!
+
+UPI se pehle, bina app aur bina internet, recharge asal mein kaise hota tha? Is video mein dekho us chhote se card ka poora safar:
+
+🖥️ PIN ka janam: operator ke computer mein, random aur unique
+🎨 Silver ink: PIN ko chhupane wali scratch layer
+🚚 Activation: distributor ke khareedne ke baad hi card "ON" hota tha
+📡 USSD: *121# dial karte hi signal seedha operator tak
+✅ Server check: Asli? Active? Pehle use nahi hua? Expire toh nahi?
+💰 Talktime: zyada hissa balance mein, baaki tax aur fees
+
+Aap kisse scratch karte the: sikka ya nakhoon? 👇 Comment mein batao!
+
+🧠 Just Know It: roz ki cheezon ke peeche ki kahaniyan.
+Subscribe karo aur aise hi explainers ke liye bell icon dabao 🔔
+
+#JustKnowIt #Shorts #Nostalgia #ScratchCard #MobileRecharge #Nokia #USSD #UPI #HowItWorks #Hinglish #IndianNostalgia #2000sKids #TechExplained
+```
+
+**Tags** (YouTube Studio → Show more → Tags):
+```
+just know it, scratch card recharge, mobile recharge kaise hota tha, ussd kya hai, *121# recharge, recharge card kaise kaam karta tha, nokia nostalgia, 2000s nostalgia india, prepaid recharge explained, upi vs recharge card, how scratch card works, hinglish explainer, tech history india, indian nostalgia shorts
+```
+
+**Pinned comment:**
+```
+Sikka ya nakhoon? 🪙💅 Aap kisse scratch karte the? Aur agla explainer kis cheez pe chahiye, comment karo! 👇
+```
+
+**Subtitles:** upload `youtube_captions_hinglish.srt` in YouTube Studio → Subtitles → Add language: Hindi (or "Hindi (Latin)") → Upload file → With timing. It's timed to the 49 s cut.
+
+## YouTube Shorts (English)
 **Title:** How a ₹10 Scratch Card Recharged Your Phone (No Internet!) #shorts
 **Description:** Before UPI, 16 digits and a coin did the job. Here's what actually happened in those 5 seconds: PIN creation, silver ink, distributor activation, USSD, and the server check. Coin or nail? Comment below. Subscribe to Just Know It for the stories behind everyday things.
 
