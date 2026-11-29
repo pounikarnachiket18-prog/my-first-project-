@@ -38,7 +38,8 @@ def _render_resume(shot, frames, meta=None):
                     json.dump(meta, fh, indent=1)
             return
         frames = todo
-    if FAST and not PREVIEW and "--still" not in args and bpy.context.scene.render.fps == 24:
+    bpy.context.scene.render.fps = SHOT_FPS[0]          # model imports (USD/FBX) can reset the scene fps
+    if FAST and not PREVIEW and "--still" not in args and SHOT_FPS[0] == 24:
         fl = list(frames)
         last = fl[-1] if fl else None
         frames = [f for f in fl if f % 2 == 1] + ([last] if last and last % 2 == 0 else [])
@@ -52,9 +53,13 @@ CARD_ROT = math.radians(-8)
 FAST = True   # user asked for fast renders: 540x960, fewer samples, 24 fps shots on alternate frames
 
 
+SHOT_FPS = [24]
+
+
 def reset(fps=24, samples=11):
     sc = B.reset()
     sc.render.fps = fps
+    SHOT_FPS[0] = fps
     if not PREVIEW:
         sc.cycles.samples = min(samples, 7) if FAST else samples
         if FAST:
