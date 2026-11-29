@@ -385,11 +385,14 @@ function shake(t, dur = 0.3, amp = 14) {
   tl.set("#stage", { x: 0, y: 0 }, t + dur);
 }
 /* label pinned to a projected 3D point (follows the plate's 2D zoom) */
-function pinLabel(host, shot, key, html, { up = 150, t, fallback = [540, 960], clampX = [190, 890] } = {}) {
-  const p = (META[shot] && META[shot].points && META[shot].points[key]) || fallback;
+function pinLabel(host, shot, key, html, { up = 150, t, fallback = [540, 960], clampX = [190, 890], at = null, side = null } = {}) {
+  const p = at || (META[shot] && META[shot].points && META[shot].points[key]) || fallback;
   const el = document.createElement("div");
   el.className = "pin";
-  el.innerHTML = `<div class="ln" style="top:${-up}px;height:${up}px"></div><div class="dot"></div><div class="tx" style="top:${-up - 10}px;transform:translate(-50%,-100%)">${html}</div>`;
+  el.innerHTML = side === "right"
+    ? `<div class="ln" style="top:-1.5px;left:0;width:${up}px;height:3px;transform-origin:0 50%"></div><div class="dot"></div><div class="tx" style="left:${up + 6}px;top:0;transform:translate(0,-50%)">${html}</div>`
+    : `<div class="ln" style="top:${-up}px;height:${up}px"></div><div class="dot"></div><div class="tx" style="top:${-up - 10}px;transform:translate(-50%,-100%)">${html}</div>`;
+  if (side === "right") clampX = [-1e4, 1e4];
   host.appendChild(el);
   updaters.push((tt) => {
     const z = zoomOf(shot, tt);
@@ -401,7 +404,7 @@ function pinLabel(host, shot, key, html, { up = 150, t, fallback = [540, 960], c
     tx.style.marginLeft = shift + "px";
   });
   tl.fromTo($(".dot", el), { scale: 0 }, { scale: 1, duration: 0.4, ease: "back.out(3)" }, t);
-  tl.fromTo($(".ln", el), { scaleY: 0 }, { scaleY: 1, duration: 0.35 }, t + 0.1);
+  tl.fromTo($(".ln", el), side === "right" ? { scaleX: 0 } : { scaleY: 0 }, side === "right" ? { scaleX: 1, duration: 0.35 } : { scaleY: 1, duration: 0.35 }, t + 0.1);
   tl.fromTo($(".tx", el), { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.4 }, t + 0.3);
   sfx(t, "pop_low", 0.3);
   return el;
@@ -524,7 +527,7 @@ tl.fromTo("#black", { opacity: 1 }, { opacity: 0, duration: 0.8, ease: "power1.o
   const a = 30, b = 36;
   scene("s3", a, b); step("s3", a); leak(a - 0.3); sfx(a - 0.35, "whoosh", 0.4);
   const host = $("#routePins");
-  pinLabel(host, "route", "op", `OPERATOR<small>prints &amp; stores PINs</small>`, { t: a + 0.6, up: 110 });
+  pinLabel(host, "route", "op", `OPERATOR<small>prints &amp; stores PINs</small>`, { t: a + 0.6, up: 60, at: [625, 470], side: "right" });
   const dist = pinLabel(host, "route", "dist", `DISTRIBUTOR<small>buys cards in bulk</small><span class="chip" id="chip">BATCH #4471 · INACTIVE</span>`, { t: a + 0.85, up: 120 });
   pinLabel(host, "route", "shop", `CORNER SHOP<small>sells to you</small>`, { t: a + 1.1, up: 110 });
   pinLabel(host, "route", "you", `YOU<small>coin ready</small>`, { t: a + 1.35, up: 100 });
