@@ -473,6 +473,56 @@ def hero_rack(name, loc, rotz, scale=1.0):
     return root
 
 
+# ===================================================================== RADIO TOWER (user-supplied model)
+TOWER_FBX = os.path.join(PROJ, "assets", "radio-tower", "source", "RadioTower.fbx")
+TOWER_TEX = os.path.join(PROJ, "assets", "radio-tower", "textures")
+
+
+def _tower_mat(name):
+    key = name.split(".")[0]
+    m = bpy.data.materials.get("tower_" + key)
+    if m:
+        return m
+    m = bpy.data.materials.new("tower_" + key); m.use_nodes = True
+    nt = m.node_tree; p = nt.nodes["Principled BSDF"]
+    def find(*sfx):
+        for x in sfx:
+            f = os.path.join(TOWER_TEX, f"{key}_{x}.png")
+            if os.path.exists(f):
+                return f
+    def tex(path, nc=False):
+        t = nt.nodes.new("ShaderNodeTexImage"); t.image = bpy.data.images.load(path, check_existing=True)
+        if nc: t.image.colorspace_settings.name = "Non-Color"
+        return t
+    if (f := find("Base_Color")): nt.links.new(tex(f).outputs[0], p.inputs["Base Color"])
+    if (f := find("Roughness")): nt.links.new(tex(f, True).outputs[0], p.inputs["Roughness"])
+    if (f := find("Metallic")): nt.links.new(tex(f, True).outputs[0], p.inputs["Metallic"])
+    if (f := find("Normal_OpenGL", "Normal")):
+        nm = nt.nodes.new("ShaderNodeNormalMap"); nt.links.new(tex(f, True).outputs[0], nm.inputs["Color"]); nt.links.new(nm.outputs[0], p.inputs["Normal"])
+    return m
+
+
+def radio_tower(name, loc, height=1.25, rotz=0.0):
+    """Telecom lattice tower with sector antennas; scaled so its top is `height` metres."""
+    before = set(bpy.data.objects)
+    bpy.ops.import_scene.fbx(filepath=TOWER_FBX)
+    new = [o for o in bpy.data.objects if o not in before]
+    root = B.empty(name, loc); root.rotation_euler = (0, 0, rotz)
+    k = height / 12.9
+    root.scale = (k, k, k)
+    for o in new:
+        if o.parent is None:
+            mw = o.matrix_world.copy(); o.parent = root; o.matrix_world = root.matrix_world @ mw
+        if o.type == "MESH":
+            if o.name.startswith("Floor"):
+                o.hide_render = True
+                continue
+            for i, m in enumerate(o.data.materials):
+                if m:
+                    o.data.materials[i] = _tower_mat(m.name)
+    return root
+
+
 # ===================================================================== S01 HOOK
 S01A_N, S01A_SCR0 = 180, 15  # 7.5 s at 24 fps; scratching starts at frame 15
 N24 = 128
@@ -1090,6 +1140,7 @@ def shot_s04a():
     indian_building("nb1", P["shop"] + Vector((-1.25, 0, 0)), 0.9, 0.8, 1.3, (0.7, 0.82, 0.78), sign=False)
     # customer's home
     indian_building("home", P["cust"], 0.9, 0.8, 0.9, (0.95, 0.75, 0.65), sign=False)
+    radio_tower("maptower", (-2.5, -3.3, 0), height=1.9, rotz=math.radians(20))
     rnd = random.Random(8)
     for i in range(22):
         x, y = rnd.uniform(-3.2, 3.2), rnd.uniform(-5.2, 5.2)
@@ -1263,7 +1314,7 @@ def shot_s05b():
     P = {"phone": Vector((-2.0, 0.0, 0)), "tower": Vector((-0.9, 0.6, 0)), "gw": Vector((0.25, 0.0, 0)), "srv": Vector((1.25, 0.6, 0)), "db": Vector((2.1, 0.0, 0))}
     ph = B.make_phone("mph", (0, 0, 0), 0.0, lcd="lcd/dial_22.png"); ph["root"].scale = (6, 6, 6)
     ph["root"].location = P["phone"] + Vector((0, 0, 0.36)); ph["root"].rotation_euler = (math.radians(70), 0, math.radians(15))
-    B.tower(P["tower"], 1.2, B.mat("tw", (0.75, 0.76, 0.78), 0.4, metal=0.6))
+    radio_tower("tower", tuple(P["tower"]), height=1.3)
     B.box("gw", (0.5, 0.4, 0.45), (P["gw"].x, P["gw"].y, 0.225), model, bevel=0.02)
     B.box("gwled", (0.42, 0.01, 0.03), (P["gw"].x, P["gw"].y - 0.205, 0.36), amber_glow("gwl", 5))
     hero_rack("srv", (P["srv"].x, P["srv"].y, 0.0), 0.0, scale=0.52)
