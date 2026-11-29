@@ -40,12 +40,12 @@
   #flashLogo { width: 220px; height: 244px; left: 430px; top: 838px; }
 
   /* lower third */
-  #lt { left: 64px; top: 1418px; padding-left: 30px; }
+  #lt { left: 64px; top: 128px; padding-left: 30px; }
   #ltBar { left: 0; top: 0; width: 7px; height: 100%; background: var(--red); transform-origin: top; box-shadow: 0 0 18px rgba(227,18,43,.7); }
   #lt .ep { font: 500 24px/1 "JetBrains Mono"; letter-spacing: .32em; color: #ff4a5c; }
   #lt .t { font: 800 62px/1.05 "Inter Display"; margin-top: 14px; text-shadow: 0 4px 20px rgba(0,0,0,.7); white-space: nowrap; }
   #lt .s { font: 400 30px/1.2 "Inter"; color: rgba(255,255,255,.75); margin-top: 10px; text-shadow: 0 2px 12px rgba(0,0,0,.8); }
-  #ltBg { left: -64px; top: 1330px; width: 1080px; height: 420px; background: linear-gradient(to top, rgba(0,0,0,0), rgba(0,0,0,.55) 50%, rgba(0,0,0,0)); }
+  #ltBg { left: 0; top: 0; width: 1080px; height: 480px; background: linear-gradient(to bottom, rgba(0,0,0,.7), rgba(0,0,0,.45) 55%, rgba(0,0,0,0)); }
 
   /* bottom brand (replaces old handle) */
   #foot { left: 0; width: 1080px; top: 1817px; display: flex; justify-content: center; align-items: center; gap: 12px; }
@@ -74,6 +74,12 @@
   #btn b { font: 300 58px/1 "Inter"; margin-top: -6px; }
   #shine { top: -20px; left: -200px; width: 120px; height: 160px; transform: skewX(-20deg); background: linear-gradient(90deg, transparent, rgba(255,255,255,.55), transparent); }
   #endSub { left: 0; width: 1080px; top: 1384px; text-align: center; font: 400 30px/1 "Inter"; color: rgba(255,255,255,.6); }
+  /* Hinglish captions (burned in), timed to the voiceover lines in script.json */
+  #cap { left: 50px; width: 980px; top: 1404px; text-align: center; font: 800 58px/1.16 "Inter Display"; color: #fff; letter-spacing: -.005em;
+    text-shadow: 0 0 3px #000, 0 2px 4px rgba(0,0,0,.95), 0 0 22px rgba(0,0,0,.9), 0 0 44px rgba(0,0,0,.6); }
+  #cap .cw { display: inline-block; margin: 0 .13em; transition: none; }
+  #cap .cw.on { color: #ffc93c; }
+  #cap .cw.next { color: rgba(255,255,255,.78); }
 </style>
 </head>
 <body>
@@ -109,6 +115,8 @@
     <div id="endSub" class="abs">New explainer every week</div>
   </div>
 
+  <div id="cap" class="abs"></div>
+
   <div id="bug" class="abs"><div class="brain"></div><span>JUST KNOW IT</span></div>
 
   <!-- ribbon transitions (hook→explainer, explainer→end) -->
@@ -117,6 +125,7 @@
   <div id="flashLogo" class="abs brain"></div>
 </div>
 
+<script src="build/captions.js"></script>
 <script>
 const HOOK_END = 10.0, EXP_END = 65.6, DUR = 70, FPS = 30;   // keep in sync with build.mjs
 const SE = 62.5 / (EXP_END - HOOK_END);                 // explainer speed factor
@@ -158,6 +167,51 @@ function ribbons(el, t, mid) {
   el.style.display = t > mid - 0.45 && t < mid + 0.6 ? "block" : "none";
 }
 
+
+// ---------------- captions: split each voiceover line into words, spread over its time, group into short chunks
+const CHUNKS = [];
+(function buildCaptions() {
+  const lines = window.CAPTION_LINES || [];
+  for (const line of lines) {
+    const words = line.text.split(/[ \t\n]+/).filter(Boolean);   // "Just\u00a0Know\u00a0It" stays one token
+    const core = (w) => w.replace(/[^A-Za-z0-9']/g, "").length + 2;
+    const pause = (w) => (/\.\.\.$/.test(w) ? 4 : /[.?!]$/.test(w) ? 2.5 : /,$/.test(w) ? 1.2 : 0);
+    const total = words.reduce((a, w, i) => a + core(w) + (i < words.length - 1 ? pause(w) : 0), 0);
+    const k = (line.end - line.start) / total;
+    let t = line.start;
+    const timed = words.map((w, i) => { const t0 = t; t += core(w) * k; const t1 = t; if (i < words.length - 1) t += pause(w) * k; return { w, t0, t1 }; });
+    let cur = [];
+    const flush = () => { if (cur.length) CHUNKS.push({ words: cur, s: cur[0].t0 - 0.06, e: cur[cur.length - 1].t1 }); cur = []; };
+    timed.forEach((tw, i) => {
+      const chars = cur.reduce((a, x) => a + x.w.length + 1, 0);
+      if (cur.length && (cur.length >= 4 || chars + tw.w.length > 24)) flush();
+      cur.push(tw);
+      if (/(\.\.\.|[.?!])$/.test(tw.w) || (/,$/.test(tw.w) && cur.length >= 2)) flush();
+    });
+    flush();
+  }
+  // hold each chunk until the next one starts (max 0.7 s), so captions don't flicker
+  CHUNKS.forEach((c, i) => { const n = CHUNKS[i + 1]; c.e = Math.min(n ? n.s : Infinity, c.e + 0.7); });
+})();
+let capShown = null;
+function captions(t) {
+  const el = $("cap");
+  const c = CHUNKS.find((c) => t >= c.s && t < c.e);
+  if (!c) { el.style.opacity = 0; capShown = null; return; }
+  if (capShown !== c) {
+    el.innerHTML = c.words.map((w) => `<span class="cw">${w.w.replace(/</g, "&lt;")}</span>`).join("");
+    capShown = c;
+  }
+  const spans = el.children;
+  c.words.forEach((w, i) => { spans[i].className = "cw" + (t >= w.t0 && t < w.t1 + 0.04 ? " on" : t < w.t0 ? " next" : ""); });
+  const pin = prog(t, c.s, c.s + 0.12);
+  // default sits above the explainer's own English line; step 6 has a panel there, so lift it above the jars
+  const y = t >= EXP_END ? 1490 : t >= ex(49.6) && t < ex(55.73) ? 560 : 1404;
+  el.style.top = y + "px";
+  el.style.opacity = eOut(pin);
+  el.style.transform = `translateY(${(14 * (1 - eOut(pin))).toFixed(1)}px) scale(${(0.94 + 0.06 * eOut(pin)).toFixed(3)})`;
+}
+
 const h1w = [...document.querySelectorAll("#h1 .w")];
 const DOC = "DOCUMENTARY";
 
@@ -179,6 +233,8 @@ window.REEL = {
     { t: EXP_END + 2.80, sfx: "ding", gain: 0.3 },
   ],
   seek(t) {
+    captions(t);
+
     // ---------------- persistent brand bug
     css($("bug"), { opacity: (t < EXP_END - 0.1 ? env(t, 0.1, EXP_END, .4, .2) : 0) });
 

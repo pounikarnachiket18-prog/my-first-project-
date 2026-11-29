@@ -1,5 +1,21 @@
 # Post caption (Instagram Reels / Facebook)
 
+## Hinglish (matches the Hinglish voiceover)
+```
+Yaad hai ye? Coin se scratch karna, phir *121# dial karna 🪙📱
+
+UPI se pehle, bas ek ₹10 ka card aur 16 digits. Na app, na internet. Phir bhi 5 second mein balance aa jaata tha!
+
+Par us chhote se card ke peeche poora safar tha: computer ne PIN banaya, silver ink ne chhupaya, distributor ne activate kiya, aur USSD signal seedha operator ke server tak gaya.
+
+Aap kisse scratch karte the: sikka ya nakhoon? 👇 Comment karo!
+
+Follow karo Just Know It, roz ki cheezon ke peeche ki kahaniyon ke liye 🧠
+
+#JustKnowIt #Nostalgia #2000sKids #90sKids #IndianNostalgia #DesiNostalgia #ScratchCard #MobileRecharge #Nokia #Nokia3310 #USSD #UPI #HowItWorks #Explained #Hinglish
+```
+
+## English
 ```
 Remember scratching these with a coin? 🪙📱
 

@@ -81,6 +81,16 @@ if (!fs.existsSync(BASE) || !fs.existsSync(BASE_KEY) || fs.readFileSync(BASE_KEY
   fs.writeFileSync(BASE_KEY, baseKey);
 }
 
+// ------------------------------------------------------------------ 3a. captions (Hinglish, from script.json or the aligned voiceover)
+const SCRIPT = JSON.parse(fs.readFileSync(path.join(HERE, "script.json"), "utf8"));
+const VO_TIMING = path.join(BUILD, "vo_timing.json");   // written by align_vo.py once a real voiceover is in
+const timing = fs.existsSync(VO_TIMING) ? JSON.parse(fs.readFileSync(VO_TIMING, "utf8")) : null;
+const capLines = SCRIPT.lines.map((l, i) => ({ start: timing ? timing[i].start : l.start, end: timing ? timing[i].end : l.end, text: l.roman }));
+const CAPJS = path.join(BUILD, "captions.js");
+const capSrc = `window.CAPTION_LINES = ${JSON.stringify(capLines, null, 1)};\n`;
+if (!fs.existsSync(CAPJS) || fs.readFileSync(CAPJS, "utf8") !== capSrc) fs.writeFileSync(CAPJS, capSrc);
+if (args.includes("--no-captions")) fs.writeFileSync(CAPJS, "window.CAPTION_LINES = [];\n");
+
 // ------------------------------------------------------------------ 3. overlay frames
 const browser = await chromium.launch({ args: ["--force-color-profile=srgb", "--disable-lcd-text"] });
 const page = await browser.newPage({ viewport: { width: 1080, height: 1920 }, deviceScaleFactor: 1 });
@@ -106,6 +116,12 @@ if (previewTimes) {
   }
   await browser.close();
   const cols = Math.min(4, outs.length);
+  // xstack needs a full grid: pad with blank tiles
+  while (outs.length % cols) {
+    const blank = path.join(dir, `blank_${outs.length}.png`);
+    run("ffmpeg", ["-v", "error", "-y", "-f", "lavfi", "-i", "color=c=gray:s=1080x1920", "-frames:v", "1", blank]);
+    outs.push(blank);
+  }
   run("ffmpeg", ["-v", "error", "-y", ...outs.flatMap((o) => ["-i", o]), "-filter_complex",
     `${outs.map((_, i) => `[${i}:v]scale=360:640[s${i}]`).join(";")};${outs.map((_, i) => `[s${i}]`).join("")}xstack=inputs=${outs.length}:grid=${cols}x${Math.ceil(outs.length / cols)}:fill=gray`,
     "-frames:v", "1", path.join(OUT, "justknowit-recharge-contact.jpg")]);
@@ -116,7 +132,7 @@ if (previewTimes) {
 const OVL = path.join(BUILD, "overlay.mov");
 const total = DUR * FPS;
 const mt = (f) => (fs.existsSync(f) ? fs.statSync(f).mtimeMs : 0);
-const overlayFresh = mt(OVL) > mt(path.join(HERE, "overlay.html"));
+const overlayFresh = mt(OVL) > Math.max(mt(path.join(HERE, "overlay.html")), mt(CAPJS));
 if (!overlayFresh) {
 const ff = spawn("ffmpeg", ["-v", "error", "-y", "-f", "image2pipe", "-framerate", String(FPS), "-i", "-",
   "-c:v", "qtrle", "-pix_fmt", "argb", OVL], { stdio: ["pipe", "inherit", "inherit"] });

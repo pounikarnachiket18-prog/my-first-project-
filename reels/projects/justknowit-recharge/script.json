@@ -1,0 +1,95 @@
+{
+ "_note": "Hinglish voiceover. start/end = reel seconds (70 s cut). 'roman' is burned in as captions; 'deva' is what goes into ElevenLabs. Nokia SMS beeps at 8.3 s and 61.7 s stay voice-free.",
+ "lines": [
+  {
+   "start": 0.5,
+   "end": 1.9,
+   "roman": "Yaad hai ye?",
+   "deva": "याद है ये?"
+  },
+  {
+   "start": 2.4,
+   "end": 5.6,
+   "roman": "Das rupaye ka card... ek sikka... aur solah digits.",
+   "deva": "दस रुपये का कार्ड... एक सिक्का... और सोलह डिजिट्स।"
+  },
+  {
+   "start": 6.0,
+   "end": 7.6,
+   "roman": "Number dial kiya. Aur wait kiya.",
+   "deva": "नंबर डायल किया। और वेट किया।"
+  },
+  {
+   "start": 8.9,
+   "end": 10.4,
+   "roman": "Par ye actually kaam kaise karta tha?",
+   "deva": "पर ये एक्चुअली काम कैसे करता था?"
+  },
+  {
+   "start": 10.8,
+   "end": 20.3,
+   "roman": "India, saal do hazaar aath. Har nukkad ki dukaan pe ye milta tha. Silver ghiso, solah digits daalo... aur balance badh jaata. Na app. Na internet.",
+   "deva": "इंडिया, साल दो हज़ार आठ। हर नुक्कड़ की दुकान पे ये मिलता था। सिल्वर घिसो, सोलह डिजिट्स डालो... और बैलेंस बढ़ जाता। ना ऐप। ना इंटरनेट।"
+  },
+  {
+   "start": 20.8,
+   "end": 25.6,
+   "roman": "Toh un kuch seconds mein asal mein hua kya? Chalo, PIN ka safar dekhte hain.",
+   "deva": "तो उन कुछ सेकंड्स में असल में हुआ क्या? चलो, पिन का सफ़र देखते हैं।"
+  },
+  {
+   "start": 25.9,
+   "end": 31.0,
+   "roman": "Iska janam hua operator ke computer mein. Random, unique, aur 'unused' mark.",
+   "deva": "इसका जन्म हुआ ऑपरेटर के कंप्यूटर में। रैंडम, यूनिक, और अनयूज़्ड मार्क।"
+  },
+  {
+   "start": 31.2,
+   "end": 36.3,
+   "roman": "Phir ye print hua, aur silver ink ke neeche chhup gaya. Sirf scratch se dikhta tha.",
+   "deva": "फिर ये प्रिंट हुआ, और सिल्वर इंक के नीचे छुप गया। सिर्फ़ स्क्रैच से दिखता था।"
+  },
+  {
+   "start": 36.5,
+   "end": 41.7,
+   "roman": "Distributor ke khareedne tak card bekaar tha. Uske baad hi ye switch on hota tha.",
+   "deva": "डिस्ट्रीब्यूटर के ख़रीदने तक कार्ड बेकार था। उसके बाद ही ये स्विच ऑन होता था।"
+  },
+  {
+   "start": 41.9,
+   "end": 47.9,
+   "roman": "Aapne dial kiya star ek do ek. Ek chhota sa USSD signal seedha operator tak pahuncha.",
+   "deva": "आपने डायल किया स्टार एक दो एक। एक छोटा सा यू.एस.एस.डी. सिग्नल सीधा ऑपरेटर तक पहुँचा।"
+  },
+  {
+   "start": 48.1,
+   "end": 54.1,
+   "roman": "Ek second se bhi kam. Chaar checks. Asli? Active? Pehle use nahi hua? Expire toh nahi?",
+   "deva": "एक सेकंड से भी कम। चार चेक्स। असली? एक्टिव? पहले यूज़ नहीं हुआ? एक्सपायर तो नहीं?"
+  },
+  {
+   "start": 54.3,
+   "end": 59.4,
+   "roman": "Phir aapke das rupaye bat gaye. Zyada hissa talktime bana. Baaki tax aur fees mein gaya.",
+   "deva": "फिर आपके दस रुपये बँट गए। ज़्यादा हिस्सा टॉकटाइम बना। बाकी टैक्स और फ़ीस में गया।"
+  },
+  {
+   "start": 59.7,
+   "end": 61.5,
+   "roman": "Scratch. Dial. Check. Credit.",
+   "deva": "स्क्रैच। डायल। चेक। क्रेडिट।"
+  },
+  {
+   "start": 62.9,
+   "end": 66.4,
+   "roman": "Aaj ek UPI tap. Tab... ek sikka aur solah digits.",
+   "deva": "आज एक यू.पी.आई. टैप। तब... एक सिक्का और सोलह डिजिट्स।"
+  },
+  {
+   "start": 66.6,
+   "end": 69.8,
+   "roman": "Sikka ya nakhoon? Comment karo. Aur follow karo Just Know It.",
+   "deva": "सिक्का या नाख़ून? कमेंट करो। और फ़ॉलो करो जस्ट नो इट।"
+  }
+ ]
+}
