@@ -1,228 +1,184 @@
 {
  "fps": 30,
  "duration": 71.0,
+ "hookEnd": 10.4,
+ "expEnd": 66.6,
  "scenes": [
   {
    "id": "s01",
-   "title": "The Hook",
+   "title": "Hook",
    "start": 0.0,
-   "end": 10.0
+   "end": 10.4
   },
   {
    "id": "s02",
-   "title": "The Birth of the PIN",
-   "start": 10.0,
-   "end": 19.0
+   "title": "India, 2008",
+   "start": 10.4,
+   "end": 20.2
   },
   {
    "id": "s03",
-   "title": "Printed & Hidden",
-   "start": 19.0,
-   "end": 29.0
+   "title": "Title",
+   "start": 20.2,
+   "end": 25.1
   },
   {
    "id": "s04",
-   "title": "The Journey",
-   "start": 29.0,
-   "end": 39.5
+   "title": "Step 01 · Born in a computer",
+   "start": 25.1,
+   "end": 30.45
   },
   {
    "id": "s05",
-   "title": "The Recharge",
-   "start": 39.5,
-   "end": 50.5
+   "title": "Step 02 · Printed & hidden",
+   "start": 30.45,
+   "end": 35.7
   },
   {
    "id": "s06",
-   "title": "Talktime & Data",
-   "start": 50.5,
-   "end": 59.5
+   "title": "Step 03 · Switched on in transit",
+   "start": 35.7,
+   "end": 41.15
   },
   {
    "id": "s07",
-   "title": "Then & Now",
-   "start": 59.5,
-   "end": 71.0
-  }
- ],
- "captions": [
-  {
-   "scene": "s02",
-   "text": "Yeh recharge number aata *kahaan* se tha?",
-   "start": 10.4,
-   "end": 12.68
+   "title": "Steps 04-05 · The dial, the check",
+   "start": 41.15,
+   "end": 53.45
   },
   {
-   "scene": "s02",
-   "text": "Telecom company ka computer *unique PINs* banata tha.",
-   "start": 12.8,
-   "end": 15.08
+   "id": "s08",
+   "title": "Step 06 · Talktime or data?",
+   "start": 53.45,
+   "end": 59.2
   },
   {
-   "scene": "s02",
-   "text": "Har PIN ka apna *record* — taaki code *do baar* use na ho.",
-   "start": 15.2,
-   "end": 18.75
+   "id": "s09",
+   "title": "Step 07 · The reply",
+   "start": 59.2,
+   "end": 62.35
   },
   {
-   "scene": "s03",
-   "text": "Phir PINs coupons par *print* hote the,",
-   "start": 19.4,
-   "end": 21.78
-  },
-  {
-   "scene": "s03",
-   "text": "upar se *silver coating* lagti thi.",
-   "start": 21.9,
-   "end": 24.28
-  },
-  {
-   "scene": "s03",
-   "text": "Number card par tha… lekin scratch kiye bina *chhupa* rehta tha.",
-   "start": 24.4,
-   "end": 28.75
-  },
-  {
-   "scene": "s04",
-   "text": "Cards company se *distributors* tak,",
-   "start": 29.4,
-   "end": 31.48
-  },
-  {
-   "scene": "s04",
-   "text": "phir chhoti *mobile shops* tak pahunchte the.",
-   "start": 31.6,
-   "end": 34.28
-  },
-  {
-   "scene": "s04",
-   "text": "Kuch systems mein sale se pehle card *active* nahi hota tha —",
-   "start": 34.4,
-   "end": 37.78
-  },
-  {
-   "scene": "s04",
-   "text": "chori ka card? *Bekaar.*",
-   "start": 37.9,
-   "end": 39.25
-  },
-  {
-   "scene": "s05",
-   "text": "Ab sabse *interesting* part.",
-   "start": 39.9,
-   "end": 41.28
-  },
-  {
-   "scene": "s05",
-   "text": "Scratch karke hum ek *special number* dial karte the.",
-   "start": 41.4,
-   "end": 44.58
-  },
-  {
-   "scene": "s05",
-   "text": "Request network se operator ke *recharge system* tak jaati thi,",
-   "start": 44.7,
-   "end": 47.58
-  },
-  {
-   "scene": "s05",
-   "text": "jahan *PIN aur mobile number* verify hote the.",
-   "start": 47.7,
-   "end": 50.25
-  },
-  {
-   "scene": "s06",
-   "text": "Verify hote hi amount account mein *credit* —",
-   "start": 50.9,
-   "end": 52.98
-  },
-  {
-   "scene": "s06",
-   "text": "kabhi *talktime*, kabhi *data*.",
-   "start": 53.1,
-   "end": 54.58
-  },
-  {
-   "scene": "s06",
-   "text": "Aur phir woh message jiska intezaar tha…",
-   "start": 54.7,
-   "end": 56.78
-  },
-  {
-   "scene": "s06",
-   "text": "*Recharge Successful!*",
-   "start": 56.9,
-   "end": 59.25
-  },
-  {
-   "scene": "s07",
-   "text": "Yeh sab *kuch hi seconds* mein ho jaata tha.",
-   "start": 59.9,
-   "end": 62.13
-  },
-  {
-   "scene": "s07",
-   "text": "Aaj *UPI* se ek tap.",
-   "start": 62.25,
-   "end": 63.58
-  },
-  {
-   "scene": "s07",
-   "text": "Lekin woh scratch ka excitement… *kuch alag hi tha,* hai na?",
-   "start": 63.7,
+   "id": "s10",
+   "title": "Then & now",
+   "start": 62.35,
    "end": 66.6
+  },
+  {
+   "id": "s11",
+   "title": "End card",
+   "start": 66.6,
+   "end": 71.0
   }
  ],
  "plates": [
   {
    "scene": "s02",
-   "shot": "s02a",
-   "count": 53,
+   "shot": "s04b",
+   "count": 60,
    "at": 0.0,
-   "dur": 2.1,
+   "dur": 4.7,
    "map": [
     [
      0,
      1
     ],
     [
-     0.35,
-     12
-    ],
-    [
-     1.6,
-     53
-    ],
-    [
-     2.1,
-     53
+     4.7,
+     60
     ]
    ],
    "cam": [
     [
      0,
-     1.35,
+     1.25,
      0,
      0,
      0
     ],
     [
-     0.4,
-     1.0,
+     0.5,
+     1.04,
      0,
      0,
      0
     ],
     [
-     1.6,
+     4.7,
+     1.12,
+     0,
+     -20,
+     0
+    ]
+   ]
+  },
+  {
+   "scene": "s02",
+   "shot": "s07a",
+   "count": 90,
+   "at": 4.6,
+   "dur": 5.2,
+   "map": [
+    [
+     0,
+     1
+    ],
+    [
+     5.2,
+     1
+    ]
+   ],
+   "cam": [
+    [
+     0,
+     1.3,
+     0,
+     0,
+     0
+    ],
+    [
+     0.5,
      1.12,
      0,
      0,
      0
     ],
     [
-     2.1,
-     1.5,
+     5.2,
+     1.24,
+     -40,
+     -30,
+     0
+    ]
+   ]
+  },
+  {
+   "scene": "s03",
+   "shot": "s02a",
+   "count": 53,
+   "at": 0.0,
+   "dur": 4.9,
+   "map": [
+    [
+     0,
+     1
+    ],
+    [
+     4.9,
+     6
+    ]
+   ],
+   "cam": [
+    [
+     0,
+     1.1,
+     0,
+     0,
+     0
+    ],
+    [
+     4.9,
+     1.2,
      0,
      0,
      0
@@ -230,22 +186,62 @@
    ]
   },
   {
-   "scene": "s02",
+   "scene": "s04",
+   "shot": "s02a",
+   "count": 53,
+   "at": 0.0,
+   "dur": 1.55,
+   "map": [
+    [
+     0,
+     6
+    ],
+    [
+     1.5,
+     53
+    ]
+   ],
+   "cam": [
+    [
+     0,
+     1.2,
+     0,
+     0,
+     0
+    ],
+    [
+     1.2,
+     1.08,
+     0,
+     0,
+     0
+    ],
+    [
+     1.55,
+     1.4,
+     0,
+     0,
+     0
+    ]
+   ]
+  },
+  {
+   "scene": "s04",
    "shot": "s02b",
    "count": 60,
-   "at": 2.0,
-   "dur": 7.45,
+   "at": 1.45,
+   "dur": 3.9,
    "map": [
     [
      0,
      1
     ],
     [
-     2.6,
+     2.0,
      60
     ],
     [
-     7.45,
+     3.9,
      60
     ]
    ],
@@ -265,8 +261,8 @@
      0
     ],
     [
-     7.45,
-     1.16,
+     3.9,
+     1.18,
      -120,
      0,
      0
@@ -274,65 +270,25 @@
    ]
   },
   {
-   "scene": "s03",
-   "shot": "s03a",
-   "count": 45,
-   "at": 0.0,
-   "dur": 1.75,
-   "map": [
-    [
-     0,
-     1
-    ],
-    [
-     1.7,
-     45
-    ]
-   ],
-   "cam": [
-    [
-     0,
-     1.2,
-     60,
-     0,
-     0
-    ],
-    [
-     0.4,
-     1.02,
-     0,
-     0,
-     0
-    ],
-    [
-     1.75,
-     1.08,
-     -30,
-     0,
-     0
-    ]
-   ]
-  },
-  {
-   "scene": "s03",
+   "scene": "s05",
    "shot": "s03b",
    "count": 60,
-   "at": 1.7,
-   "dur": 2.25,
+   "at": 0.0,
+   "dur": 1.6,
    "map": [
     [
      0,
      1
     ],
     [
-     2.2,
+     1.6,
      60
     ]
    ],
    "cam": [
     [
      0,
-     1.18,
+     1.2,
      0,
      0,
      0
@@ -345,27 +301,27 @@
      0
     ],
     [
-     2.25,
+     1.6,
      1.1,
      0,
-     30,
+     20,
      0
     ]
    ]
   },
   {
-   "scene": "s03",
+   "scene": "s05",
    "shot": "s03c",
    "count": 48,
-   "at": 3.9,
-   "dur": 1.7,
+   "at": 1.55,
+   "dur": 1.45,
    "map": [
     [
      0,
      1
     ],
     [
-     1.65,
+     1.4,
      48
     ]
    ],
@@ -385,7 +341,7 @@
      0
     ],
     [
-     1.7,
+     1.45,
      1.12,
      0,
      0,
@@ -394,244 +350,29 @@
    ]
   },
   {
-   "scene": "s03",
-   "shot": "s03d",
-   "count": 30,
-   "at": 5.55,
-   "dur": 1.55,
-   "map": [
-    [
-     0,
-     1
-    ],
-    [
-     1.5,
-     30
-    ]
-   ],
-   "cam": [
-    [
-     0,
-     1.15,
-     0,
-     0,
-     0
-    ],
-    [
-     0.25,
-     1.0,
-     0,
-     0,
-     0
-    ],
-    [
-     1.55,
-     1.06,
-     0,
-     0,
-     0
-    ]
-   ]
-  },
-  {
-   "scene": "s03",
+   "scene": "s05",
    "shot": "s03e",
    "count": 45,
-   "at": 7.05,
-   "dur": 3.4,
+   "at": 2.95,
+   "dur": 2.35,
    "map": [
     [
      0,
      1
     ],
     [
-     2.9,
-     45
+     0.45,
+     8
     ],
     [
-     3.4,
-     45
-    ]
-   ],
-   "cam": [
-    [
-     0,
-     1.2,
-     0,
-     0,
-     0
-    ],
-    [
-     0.35,
-     1.0,
-     0,
-     0,
-     0
-    ],
-    [
-     3.4,
-     1.03,
-     0,
-     0,
-     0
-    ]
-   ]
-  },
-  {
-   "scene": "s04",
-   "shot": "s04a",
-   "count": 105,
-   "at": 0.0,
-   "dur": 5.9,
-   "map": [
-    [
-     0,
-     1
-    ],
-    [
-     0.6,
-     10
-    ],
-    [
-     1.4,
+     1.6,
      32
     ],
     [
-     2.0,
-     42
-    ],
-    [
-     2.9,
-     64
-    ],
-    [
-     3.5,
-     74
-    ],
-    [
-     5.3,
-     105
-    ],
-    [
-     5.9,
-     105
+     2.35,
+     45
     ]
    ],
-   "cam": [
-    [
-     0,
-     1.3,
-     0,
-     0,
-     0
-    ],
-    [
-     0.5,
-     1.0,
-     0,
-     0,
-     0
-    ],
-    [
-     5.9,
-     1.0,
-     0,
-     0,
-     0
-    ]
-   ]
-  },
-  {
-   "scene": "s04",
-   "shot": "s04b",
-   "count": 60,
-   "at": 5.85,
-   "dur": 4.7,
-   "map": [
-    [
-     0,
-     1
-    ],
-    [
-     0.8,
-     30
-    ],
-    [
-     2.3,
-     60
-    ],
-    [
-     4.7,
-     60
-    ]
-   ],
-   "cam": [
-    [
-     0,
-     1.25,
-     0,
-     0,
-     0
-    ],
-    [
-     0.35,
-     1.0,
-     0,
-     0,
-     0
-    ],
-    [
-     2.3,
-     1.0,
-     0,
-     0,
-     0
-    ],
-    [
-     2.6,
-     1.12,
-     0,
-     -30,
-     0
-    ],
-    [
-     4.7,
-     1.16,
-     0,
-     -40,
-     0
-    ]
-   ]
-  },
-  {
-   "scene": "s05",
-   "shot": "s05a",
-   "count": 144,
-   "at": 0.0,
-   "dur": 11.0,
-   "map": [
-    [
-     0,
-     1
-    ],
-    [
-     1.2,
-     1
-    ],
-    [
-     4.9,
-     128
-    ],
-    [
-     5.6,
-     144
-    ],
-    [
-     11.0,
-     144
-    ]
-   ],
-   "half": "top",
    "cam": [
     [
      0,
@@ -641,78 +382,14 @@
      0
     ],
     [
-     0.4,
+     0.3,
      1.0,
      0,
      0,
      0
     ],
     [
-     4.9,
-     1.08,
-     0,
-     0,
-     0
-    ],
-    [
-     5.1,
-     1.0,
-     0,
-     0,
-     0
-    ],
-    [
-     11.0,
-     1.04,
-     0,
-     0,
-     0
-    ]
-   ]
-  },
-  {
-   "scene": "s05",
-   "shot": "s05b",
-   "count": 120,
-   "at": 0.0,
-   "dur": 11.0,
-   "map": [
-    [
-     0,
-     1
-    ],
-    [
-     4.4,
-     1
-    ],
-    [
-     6.316666666666667,
-     58
-    ],
-    [
-     8.2,
-     70
-    ],
-    [
-     9.4,
-     120
-    ],
-    [
-     11.0,
-     120
-    ]
-   ],
-   "half": "bottom",
-   "cam": [
-    [
-     0,
-     1.0,
-     0,
-     0,
-     0
-    ],
-    [
-     11.0,
+     2.35,
      1.05,
      0,
      0,
@@ -722,21 +399,201 @@
   },
   {
    "scene": "s06",
-   "shot": "s06a",
-   "count": 75,
+   "shot": "s04a",
+   "count": 105,
    "at": 0.0,
-   "dur": 4.15,
+   "dur": 5.5,
    "map": [
     [
      0,
      1
     ],
     [
+     0.4,
+     10
+    ],
+    [
+     1.2,
+     42
+    ],
+    [
+     2.1,
+     74
+    ],
+    [
+     3.0,
+     105
+    ],
+    [
+     5.5,
+     105
+    ]
+   ],
+   "cam": [
+    [
+     0,
+     1.3,
+     0,
+     0,
+     0
+    ],
+    [
+     0.4,
+     1.0,
+     0,
+     0,
+     0
+    ],
+    [
+     3.0,
+     1.0,
+     0,
+     0,
+     0
+    ],
+    [
+     5.5,
+     1.08,
+     0,
+     30,
+     0
+    ]
+   ]
+  },
+  {
+   "scene": "s07",
+   "shot": "s05a",
+   "count": 144,
+   "at": 0.0,
+   "dur": 12.3,
+   "map": [
+    [
+     0,
+     1
+    ],
+    [
+     0.25,
+     1
+    ],
+    [
+     3.2,
+     128
+    ],
+    [
+     3.6,
+     144
+    ],
+    [
+     12.3,
+     144
+    ]
+   ],
+   "half": "left",
+   "cam": [
+    [
+     0,
+     1.2,
+     0,
+     0,
+     0
+    ],
+    [
+     0.4,
+     1.0,
+     0,
+     0,
+     0
+    ],
+    [
+     3.2,
+     1.08,
+     0,
+     0,
+     0
+    ],
+    [
      3.4,
+     1.0,
+     0,
+     0,
+     0
+    ],
+    [
+     12.3,
+     1.05,
+     0,
+     0,
+     0
+    ]
+   ]
+  },
+  {
+   "scene": "s07",
+   "shot": "s05b",
+   "count": 120,
+   "at": 0.0,
+   "dur": 12.3,
+   "map": [
+    [
+     0,
+     1
+    ],
+    [
+     3.2,
+     1
+    ],
+    [
+     3.5,
+     11
+    ],
+    [
+     5.9,
+     58
+    ],
+    [
+     11.9,
+     70
+    ],
+    [
+     12.3,
+     120
+    ]
+   ],
+   "half": "right",
+   "cam": [
+    [
+     0,
+     1.0,
+     0,
+     0,
+     0
+    ],
+    [
+     12.3,
+     1.05,
+     0,
+     0,
+     0
+    ]
+   ]
+  },
+  {
+   "scene": "s08",
+   "shot": "s06a",
+   "count": 75,
+   "at": 0.0,
+   "dur": 5.75,
+   "map": [
+    [
+     0,
+     1
+    ],
+    [
+     3.6,
      75
     ],
     [
-     4.15,
+     5.75,
      75
     ]
    ],
@@ -756,7 +613,7 @@
      0
     ],
     [
-     4.15,
+     5.75,
      1.1,
      0,
      0,
@@ -765,23 +622,23 @@
    ]
   },
   {
-   "scene": "s06",
+   "scene": "s09",
    "shot": "s06b",
    "count": 72,
-   "at": 4.1,
-   "dur": 4.95,
+   "at": 0.0,
+   "dur": 3.15,
    "map": [
     [
      0,
      1
     ],
     [
-     2.35,
+     2.54,
      25
     ],
     [
-     4.95,
-     72
+     3.15,
+     40
     ]
    ],
    "cam": [
@@ -793,21 +650,21 @@
      0
     ],
     [
-     2.25,
+     2.4,
      1.08,
      0,
      0,
      0
     ],
     [
-     2.4,
+     2.56,
      1.26,
      0,
      0,
      0
     ],
     [
-     4.95,
+     3.15,
      1.3,
      0,
      0,
@@ -816,22 +673,22 @@
    ]
   },
   {
-   "scene": "s07",
+   "scene": "s10",
    "shot": "s07a",
    "count": 90,
    "at": 0.0,
-   "dur": 11.5,
+   "dur": 4.25,
    "map": [
     [
      0,
      1
     ],
     [
-     4.6,
+     3.0,
      90
     ],
     [
-     11.5,
+     4.25,
      90
     ]
    ],
@@ -844,15 +701,15 @@
      0
     ],
     [
-     0.5,
+     0.4,
      1.0,
      0,
      0,
      0
     ],
     [
-     11.5,
-     1.1,
+     4.25,
+     1.08,
      0,
      0,
      0
@@ -862,56 +719,362 @@
  ],
  "events": {
   "s01": {
-   "scratched": 2.75,
-   "dial": 3.6,
-   "processing": 6.45,
-   "success": 7.6
+   "remember": 0.6,
+   "actually": 4.7,
+   "actually_out": 7.35,
+   "success": 7.65
   },
   "s02": {
-   "dolly": 0.0,
-   "pin_lock": 2.4,
-   "gen1": 3.3,
-   "gen1_v": 4.2,
-   "gen2": 4.6,
-   "gen2_v": 5.5,
-   "record": 6.0
+   "episode": 0.45,
+   "digits_q": 8.0
   },
   "s03": {
-   "cut1": 1.7,
-   "cut2": 3.9,
-   "chop": 5.75,
-   "cut3": 5.55,
-   "layers": 7.05,
-   "separate": 7.566,
-   "rejoin": 9.112
+   "title": 0.25
   },
   "s04": {
-   "stop1": 1.4,
-   "stop2": 2.9,
-   "arrive": 5.3,
-   "shop": 5.85,
-   "slide": 7.05,
-   "inactive": 7.0,
-   "active": 8.2
+   "gen1": 1.8,
+   "gen1_v": 2.5,
+   "gen2": 2.8,
+   "gen2_v": 3.45,
+   "record": 4.3
   },
   "s05": {
-   "dial0": 1.2,
-   "call": 4.9,
-   "request": 4.858,
-   "db": 6.317,
-   "verified": 8.6
+   "print": 0.15,
+   "coat": 1.55,
+   "layers": 2.95,
+   "separate": 3.4,
+   "rejoin": 4.55
   },
   "s06": {
-   "fill": 0.2,
-   "success": 6.45
+   "op": 0.1,
+   "dist": 0.85,
+   "shop": 1.65,
+   "inactive": 1.6,
+   "active": 4.0
   },
   "s07": {
-   "slide": 0.9,
-   "upi": 3.153,
-   "tags": 4.9,
-   "endcard": 7.2,
-   "memories": 7.95,
-   "meme": 7.68
+   "dial": 0.25,
+   "call": 3.2,
+   "request": 3.4,
+   "step05": 6.2,
+   "timer": 6.4,
+   "db": 7.75,
+   "c1": 8.75,
+   "c2": 9.35,
+   "c3": 10.15,
+   "c4": 11.3,
+   "verified": 11.9
+  },
+  "s08": {
+   "counters": 0.25,
+   "bar": 2.15,
+   "tax": 3.9
+  },
+  "s09": {
+   "w1": 0.06,
+   "w2": 0.65,
+   "w3": 1.25,
+   "w4": 1.85,
+   "success": 2.54
+  },
+  "s10": {
+   "tags": 1.25
+  },
+  "s11": {}
+ },
+ "steps": [
+  {
+   "n": "01",
+   "a": "Born in a",
+   "b": "computer",
+   "start": 25.1
+  },
+  {
+   "n": "02",
+   "a": "Printed &",
+   "b": "hidden",
+   "start": 30.45
+  },
+  {
+   "n": "03",
+   "a": "Switched on",
+   "b": "in transit",
+   "start": 35.7
+  },
+  {
+   "n": "04",
+   "a": "The",
+   "b": "dial",
+   "start": 41.15
+  },
+  {
+   "n": "05",
+   "a": "The",
+   "b": "check",
+   "start": 47.35
+  },
+  {
+   "n": "06",
+   "a": "Talktime",
+   "b": "or data?",
+   "start": 53.45
+  },
+  {
+   "n": "07",
+   "a": "The",
+   "b": "reply",
+   "start": 59.2
   }
- }
+ ],
+ "vo": [
+  {
+   "text": "Yaad hai ye?",
+   "start": 0.3,
+   "end": 1.02,
+   "segs": [
+    [
+     0.3,
+     1.02
+    ]
+   ]
+  },
+  {
+   "text": "Das rupaye ka card... ek sikka... aur solah digits.",
+   "start": 1.32,
+   "end": 5.434,
+   "segs": [
+    [
+     1.32,
+     1.598
+    ],
+    [
+     1.954,
+     4.173
+    ],
+    [
+     4.512,
+     5.434
+    ]
+   ]
+  },
+  {
+   "text": "Number dial kiya. Aur wait kiya.",
+   "start": 5.734,
+   "end": 7.579,
+   "segs": [
+    [
+     5.734,
+     6.531
+    ],
+    [
+     6.964,
+     7.579
+    ]
+   ]
+  },
+  {
+   "text": "Par ye actually kaam kaise karta tha?",
+   "start": 8.4,
+   "end": 10.641,
+   "segs": [
+    [
+     8.4,
+     10.641
+    ]
+   ]
+  },
+  {
+   "text": "India, saal do hazaar aath. Har nukkad ki dukaan pe ye milta tha. Silver ghiso, solah digits daalo... aur balance badh jaata. Na app. Na internet.",
+   "start": 10.791,
+   "end": 20.091,
+   "segs": [
+    [
+     10.791,
+     12.532
+    ],
+    [
+     12.887,
+     14.762
+    ],
+    [
+     15.128,
+     18.321
+    ],
+    [
+     18.673,
+     20.091
+    ]
+   ]
+  },
+  {
+   "text": "Toh un kuch seconds mein asal mein hua kya? Chalo, PIN ka safar dekhte hain.",
+   "start": 20.241,
+   "end": 24.571,
+   "segs": [
+    [
+     20.241,
+     22.446
+    ],
+    [
+     22.922,
+     23.129
+    ],
+    [
+     23.443,
+     24.571
+    ]
+   ]
+  },
+  {
+   "text": "Iska janam hua operator ke computer mein. Random, unique, aur 'unused' mark.",
+   "start": 25.3,
+   "end": 30.253,
+   "segs": [
+    [
+     25.3,
+     27.523
+    ],
+    [
+     27.878,
+     30.253
+    ]
+   ]
+  },
+  {
+   "text": "Phir ye print hua, aur silver ink ke neeche chhup gaya. Sirf scratch se dikhta tha.",
+   "start": 30.6,
+   "end": 35.113,
+   "segs": [
+    [
+     30.6,
+     33.46
+    ],
+    [
+     33.768,
+     35.113
+    ]
+   ]
+  },
+  {
+   "text": "Distributor ke khareedne tak card bekaar tha. Uske baad hi ye switch on hota tha.",
+   "start": 35.9,
+   "end": 40.537,
+   "segs": [
+    [
+     35.9,
+     38.293
+    ],
+    [
+     38.659,
+     40.537
+    ]
+   ]
+  },
+  {
+   "text": "Aapne dial kiya star ek do ek. Ek chhota sa USSD signal seedha operator tak pahuncha.",
+   "start": 41.3,
+   "end": 47.193,
+   "segs": [
+    [
+     41.3,
+     43.462
+    ],
+    [
+     43.782,
+     47.193
+    ]
+   ]
+  },
+  {
+   "text": "Ek second se bhi kam. Chaar checks. Asli? Active? Pehle use nahi hua? Expire toh nahi?",
+   "start": 47.5,
+   "end": 53.203,
+   "segs": [
+    [
+     47.5,
+     48.635
+    ],
+    [
+     48.969,
+     50.931
+    ],
+    [
+     51.256,
+     52.139
+    ],
+    [
+     52.44,
+     53.203
+    ]
+   ]
+  },
+  {
+   "text": "Phir aapke das rupaye bat gaye. Zyada hissa talktime bana. Baaki tax aur fees mein gaya.",
+   "start": 53.7,
+   "end": 59.105,
+   "segs": [
+    [
+     53.7,
+     55.25
+    ],
+    [
+     55.561,
+     57.025
+    ],
+    [
+     57.329,
+     59.105
+    ]
+   ]
+  },
+  {
+   "text": "Scratch. Dial. Check. Credit.",
+   "start": 59.255,
+   "end": 61.64,
+   "segs": [
+    [
+     59.255,
+     61.64
+    ]
+   ]
+  },
+  {
+   "text": "Aaj ek UPI tap. Tab... ek sikka aur solah digits.",
+   "start": 62.49,
+   "end": 66.55,
+   "segs": [
+    [
+     62.49,
+     63.748
+    ],
+    [
+     64.225,
+     64.44
+    ],
+    [
+     64.763,
+     66.55
+    ]
+   ]
+  },
+  {
+   "text": "Sikka ya nakhoon? Comment karo. Aur follow karo Just Know It.",
+   "start": 66.7,
+   "end": 70.733,
+   "segs": [
+    [
+     66.7,
+     68.151
+    ],
+    [
+     68.512,
+     70.733
+    ]
+   ]
+  }
+ ],
+ "sms": [
+  7.65,
+  61.74
+ ]
 }

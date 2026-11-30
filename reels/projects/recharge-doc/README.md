@@ -1,9 +1,17 @@
-# Recharge Card Documentary (upgraded): Blender + Remotion
+# Just Know It · "How a ₹10 scratch card really worked" (16:9 documentary)
 
-**Output (current, 16:9):** `reels/output/recharge-doc-16x9.mp4`. 1920×1080, 30 fps, 71 s, AAC audio.
-Earlier vertical (1080×1920) cuts are kept as `reels/output/recharge-doc-70s.mp4` (70 s) and `recharge-doc.mp4` (91 s). The vertical edit's code is in git history (commit 68389c6).
+**Output (current):** `reels/output/justknowit-recharge-16x9.mp4`. 1920×1080, 30 fps, 71 s, Hinglish voiceover, AAC.
+This is the 16:9 version of the 9:16 Just Know It reel (branch `claude/new-session-0hmvqs`, `reels/projects/justknowit-recharge`). It uses the same branding, documentary look and voiceover, built on this project's 3D plates.
+- **Voiceover:** `vo/voiceover_hinglish.mp3` (the same one-take Hinglish voice), placed by `vo/tools/align_vo.py` with the first Nokia beep moved to 7.65 s for this hook. It is the master clock. `timeline.py` lays every scene, plate and graphic on its phrases, and the captions are the voiceover lines, word by word with the current word in gold.
+- **Look:**
+  - The hook carries "Remember this?" and "But how did it *actually* work?" with a DOCUMENTARY tag; the brain logo replaces the clip's AI ✦ watermark.
+  - A red ribbon wipe with a logo flash leads to the EPISODE 01 lower third and the title card "How a ₹10 scratch card really worked".
+  - STEP 01–07 serif headings each get a red light sweep. A crimson documentary grade, grain and vignette run throughout.
+  - A JUST KNOW IT bug and footer appear on every frame. The end card has the brain and wordmark, "Coin or nail?" and a FOLLOW button.
+- **Sound:** the voice is in the foreground, with the score and effects ducked under it. There are Nokia SMS beeps at both "Recharge Successful" screens. There are no meme sounds in this version.
+- **Brand assets:** `brand/` (brain, wordmark, the user's logo source).
 
-**16:9 version:** the Blender shots are re-rendered in widescreen (`RECHARGE_WIDE=1` gives 960×540 fast renders into `renders_wide/`, with per-shot lens reframing in `WIDE_LENS`). The edit is laid out for 1920×1080. The recharge split screen is phone left / network right. The hook is the user's own 16:9 clip (`assets/hook/hook16x9_source.mp4`), played full-frame. Its quiet native audio is kept and topped with the reel's sound design: scratch, key tones in time with the taps, processing blips and a success chime.
+Earlier cuts of this project: `reels/output/recharge-doc-16x9.mp4` (16:9, music + memes), `recharge-doc-70s.mp4` and `recharge-doc.mp4` (vertical).
 
 **Hook:** the user's own 10 s clip (`assets/hook/hook_source.mp4`, not in git) is played clean with its own audio: a ₹10 card is scratched, then `*121*PIN#` is dialled on a Nokia 3310, then "Recharge Successful". It cuts straight into the explanation; the earlier Blender scratch hook (`s01a`, `s01b`) is no longer in the edit.
 **Meme sounds:** ten user-supplied clips plus an "alag hi level" ending (`assets/sfx/memes`, not in git) are placed on story beats in `audio.py`, with the music and effects ducked under them.
@@ -14,7 +22,7 @@ The rest of the edit uses the Blender plates:
 - **Sound:** a new 70 s score. The SMS arrival plays the user-supplied Nokia message tone (`assets/sfx/nokia_sms.wav`, cut from the uploaded MP3 and not in git); without it an original chime is used.
 The original version is kept unchanged in `projects/recharge-3d/` (`output/recharge-3d.mp4`).
 
-Story order follows the approved brief. The Hinglish narration appears on screen as kinetic captions; for the 70 s cut it is condensed (184 words, max 3.9 words/s), and its timing is in `timeline.py`.
+Story order follows the approved brief. In this version the narration is the Hinglish voiceover, shown as word-by-word captions.
 
 | # | Scene | 3D shots (Blender) | Motion graphics (Remotion) |
 |---|---|---|---|
@@ -32,10 +40,11 @@ Story order follows the approved brief. The Hinglish narration appears on screen
 cd reels/projects/recharge-doc
 node textures/make.mjs                      # card faces, scratch/mask sequences, coin relief, sheets, boards, screens
 cd blender && RECHARGE_WIDE=1 python scenes.py s02a   # one shot per call (s02a ... s07a), resumable -> renders_wide/<shot>/
-cd .. && python3 timeline.py                # scenes, captions, speed ramps, camera moves, events -> timeline.json
+cd .. && python3 vo/tools/align_vo.py vo/voiceover_hinglish.mp3 --reel=71 --beep1=7.65   # voice -> vo/build/
+python3 timeline.py                # scenes, plates, camera moves, events, voiceover lines -> timeline.json
 python3 audio.py                            # sound design + score -> remotion/public/audio/mix.wav
 cd remotion && node syncmeta.mjs && node proxy.mjs --final
-npx remotion render src/index.ts RechargeDoc out/recharge-doc-16x9.mp4 --browser-executable=<chrome-headless-shell>
+npx remotion render src/index.ts RechargeDoc out/justknowit-recharge-16x9.mp4 --browser-executable=<chrome-headless-shell>
 ```
 
 - `blender/scenes.py` builds every set procedurally and loads the user-supplied models.

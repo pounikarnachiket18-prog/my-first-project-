@@ -5,9 +5,9 @@ import { AbsoluteFill, Img, interpolate, staticFile, useCurrentFrame, useVideoCo
 export const C = {
   ink: "#0b0d10",
   paper: "#f3efe6",
-  amber: "#f5a524",
-  amberSoft: "#ffd58a",
-  teal: "#3fc1c9",
+  amber: "#e3122b",      // Just Know It red (was amber in the earlier cuts)
+  amberSoft: "#ffc93c",  // caption gold
+  teal: "#ff6b7a",
   green: "#3ecf8e",
   red: "#ff5a4c",
   mute: "rgba(240,236,228,.72)",
