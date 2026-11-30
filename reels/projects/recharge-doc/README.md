@@ -1,12 +1,14 @@
 # Recharge Card Documentary (upgraded): Blender + Remotion
 
-**Output (current, 70 s cut):** `reels/output/recharge-doc-70s.mp4`. Vertical 1080×1920, 30 fps, 70 s, AAC audio.
-The earlier 91 s cut is kept as `reels/output/recharge-doc.mp4`.
+**Output (current, 16:9):** `reels/output/recharge-doc-16x9.mp4`. 1920×1080, 30 fps, 71 s, AAC audio.
+Earlier vertical (1080×1920) cuts are kept as `reels/output/recharge-doc-70s.mp4` (70 s) and `recharge-doc.mp4` (91 s). The vertical edit's code is in git history (commit 68389c6).
+
+**16:9 version:** the Blender shots are re-rendered in widescreen (`RECHARGE_WIDE=1` gives 960×540 fast renders into `renders_wide/`, with per-shot lens reframing in `WIDE_LENS`). The edit is laid out for 1920×1080. The recharge split screen is phone left / network right. The user's vertical hook clip plays centred over a blurred fill.
 
 **Hook:** the user's own 10 s clip (`assets/hook/hook_source.mp4`, not in git) is played clean with its own audio: a ₹10 card is scratched, then `*121*PIN#` is dialled on a Nokia 3310, then "Recharge Successful". It cuts straight into the explanation; the earlier Blender scratch hook (`s01a`, `s01b`) is no longer in the edit.
 **Meme sounds:** ten user-supplied clips plus an "alag hi level" ending (`assets/sfx/memes`, not in git) are placed on story beats in `audio.py`, with the music and effects ducked under them.
 
-The rest of the 70 s cut uses the Blender plates, re-edited:
+The rest of the edit uses the Blender plates:
 - **Speed camera:** speed ramps that remap the plates in time, 2D punch-ins, crash zooms and drifts with speed-driven motion blur and speed lines, and whip-pan transitions with a light streak and a whoosh and hit on every cut. The guillotine and success moments get an impact shake.
 - **Motion graphics:** slam-in numbered chapter titles, kinetic captions with amber highlight slabs, and a viewfinder HUD on the system scenes. Also signal rings, a burst and "DONE" stamp, and a "1 NEW MESSAGE" chip.
 - **Sound:** a new 70 s score. The SMS arrival plays the user-supplied Nokia message tone (`assets/sfx/nokia_sms.wav`, cut from the uploaded MP3 and not in git); without it an original chime is used.
@@ -29,11 +31,11 @@ Story order follows the approved brief. The Hinglish narration appears on screen
 ```bash
 cd reels/projects/recharge-doc
 node textures/make.mjs                      # card faces, scratch/mask sequences, coin relief, sheets, boards, screens
-cd blender && BPY=python ./renderq.sh       # renders every shot in queue.txt (resumable) -> renders/<shot>/
+cd blender && RECHARGE_WIDE=1 python scenes.py s02a   # one shot per call (s02a ... s07a), resumable -> renders_wide/<shot>/
 cd .. && python3 timeline.py                # scenes, captions, speed ramps, camera moves, events -> timeline.json
 python3 audio.py                            # sound design + score -> remotion/public/audio/mix.wav
 cd remotion && node syncmeta.mjs && node proxy.mjs --final
-npx remotion render src/index.ts RechargeDoc out/recharge-doc-70s.mp4 --browser-executable=<chrome-headless-shell>
+npx remotion render src/index.ts RechargeDoc out/recharge-doc-16x9.mp4 --browser-executable=<chrome-headless-shell>
 ```
 
 - `blender/scenes.py` builds every set procedurally and loads the user-supplied models.
