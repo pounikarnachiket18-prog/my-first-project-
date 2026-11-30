@@ -1,0 +1,59 @@
+1
+00:00:00,300 --> 00:00:01,270
+Yaad hai ye?
+
+2
+00:00:01,320 --> 00:00:05,684
+Das rupaye ka card... ek sikka... aur solah digits.
+
+3
+00:00:05,734 --> 00:00:07,979
+Number dial kiya. Aur wait kiya.
+
+4
+00:00:08,400 --> 00:00:10,741
+Par ye actually kaam kaise karta tha?
+
+5
+00:00:10,791 --> 00:00:20,191
+India, saal do hazaar aath. Har nukkad ki dukaan pe ye milta tha. Silver ghiso, solah digits daalo... aur balance badh jaata. Na app. Na internet.
+
+6
+00:00:20,241 --> 00:00:24,971
+Toh un kuch seconds mein asal mein hua kya? Chalo, PIN ka safar dekhte hain.
+
+7
+00:00:25,300 --> 00:00:30,550
+Iska janam hua operator ke computer mein. Random, unique, aur 'unused' mark.
+
+8
+00:00:30,600 --> 00:00:35,513
+Phir ye print hua, aur silver ink ke neeche chhup gaya. Sirf scratch se dikhta tha.
+
+9
+00:00:35,900 --> 00:00:40,937
+Distributor ke khareedne tak card bekaar tha. Uske baad hi ye switch on hota tha.
+
+10
+00:00:41,300 --> 00:00:47,450
+Aapne dial kiya star ek do ek. Ek chhota sa USSD signal seedha operator tak pahuncha.
+
+11
+00:00:47,500 --> 00:00:53,603
+Ek second se bhi kam. Chaar checks. Asli? Active? Pehle use nahi hua? Expire toh nahi?
+
+12
+00:00:53,700 --> 00:00:59,205
+Phir aapke das rupaye bat gaye. Zyada hissa talktime bana. Baaki tax aur fees mein gaya.
+
+13
+00:00:59,255 --> 00:01:02,040
+Scratch. Dial. Check. Credit.
+
+14
+00:01:02,490 --> 00:01:06,650
+Aaj ek UPI tap. Tab... ek sikka aur solah digits.
+
+15
+00:01:06,700 --> 00:01:10,950
+Sikka ya nakhoon? Comment karo. Aur follow karo Just Know It.
