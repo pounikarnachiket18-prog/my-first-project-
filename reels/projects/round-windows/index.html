@@ -63,7 +63,7 @@
 <div class="lbl" id="lblIn"><small>INSIDE THE CABIN</small>≈ 11 psi</div>
 <div class="lbl hot" id="lblOut"><small>OUTSIDE · 35,000 FT</small>≈ 3.5 psi</div>
 <div id="cap"></div>
-<div id="end"><div class="a">Follow for<br>more <span>"why"</span><br>facts</div><div class="b">New one every week</div></div>
+<div id="end"><div class="a">Aise aur<br><span>"kyun"</span> facts<br>ke liye</div><div class="b">Follow karo 👆</div></div>
 <div id="handle"></div>
 <div id="flash"></div>
 
@@ -73,40 +73,62 @@
    ===================================================================== */
 const CONFIG = {
   handle: "",            // e.g. "@yourhandle" -> small watermark on top
-  duration: 34,
+  duration: 44.5,        // matches voiceover.mp3 (43.3s) + a short tail
   fps: 30,
 };
 
 // Captions. Each chunk shows from its time until the next one.
 // *word* = yellow highlight, !word! = red highlight. Matches script.md (voiceover).
 const CAPTIONS = [
-  [0.00, "Why are *airplane*"],
-  [1.00, "windows *round?*"],
-  [2.20, "It's not for style."],
-  [3.60, "In the *1950s*,"],
-  [4.60, "the first jet airliner"],
-  [5.90, "had *square* windows."],
-  [8.00, "And then..."],
-  [9.20, "they started !breaking!"],
-  [10.40, "apart *mid-air.*"],
-  [12.00, "Here's why."],
-  [13.00, "At *35,000* feet,"],
-  [14.20, "the cabin is *pressurized*"],
-  [15.50, "air pushes *out*"],
-  [16.60, "on every wall."],
-  [18.00, "On a *square* window"],
-  [19.30, "stress piles up"],
-  [20.40, "in the !corners!"],
-  [21.60, "until the metal !cracks.!"],
-  [23.40, "*Rounded* windows"],
-  [24.40, "have *no corners.*"],
-  [25.40, "Stress flows"],
-  [26.40, "*smoothly* around."],
-  [28.00, "That little curve"],
-  [29.20, "is holding the"],
-  [30.00, "plane *together.*"],
-  [31.60, ""],
+  [0.00, "Kabhi *socha* hai..."],
+  [1.97, "plane ki khidkiyan"],
+  [2.90, "*gol* kyun hoti hain?"],
+  [4.52, "Style ke liye *nahi.*"],
+  [6.47, "*1950s* mein,"],
+  [7.60, "duniya ke pehle"],
+  [8.70, "jet airliner mein..."],
+  [11.42, "*square* khidkiyan thi."],
+  [13.13, "Aur phir..."],
+  [14.10, "ye plane hawa mein hi"],
+  [14.90, "!toot ke bikhar gaye!"],
+  [16.49, "Wajah suno."],
+  [17.55, "*35,000 feet* pe"],
+  [18.90, "cabin *pressurized* hota hai"],
+  [20.78, "andar ki hawa"],
+  [21.60, "har deewar ko"],
+  [22.40, "*bahar* dhakelti hai."],
+  [23.76, "Square khidki mein"],
+  [24.90, "ye saara stress..."],
+  [26.11, "!corners! pe jama"],
+  [26.80, "ho jaata hai."],
+  [27.75, "Aur phir metal..."],
+  [28.77, "!crack!"],
+  [29.39, "Gol khidki mein"],
+  [30.24, "*koi corner*"],
+  [31.10, "hi nahi."],
+  [32.37, "Stress *aaram se*"],
+  [33.60, "chaaron taraf phail jaata hai."],
+  [35.29, "Yaani ye chhota sa"],
+  [36.40, "*curve*..."],
+  [37.57, "*poore plane* ko"],
+  [38.40, "jod ke rakhta hai."],
+  [39.52, ""],
 ];
+
+// The 3D scenes were animated on a 34s "scene clock". TIMEMAP stretches that clock to
+// fit the voiceover: [video time, scene time] anchors, linear in between.
+const TIMEMAP = [
+  [0, 0], [6.3, 3.6], [11.4, 6.2], [13.0, 8.0], [14.6, 9.6], [16.35, 12.0],
+  [17.5, 13.0], [21.0, 15.3], [23.6, 18.0], [26.1, 20.4], [28.77, 21.6],
+  [29.39, 23.4], [31.0, 25.2], [35.2, 28.0], [39.4, 31.6], [44.5, 34.0],
+];
+function sceneTime(t) {
+  for (let i = 0; i < TIMEMAP.length - 1; i++) {
+    const [a, sa] = TIMEMAP[i], [b, sb] = TIMEMAP[i + 1];
+    if (t <= b) return sa + (sb - sa) * Math.max(0, (t - a) / (b - a));
+  }
+  return TIMEMAP[TIMEMAP.length - 1][1];
+}
 
 // Shots (start time, id). Each shot is its own 3D scene + camera move.
 const SHOTS = [
@@ -119,28 +141,27 @@ const SHOTS = [
 
 // Sound cues (names from tools/sfx.py).
 const CUES = [
-  { t: 0.0,  sfx: "pad", gain: 0.35 },
-  { t: 0.0,  sfx: "whoosh_down", gain: 0.5 },
-  { t: 1.0,  sfx: "pop", gain: 0.6 },
-  { t: 3.45, sfx: "whoosh", gain: 0.8 },
-  { t: 5.9,  sfx: "pop_low", gain: 0.7 },
-  { t: 8.0,  sfx: "riser", gain: 0.7 },
-  { t: 9.6,  sfx: "boom", gain: 1.0 },
-  { t: 9.6,  sfx: "glitch", gain: 0.6 },
-  { t: 11.85, sfx: "whoosh", gain: 0.8 },
-  { t: 12.0, sfx: "drone", gain: 0.25 },
-  { t: 15.5, sfx: "heartbeat", gain: 0.6 },
-  { t: 16.6, sfx: "heartbeat", gain: 0.6 },
-  { t: 17.85, sfx: "whoosh", gain: 0.8 },
-  { t: 20.4, sfx: "buzz", gain: 0.5 },
-  { t: 21.6, sfx: "hit", gain: 0.9 },
-  { t: 21.6, sfx: "glitch", gain: 0.7 },
-  { t: 23.4, sfx: "pad", gain: 0.35 },
-  { t: 24.4, sfx: "ding", gain: 0.55 },
-  { t: 26.4, sfx: "swish", gain: 0.6 },
-  { t: 27.7, sfx: "whoosh_long", gain: 0.8 },
-  { t: 30.0, sfx: "pop_high", gain: 0.6 },
-  { t: 31.6, sfx: "hit", gain: 0.6 },
+  { t: 0.0,   sfx: "pad", gain: 0.3 },
+  { t: 0.0,   sfx: "whoosh_down", gain: 0.4 },
+  { t: 6.15,  sfx: "whoosh", gain: 0.6 },
+  { t: 11.42, sfx: "pop_low", gain: 0.5 },
+  { t: 13.0,  sfx: "riser", gain: 0.6 },
+  { t: 14.6,  sfx: "boom", gain: 0.9 },
+  { t: 14.6,  sfx: "glitch", gain: 0.5 },
+  { t: 16.2,  sfx: "whoosh", gain: 0.6 },
+  { t: 16.35, sfx: "drone", gain: 0.2 },
+  { t: 21.0,  sfx: "heartbeat", gain: 0.5 },
+  { t: 22.2,  sfx: "heartbeat", gain: 0.5 },
+  { t: 23.45, sfx: "whoosh", gain: 0.6 },
+  { t: 26.1,  sfx: "buzz", gain: 0.4 },
+  { t: 28.77, sfx: "hit", gain: 0.8 },
+  { t: 28.77, sfx: "glitch", gain: 0.6 },
+  { t: 29.4,  sfx: "pad", gain: 0.3 },
+  { t: 30.24, sfx: "ding", gain: 0.45 },
+  { t: 33.6,  sfx: "swish", gain: 0.5 },
+  { t: 35.0,  sfx: "whoosh_long", gain: 0.6 },
+  { t: 37.57, sfx: "pop_high", gain: 0.5 },
+  { t: 39.4,  sfx: "hit", gain: 0.5 },
 ];
 
 /* =====================================================================
@@ -653,12 +674,12 @@ const $ = (id) => document.getElementById(id);
 const capEl = $("cap");
 const fmtCap = (s) => s.replace(/\*(.+?)\*/g, '<span class="k">$1</span>').replace(/!(.+?)!/g, '<span class="h">$1</span>');
 let lastCap = null;
-function overlay(t) {
-  // captions
-  let idx = -1; for (let i = 0; i < CAPTIONS.length; i++) if (t >= CAPTIONS[i][0]) idx = i;
+function overlay(t, tv) {
+  // captions run on video time (tv), everything else on the scene clock (t)
+  let idx = -1; for (let i = 0; i < CAPTIONS.length; i++) if (tv >= CAPTIONS[i][0]) idx = i;
   const txt = idx >= 0 ? CAPTIONS[idx][1] : "";
   if (txt !== lastCap) { capEl.innerHTML = fmtCap(txt); lastCap = txt; }
-  const age = idx >= 0 ? t - CAPTIONS[idx][0] : 0;
+  const age = idx >= 0 ? tv - CAPTIONS[idx][0] : 0;
   const s = lerp(.72, 1, backOut(age / .16));
   capEl.style.transform = `scale(${s}) rotate(${(idx % 2 ? 1 : -1) * .8 * (1 - clamp(age / .2))}deg)`;
   capEl.style.opacity = clamp(age / .06);
@@ -683,7 +704,8 @@ function overlay(t) {
 /* =====================================================================
    REEL CONTRACT (used by tools/render.mjs)
    ===================================================================== */
-function seek(t) {
+function seek(tv) {
+  const t = sceneTime(tv); // scene clock
   let id = SHOTS[0][1]; for (const [st, name] of SHOTS) if (t >= st) id = name;
   const shot = SCENES[id];
   shot.update(t);
@@ -691,7 +713,7 @@ function seek(t) {
   let blur = 0; for (const [st] of SHOTS) if (st > 0) blur = Math.max(blur, 14 * Math.exp(-Math.abs(t - st) * 14));
   renderer.domElement.style.filter = blur > .3 ? `blur(${blur.toFixed(1)}px)` : "none";
   renderer.render(shot.scene, shot.cam);
-  overlay(t);
+  overlay(t, tv);
 }
 if (CONFIG.handle) { $("handle").textContent = CONFIG.handle; $("handle").style.display = "block"; }
 window.REEL = { width: W, height: H, fps: CONFIG.fps, duration: CONFIG.duration, cues: CUES, seek };
