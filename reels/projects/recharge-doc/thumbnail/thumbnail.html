@@ -1,0 +1,47 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>
+  html, body { margin: 0; width: 1280px; height: 720px; background: #000; overflow: hidden; }
+  .abs { position: absolute; }
+  #bg { left: 0; top: 0; width: 1280px; height: 720px; background: url(base.png) center / cover no-repeat; filter: contrast(1.1) saturate(1.08) brightness(.97); }
+  /* darken the left third for the headline, keep the card bright */
+  #shade { inset: 0; background: linear-gradient(90deg, rgba(0,0,0,.82) 0%, rgba(0,0,0,.6) 30%, rgba(0,0,0,.15) 50%, rgba(0,0,0,0) 62%); }
+  #vig { inset: 0; background: radial-gradient(ellipse 80% 90% at 68% 55%, transparent 50%, rgba(0,0,0,.6) 100%); }
+  /* extra glow on the revealed digits and the coin */
+  #glow { left: 820px; top: 440px; width: 460px; height: 170px; background: radial-gradient(closest-side, rgba(255,170,60,.35), transparent); mix-blend-mode: screen; }
+  #coinGlow { left: 860px; top: 200px; width: 300px; height: 300px; background: radial-gradient(closest-side, rgba(255,210,150,.18), transparent); mix-blend-mode: screen; }
+  #brand { left: 34px; top: 28px; display: flex; align-items: center; gap: 10px; filter: drop-shadow(0 2px 6px rgba(0,0,0,.8)); }
+  #brand img { width: 40px; height: 44px; }
+  #brand span { font: 800 21px/1 "Inter"; letter-spacing: .2em; color: #fff; }
+  #head { left: 40px; top: 150px; color: #fff; font-family: "Inter Display"; font-weight: 900; letter-spacing: -.02em;
+    text-shadow: 0 0 2px #000, 0 4px 10px rgba(0,0,0,.9), 0 0 40px rgba(0,0,0,.8); }
+  #l1 { font-size: 112px; line-height: .95; }
+  #l1 .rs { color: #ffc93c; }
+  #l2 { font-size: 86px; line-height: 1.0; margin-top: 2px; }
+  #l3 { display: inline-block; margin-top: 16px; padding: 6px 20px 12px; background: #e3122b; border-radius: 10px; font-size: 64px; line-height: 1;
+    box-shadow: 0 8px 30px rgba(227,18,43,.55), 0 0 0 3px rgba(0,0,0,.25); text-shadow: 0 3px 8px rgba(0,0,0,.45); transform: rotate(-2deg); transform-origin: left center; }
+  svg { position: absolute; left: 0; top: 0; }
+</style></head>
+<body>
+  <div id="bg" class="abs"></div>
+  <div id="coinGlow" class="abs"></div>
+  <div id="glow" class="abs"></div>
+  <div id="shade" class="abs"></div>
+  <div id="vig" class="abs"></div>
+  <div id="brand" class="abs"><img src="brain.png"><span>JUST KNOW IT</span></div>
+  <div id="head" class="abs">
+    <div id="l1"><span class="rs">₹10</span> +</div>
+    <div id="l2">16 DIGITS</div>
+    <div id="l3">= RECHARGE?</div>
+  </div>
+  <!-- hand-drawn arrow from the headline to the glowing digits -->
+  <svg width="1280" height="720" viewBox="0 0 1280 720">
+    <defs><filter id="sh"><feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#000" flood-opacity=".8"/></filter></defs>
+    <g filter="url(#sh)" fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M 420 560 C 560 640, 700 640, 830 560" stroke="#fff" stroke-width="13"/>
+      <path d="M 795 532 L 838 556 L 802 596" stroke="#fff" stroke-width="13"/>
+      <path d="M 420 560 C 560 640, 700 640, 830 560" stroke="#ffc93c" stroke-width="7"/>
+      <path d="M 795 532 L 838 556 L 802 596" stroke="#ffc93c" stroke-width="7"/>
+    </g>
+  </svg>
+</body></html>
