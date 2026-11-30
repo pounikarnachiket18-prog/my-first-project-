@@ -79,7 +79,7 @@ PLATES = {
 
 # ------------------------------------------------------------------ key events (scene-relative seconds)
 EVENTS = {
-    "s01": dict(scratched=2.2, dial=3.5, processing=7.8, success=8.5),  # moments in the user's hook clip
+    "s01": dict(scratched=2.75, dial=3.6, processing=6.45, success=7.6),  # moments in the user's hook clip
     "s02": dict(dolly=0.0, pin_lock=2.4, gen1=3.3, gen1_v=4.2, gen2=4.6, gen2_v=5.5, record=6.0),
     "s03": dict(cut1=1.7, cut2=3.9, chop=5.55 + 3 / 15 * (1.5 / 1.5), cut3=5.55, layers=7.05, separate=7.05 + 8 / 15 * (2.9 / 3.0), rejoin=7.05 + 32 / 15 * (2.9 / 3.0)),
     "s04": dict(stop1=1.4, stop2=2.9, arrive=5.3, shop=5.85, slide=5.85 + 1.2, inactive=7.0, active=8.2),

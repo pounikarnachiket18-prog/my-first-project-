@@ -862,10 +862,10 @@
  ],
  "events": {
   "s01": {
-   "scratched": 2.2,
-   "dial": 3.5,
-   "processing": 7.8,
-   "success": 8.5
+   "scratched": 2.75,
+   "dial": 3.6,
+   "processing": 6.45,
+   "success": 7.6
   },
   "s02": {
    "dolly": 0.0,

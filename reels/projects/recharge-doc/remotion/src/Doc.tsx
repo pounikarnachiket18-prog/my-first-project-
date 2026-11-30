@@ -91,20 +91,10 @@ const Glass: React.FC<{ style: React.CSSProperties; children: React.ReactNode }>
     boxShadow: "0 30px 70px rgba(0,0,0,.5)", ...style }}>{children}</div>
 );
 
-/* =========================================================================== S01 HOOK: the user's clip */
+/* =========================================================================== S01 HOOK: the user's 16:9 clip */
 const S01: React.FC = () => {
   const t = useT();
-  // the user's clip is vertical (9:16): play it centred, over a blurred, darkened copy that fills 16:9
-  const cw = Math.round(H * 9 / 16);
-  const v = (
-    <AbsoluteFill>
-      <OffthreadVideo src={staticFile("hook/hook.mp4")} muted style={{ position: "absolute", left: -40, top: -40, width: W + 80, height: H + 80, objectFit: "cover", filter: "blur(38px) brightness(.45) saturate(1.2)" }} />
-      <AbsoluteFill style={{ background: "radial-gradient(ellipse 60% 90% at 50% 50%, transparent 40%, rgba(0,0,0,.55) 100%)" }} />
-      <div style={{ position: "absolute", left: (W - cw) / 2, top: 0, width: cw, height: H, boxShadow: "0 0 80px rgba(0,0,0,.7)" }}>
-        <OffthreadVideo src={staticFile("hook/hook.mp4")} muted style={{ width: cw, height: H, objectFit: "cover", display: "block" }} />
-      </div>
-    </AbsoluteFill>
-  );
+  const v = <OffthreadVideo src={staticFile("hook/hook16x9.mp4")} muted style={{ position: "absolute", inset: 0, width: W, height: H, objectFit: "cover" }} />;
   // the clip is 10.03 s; hold its last frame under the whip into the explanation
   return t < 9.95 ? v : <Freeze frame={Math.round(9.95 * FPS)}>{v}</Freeze>;
 };

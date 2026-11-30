@@ -59,9 +59,27 @@ for sid in ["s02", "s03", "s04", "s05", "s06", "s07"]:
 
 # ---------------------------------------------------------------- S01 hook: the user's clip with its own audio
 a = S["s01"]
-HOOK = os.path.join(HERE, "assets", "hook", "hook.wav")       # user-supplied clip (not committed)
+HOOK = os.path.join(HERE, "assets", "hook", "hook16x9.wav")   # user-supplied 16:9 clip (not committed)
 if os.path.exists(HOOK):
-    cues.append({"t": a, "sfx": "hook", "file": HOOK, "gain": 2.6, "fg": True})
+    cues.append({"t": a, "sfx": "hook", "file": HOOK, "gain": 3.5, "fg": True})
+# its own audio is quiet, so the actions get the reel's sound design too (foreground: not ducked)
+def hk(t, sfx, gain, **kw):
+    cues.append({"t": round(a + t, 3), "sfx": sfx, "gain": gain, "fg": True, **kw})
+hk(0.15, "swish", 0.3)                                           # coin comes in
+hk(0.85, "scratch_long", 0.75, dur=1.75, fade=0.3)               # coin scratches the silver panel
+hk(2.75, "pop_low", 0.3)                                         # PIN revealed
+hk(3.2, "swish", 0.32)                                           # phone picked up
+keys = "*121*842193057612"                                       # what the screen shows, in time with the taps
+times = [3.6 + i * 0.1 for i in range(5)] + [4.15 + i * 0.13 for i in range(4)] + [4.75 + i * 0.075 for i in range(8)]
+names = {"*": "dtmf_star", "#": "dtmf_hash"}
+for ch, t in zip(keys, times):
+    hk(t, names.get(ch, f"dtmf_{ch}"), 0.38)
+hk(5.95, "dtmf_hash", 0.42)                                      # '#'
+hk(6.15, "phone_key_low", 0.4); hk(6.3, "dial_burst", 0.3)       # send
+for i in range(4):
+    hk(6.45 + i * 0.28, "loading_blip", 0.3)                     # PROCESSING...
+hk(7.6, "success_chime", 0.55)                                   # RECHARGE SUCCESSFUL
+hk(7.62, "pop_high", 0.3)
 cue(S["s02"] - 0.08, "boom", 0.6)                                # into the explanation
 
 # ---------------------------------------------------------------- S02 birth of the PIN

@@ -3,7 +3,7 @@
 **Output (current, 16:9):** `reels/output/recharge-doc-16x9.mp4`. 1920×1080, 30 fps, 71 s, AAC audio.
 Earlier vertical (1080×1920) cuts are kept as `reels/output/recharge-doc-70s.mp4` (70 s) and `recharge-doc.mp4` (91 s). The vertical edit's code is in git history (commit 68389c6).
 
-**16:9 version:** the Blender shots are re-rendered in widescreen (`RECHARGE_WIDE=1` gives 960×540 fast renders into `renders_wide/`, with per-shot lens reframing in `WIDE_LENS`). The edit is laid out for 1920×1080. The recharge split screen is phone left / network right. The user's vertical hook clip plays centred over a blurred fill.
+**16:9 version:** the Blender shots are re-rendered in widescreen (`RECHARGE_WIDE=1` gives 960×540 fast renders into `renders_wide/`, with per-shot lens reframing in `WIDE_LENS`). The edit is laid out for 1920×1080. The recharge split screen is phone left / network right. The hook is the user's own 16:9 clip (`assets/hook/hook16x9_source.mp4`), played full-frame. Its quiet native audio is kept and topped with the reel's sound design: scratch, key tones in time with the taps, processing blips and a success chime.
 
 **Hook:** the user's own 10 s clip (`assets/hook/hook_source.mp4`, not in git) is played clean with its own audio: a ₹10 card is scratched, then `*121*PIN#` is dialled on a Nokia 3310, then "Recharge Successful". It cuts straight into the explanation; the earlier Blender scratch hook (`s01a`, `s01b`) is no longer in the edit.
 **Meme sounds:** ten user-supplied clips plus an "alag hi level" ending (`assets/sfx/memes`, not in git) are placed on story beats in `audio.py`, with the music and effects ducked under them.
