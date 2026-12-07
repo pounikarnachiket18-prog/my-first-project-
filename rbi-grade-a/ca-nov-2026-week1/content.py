@@ -903,38 +903,72 @@ NUMBERS = [
     ("6th", "India's Men's Asian Champions Trophy hockey titles"),
 ]
 
-DROPPED_INTRO = ("These were in the original PDF but are very unlikely to be asked in banking exams "
-                 "(events, ceremonies, local projects, obituaries, minor MoUs and minor sports). We removed them on purpose:")
+DROPPED_INTRO = ("These items were removed from the main cards because they are rarely asked in banking exams. "
+                 "But so that you miss nothing, here is every one of them in a single line. Read once; "
+                 "the yellow part is the only thing worth remembering.")
+
 DROPPED = [
-    "ESTIC 2026 science conclave; VISV-2026 DRDO event",
-    "Postage stamps on breast cancer awareness",
-    "IN-SPACe AI INSPIRED grants to six space startups",
-    "Gujarat visit tourism projects (Ekta Cruise, IRCTC hotel, etc.)",
-    "BRICS Sustainable Lifestyle Week in Manipur",
-    "Assam proton beam therapy centre MoU",
-    "MoPR - CESL EV charging MoU",
-    "183rd seismological observatory, Kishtwar",
-    "Siri cattle Centre of Excellence, Sikkim",
-    "MSDE - Assam skill centre and ITI clusters (PM-SETU)",
-    "Pune Metro projects",
-    "Bihar silt management policy",
-    "1st International Maize Conference, Hyderabad",
-    "TRAI 'Network Anubhav' platform",
-    "IICA - IAMC mediation MoU",
-    "Vayo Samman Rashtriya Abhiyan",
-    "NITI Aayog - GIZ road freight agreement; CSIR - DAKSHIN LoA",
-    "Ministry of Culture - Google Arts & Culture MoU",
-    "MANAGE Hyderabad recognised as CoE-Skills; MoMSME - Samsung MoU",
-    "IZI Enterprise drone order from DRDO",
-    "Pakistan's Fa'az missile test; GRSE delivers 'Amini'",
-    "Mini-moon asteroid 2026 QQ8",
-    "New catfish and plant species in the Northeast",
-    "Awards: ABU broadcast award, President's Colour to Chandigarh Police, coal mine star ratings",
-    "Appointments: GSI Director General, Eastern Air Command chief",
-    "Sports: Mexico City GP race result, Glenn Maxwell retirement, Tammer boxing",
-    "All obituaries (5 items)",
-    "Minor days: World Vegan Day, Day against school bullying, Day against environment exploitation in war",
-    "State news: Odisha - J-PAL MoU, Chhattisgarh state butterfly, TN BharatNet agreement",
+    ("National events & MoUs", [
+        "**ESTIC 2026** (2nd edition, 27-29 Oct) - opened by [[PM Modi at Bharat Mandapam]]; organised by CSIR with CSIR-NIIST.",
+        "**VISV-2026** (Vision, Innovation, Synergy, Values) - DRDO defence event with CENJOWS, opened by MoS Defence [[Sanjay Seth]] at Manekshaw Centre.",
+        "**Postage stamps** on breast cancer awareness - [[Rs 25 and Rs 50]] stamps released by Department of Posts.",
+        "**IN-SPACe** picked [[6 private space firms]] for grants up to Rs 1 crore each under the AI INSPIRED programme.",
+        "**PM's Gujarat visit** - [[Rashtriya Ekta Diwas]] at Ekta Nagar; 31 projects worth Rs 426.71 crore there (Ekta Cruise, IRCTC hotel).",
+        "**BRICS Sustainable Lifestyle Week** (1-7 Nov) - launched in [[Imphal, Manipur]], inspired by Mission LiFE.",
+        "**Assam - IBA (Belgium)** Rs 600 crore MoU for a Proton Beam Therapy Centre at GMCH Guwahati - [[India's first in the public sector]].",
+        "**MoPR - CESL MoU** - EV charging and battery-swapping stations on [[Panchayat land]].",
+        "**183rd seismological observatory** opened at [[Kishtwar, J&K]] (J&K now has 4).",
+        "**Siri cattle** Centre of Excellence announced for [[Sikkim]]; NDMU launched under White Revolution 2.0.",
+        "**Skill India International Centre** in Assam + 2 ITI clusters (Jorhat, Tinsukia) under [[PM-SETU]].",
+        "**Pune Metro** projects worth ~[[Rs 21,800 crore]]; the Pink Line is run entirely by women.",
+        "**Bihar** - [[first state]] with a comprehensive Silt Management Policy (2026).",
+        "**1st International Maize Conference** - [[Hyderabad]]; India's maize output ~55 MT, target 75 MT.",
+        "**TRAI 'Network Anubhav'** - dashboard to check mobile network quality using MySpeed and MyCall app data.",
+        "**IICA - IAMC (Hyderabad) MoU** - to strengthen [[Alternative Dispute Resolution]] (mediation, arbitration).",
+        "**Vayo Samman Rashtriya Abhiyan** - campaign for senior citizens under [[AVYAY]]; 5C model.",
+        "**NITI Aayog - GIZ (Germany)** agreement under NDC-TIA II to cut emissions from [[road freight]].",
+        "**CSIR - DAKSHIN** Letter of Association for [[Global South]] science cooperation (DAKSHIN hosted by RIS).",
+        "**Ministry of Culture - Google Arts & Culture** MoU to [[digitise India's heritage]].",
+        "**MoMSME - Samsung** 3-year MoU for electronics training at 15 MSME Technology Centres.",
+        "**MANAGE Hyderabad** recognised as a [[Centre of Excellence-Skills]] in agriculture by MSDE.",
+        "**IZI Enterprise** got a DRDO order for its [[IZI VANA]] surveillance drone.",
+    ]),
+    ("Awards & appointments", [
+        "**ABU Broadcast Engineering Excellence Award 2026** - [[Nongmaithem Nandakumar Singh]] (Prasar Bharati).",
+        "**President's Colour** given to [[Chandigarh Police]] on its 60th Raising Day by Amit Shah.",
+        "**Coal mine Star Ratings FY25** (Raipur) - 50 five-star mines; opencast 1st: NCL & NTPC; underground 1st: [[SCCL]].",
+        "**Dinesh Vitthalrao Ganvir** - [[55th DG of Geological Survey of India]].",
+        "**Air Marshal Mehtab Singh Deswal** - new chief (AOC-in-C) of IAF's [[Eastern Air Command]].",
+    ]),
+    ("Science, defence & environment", [
+        "**Pakistan** tested its first home-made air-to-air missile [[Fa'az]] from a JF-17 jet.",
+        "**GRSE delivered 'Amini'** - 5th of 8 anti-submarine shallow water craft; named after [[Amini Island, Lakshadweep]].",
+        "**Mini-moon 2026 QQ8** - a 1-metre asteroid held by Earth's gravity until [[December 2026]].",
+        "**New catfish** [[Exostoma nasibarbatum]] found in Chandel, Manipur.",
+        "**New plant** [[Disporum kamakhasiense]] found in Assam and Meghalaya.",
+    ]),
+    ("Sports", [
+        "**Mexico City Grand Prix 2026** - won by [[Max Verstappen]] (Red Bull).",
+        "**Glenn Maxwell** (Australia) retired from [[international cricket]] after 14 years.",
+        "**Tammer Boxing Tournament** (Finland) - India topped with [[14 medals]] (4 gold).",
+    ]),
+    ("Obituaries", [
+        "**Ravindra Kishore Sinha** (75) - former BJP [[Rajya Sabha]] MP.",
+        "**Alan Jones** (80) - Australian [[1980 F1 World Champion]] (Williams).",
+        "**Ved Rahi** (93) - [[Dogri]] writer and filmmaker; Sahitya Akademi Award 1983.",
+        "**Nand Lal** (72) - ex-SPG commando, 4-time MLA from [[Rampur, Himachal Pradesh]].",
+        "**Dr Ashok Kumar Mahapatra** (74) - neurosurgeon, [[Padma Shri 2025]].",
+    ]),
+    ("Days", [
+        "**World Vegan Day** - [[1 November]] (first observed 1994).",
+        "**Intl Day against Violence & Bullying at School** - [[first Thursday of November]] (5 Nov in 2026).",
+        "**Intl Day for Preventing Exploitation of the Environment in War** - [[6 November]] (since 2002).",
+    ]),
+    ("State news", [
+        "**Tamil Nadu** - agreement with Digital Bharat Nidhi to expand [[BharatNet]] rural broadband.",
+        "**Odisha** - 3-year MoU with [[J-PAL South Asia]] for evidence-based policymaking.",
+        "**Chhattisgarh** - [[Orange Oakleaf]] butterfly proposed as the first State Butterfly.",
+    ]),
 ]
 
 CLOSING_QUOTE = ("Don't watch the clock; do what it does. Keep going.", "Sam Levenson")

@@ -287,7 +287,7 @@ def build(out_path):
     story.append(Paragraph("What is inside", h2))
     toc = [[f"Section {s['key']}", s["name"], str(len(s["items"]))] for s in C.SECTIONS]
     toc += [["—", "Important days of the week", "table"], ["—", "Numbers sheet (one-page revision)", "table"],
-            ["—", "What we removed and why", "list"]]
+            ["—", "Removed news - one line each", "list"]]
     story.append(grid(toc, [28 * mm, CONTENT_W - 58 * mm, 30 * mm], ["Part", "Topic", "Cards"]))
     story.append(quote_block("Education is the most powerful weapon which you can use to change the world.",
                              "Nelson Mandela"))
@@ -330,11 +330,14 @@ def build(out_path):
 
     # Dropped
     story.append(PageBreak())
-    story.append(Paragraph("What we removed and why", h1))
+    story.append(Paragraph("Removed news - one line each", h1))
     story.append(P(C.DROPPED_INTRO))
-    for d in C.DROPPED:
-        story.append(Paragraph(md(d), S("drop", fontSize=10.5, leading=13.5, leftIndent=12, bulletIndent=2),
-                               bulletText="–"))
+    drop_st = S("drop", fontSize=10.5, leading=14, leftIndent=12, bulletIndent=2, spaceAfter=1.5)
+    for cat, lines in C.DROPPED:
+        story.append(KeepTogether([Paragraph(cat, S("dc", fontName="Body-B", fontSize=12, leading=15,
+                                                     textColor=NAVY, spaceBefore=7, spaceAfter=3)),
+                                   Paragraph(md(lines[0]), drop_st, bulletText="•")]))
+        story.extend(Paragraph(md(l), drop_st, bulletText="•") for l in lines[1:])
     story.append(quote_block(*C.CLOSING_QUOTE))
     story.append(P("All the best for your exam. One week done - on to the next!",
                    S("end", fontName="Body-B", fontSize=13, alignment=TA_CENTER, textColor=NAVY)))
