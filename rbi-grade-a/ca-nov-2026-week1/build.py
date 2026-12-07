@@ -286,7 +286,7 @@ def build(out_path):
     story.append(Spacer(1, 6))
     story.append(Paragraph("What is inside", h2))
     toc = [[f"Section {s['key']}", s["name"], str(len(s["items"]))] for s in C.SECTIONS]
-    toc += [["—", "Important days of the week", "table"], ["—", "Numbers sheet (one-page revision)", "table"],
+    toc += [["—", "All the 'firsts' in one place", "table"], ["—", "Important days of the week", "table"], ["—", "Numbers sheet (one-page revision)", "table"],
             ["—", "Removed news - one line each", "list"]]
     story.append(grid(toc, [28 * mm, CONTENT_W - 58 * mm, 30 * mm], ["Part", "Topic", "Cards"]))
     story.append(quote_block("Education is the most powerful weapon which you can use to change the world.",
@@ -312,6 +312,22 @@ def build(out_path):
         for item in sec["items"]:
             n += 1
             story.extend(card(item, col, n))
+
+    # Firsts
+    story.append(PageBreak())
+    story.append(Paragraph("All the 'firsts' in one place", h1))
+    story.append(P(C.FIRSTS_INTRO))
+    k = 0
+    for heading, rows in C.FIRSTS:
+        story.append(Paragraph(heading, h2))
+        data = []
+        for area, txt in rows:
+            k += 1
+            data.append([str(k), area, txt])
+        story.append(grid(data, [10 * mm, 26 * mm, CONTENT_W - 36 * mm], ["#", "Area", "The first"], font=10.5))
+    story.append(Paragraph("When were these days first observed?", h2))
+    story.append(grid([[a, b, f"[[{c}]]"] for a, b, c in C.FIRST_OBSERVED],
+                      [100 * mm, 40 * mm, CONTENT_W - 140 * mm], ["Day", "Date", "First observed"], font=10.5))
 
     # Important days
     story.append(PageBreak())

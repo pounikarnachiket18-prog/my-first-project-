@@ -971,4 +971,49 @@ DROPPED = [
     ]),
 ]
 
+FIRSTS_INTRO = ("Examiners love 'first' questions. Here is every first, first-ever, inaugural and record from this week's news "
+                "(including the removed items), plus the firsts from the background boxes. Learn the yellow part.")
+
+FIRSTS = [
+    ("First-time news this week", [
+        ("Sports", "[[Manisha Bhanwala]] - first Indian woman to win gold at the Senior World Wrestling Championships (59 kg, Astana). Only the 2nd Indian ever after Sushil Kumar (2010)."),
+        ("Sports", "[[Inaugural Commonwealth Kabaddi Championship]] (Ahmedabad) - India won both the men's and women's titles."),
+        ("Sports", "[[Andrea Kimi Antonelli]] - youngest-ever F1 World Champion (20 years 68 days), breaking Sebastian Vettel's record."),
+        ("Sports", "[[India]] - record 6th Men's Asian Champions Trophy hockey title and a hat-trick (2023, 2024, 2026)."),
+        ("Banking", "[[ADB]] - USD 139.55 million loan is ADB's first engagement in the UT of Puducherry."),
+        ("Defence", "[[First-ever BIMSTEC Maritime Security Exercise]] - hosted by India at Sri Vijaya Puram, Andaman & Nicobar."),
+        ("Defence", "[[Exercise Tiger Triumph 2026]] (India-USA) - NDRF took part for the first time."),
+        ("Defence", "[[Fa'az]] - Pakistan's first indigenously developed air-to-air missile."),
+        ("World", "[[Iliana Iotova]] - Bulgaria's first democratically elected female President."),
+        ("Energy", "[[Bharat Renewable Energy Summit (BRES) 2026]] - 1st edition, New Delhi; theme 'Invest. Innovate. Inspire'."),
+        ("Agriculture", "[[1st International Maize Conference]] - Hyderabad, Telangana (2-4 Nov)."),
+        ("States", "[[Bihar]] - first state with a comprehensive Silt Management Policy (2026)."),
+        ("States", "[[Assam]] - Guwahati Proton Beam Therapy Centre will be India's first in the public sector (3rd overall)."),
+        ("States", "[[Chhattisgarh]] - Orange Oakleaf proposed as its first State Butterfly."),
+        ("Appointments", "[[Varsha Ashok Agalwe]] - 1st woman DG of the Geological Survey of India (retired; Dinesh V. Ganvir is the 55th DG)."),
+        ("Obituary", "[[Alan Jones]] - first driver to win the F1 Drivers' title for Williams (1980); 2nd Australian champion."),
+    ]),
+    ("Firsts from the background boxes", [
+        ("Organisation", "[[International Solar Alliance]] - first international organisation with its HQ in India (Gurugram)."),
+        ("Banking", "[[Kotak Mahindra Bank]] - first NBFC in India to convert into a bank (2003)."),
+        ("Finance", "[[GIFT City]] (Gandhinagar) - India's first International Financial Services Centre (IFSC)."),
+        ("Labour", "[[Code on Social Security, 2020]] - first law to legally recognise gig and platform workers."),
+        ("Railways", "[[Mumbai-Ahmedabad]] (508 km) - India's first bullet train corridor."),
+        ("Science", "[[C. V. Raman]] - first Indian physicist to win the Nobel Prize (Physics, 1930)."),
+        ("Sports", "[[Sushil Kumar]] - first Indian wrestler to become world champion (66 kg, 2010)."),
+        ("Navy", "[[Malabar]] - started in 1992 as an India-US exercise."),
+    ]),
+]
+
+FIRST_OBSERVED = [
+    ("National Unity Day", "31 Oct", "2014"),
+    ("World Vegan Day", "1 Nov", "1994"),
+    ("Intl Day to End Impunity for Crimes against Journalists", "2 Nov", "2014"),
+    ("Intl Day for Biosphere Reserves", "3 Nov", "2022"),
+    ("World Tsunami Awareness Day", "5 Nov", "2016"),
+    ("Intl Day against Violence & Bullying at School", "1st Thursday of Nov", "2020"),
+    ("Intl Day for Preventing Exploitation of Environment in War", "6 Nov", "2002"),
+    ("National Cancer Awareness Day", "7 Nov", "2014"),
+]
+
 CLOSING_QUOTE = ("Don't watch the clock; do what it does. Keep going.", "Sam Levenson")
