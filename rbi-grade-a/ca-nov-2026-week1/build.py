@@ -262,6 +262,77 @@ def grid(rows, widths, header, head_col="#1F2A44", font=10.5):
     return t
 
 
+def first_bold(text):
+    m = re.search(r"\*\*(.+?)\*\*", text)
+    name = m.group(1) if m else text[:60]
+    h = re.search(r"\[\[(.+?)\]\]", text)
+    if h and h.group(1) not in name:
+        return f"{name} - {h.group(1)}"
+    rest = re.sub(r"\*\*(.+?)\*\*", "", text, count=1).strip(" -")
+    rest = re.sub(r"[*\[\]]", "", rest)
+    return f"{name} - {rest[:70].rsplit(' ', 1)[0].rstrip(',.;:( ')}..." if len(rest) > 70 else f"{name} - {rest}"
+
+
+def checklist_rows():
+    """One row per news item: main cards, each quick bite, and each removed one-liner."""
+    groups = []
+    n = 0
+    for sec in C.SECTIONS:
+        rows = []
+        for item in sec["items"]:
+            n += 1
+            if "bites" in item:
+                for b in item["bites"]:
+                    rows.append((f"Card {n}", first_bold(b)))
+            else:
+                rows.append((f"Card {n}", item["title"]))
+        groups.append((f"Section {sec['key']} - {sec['name']}", rows))
+    for cat, lines in C.DROPPED:
+        groups.append((f"Removed (one-liner) - {cat}", [("One-liner", first_bold(l)) for l in lines]))
+    return groups
+
+
+def checklist_story():
+    out = [PageBreak(), Paragraph("My checklist - every news item", h1),
+           P("Tick each box as you go. **Read** = read the card once and understood it. **Rev 1** and **Rev 2** = "
+             "revised it again (say after 3 days and after 7 days). When every row has three ticks, this week is "
+             "fully covered.")]
+    groups = checklist_rows()
+    total = sum(len(r) for _, r in groups)
+    score = Table([[Paragraph(md(f"**Total news items: {total}**"), body),
+                    Paragraph("Read: ____ / %d" % total, body),
+                    Paragraph("Rev 1: ____ / %d" % total, body),
+                    Paragraph("Rev 2: ____ / %d" % total, body)],
+                   [Paragraph("Started on: ____________", body), "", Paragraph("Finished on: ____________", body), ""]],
+                  colWidths=[CONTENT_W * 0.34] + [CONTENT_W * 0.22] * 3)
+    score.setStyle(TableStyle([("BOX", (0, 0), (-1, -1), 1.2, colors.HexColor("#FBC02D")),
+                               ("BACKGROUND", (0, 0), (-1, -1), FACT_BG),
+                               ("SPAN", (0, 1), (1, 1)), ("SPAN", (2, 1), (3, 1)),
+                               ("TOPPADDING", (0, 0), (-1, -1), 6), ("BOTTOMPADDING", (0, 0), (-1, -1), 6)]))
+    out += [score, Spacer(1, 10)]
+    st_c = S("ck", fontSize=10.5, leading=13.5)
+    st_h = S("ckh", fontName="Body-B", fontSize=10, leading=12.5, textColor=colors.white, alignment=TA_CENTER)
+    k = 0
+    for heading, rows in groups:
+        data = [[Paragraph("#", st_h), Paragraph("Where", st_h), Paragraph(heading, st_h),
+                 Paragraph("Read", st_h), Paragraph("Rev 1", st_h), Paragraph("Rev 2", st_h)]]
+        for where, txt in rows:
+            k += 1
+            data.append([Paragraph(str(k), st_c), Paragraph(where, st_c), Paragraph(md(txt), st_c), "", "", ""])
+        box_w = 15 * mm
+        t = Table(data, colWidths=[10 * mm, 20 * mm, CONTENT_W - 30 * mm - 3 * box_w] + [box_w] * 3, repeatRows=1)
+        t.setStyle(TableStyle([
+            ("BACKGROUND", (0, 0), (-1, 0), NAVY),
+            ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, colors.HexColor("#F4F6F9")]),
+            ("GRID", (0, 0), (-1, -1), 0.4, colors.HexColor("#C8CCD4")),
+            ("BOX", (3, 1), (-1, -1), 0.8, colors.HexColor("#8A93A3")),
+            ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+            ("TOPPADDING", (0, 0), (-1, -1), 4), ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
+        ]))
+        out += [t, Spacer(1, 8)]
+    return out
+
+
 # ---------------------------------------------------------------- story
 def build(out_path):
     doc = BaseDocTemplate(out_path, pagesize=A4, leftMargin=MARGIN, rightMargin=MARGIN,
@@ -287,7 +358,7 @@ def build(out_path):
     story.append(Paragraph("What is inside", h2))
     toc = [[f"Section {s['key']}", s["name"], str(len(s["items"]))] for s in C.SECTIONS]
     toc += [["—", "All the 'firsts' in one place", "table"], ["—", "Important days of the week", "table"], ["—", "Numbers sheet (one-page revision)", "table"],
-            ["—", "Removed news - one line each", "list"]]
+            ["—", "Removed news - one line each", "list"], ["—", "My checklist - every news item", "tick boxes"]]
     story.append(grid(toc, [28 * mm, CONTENT_W - 58 * mm, 30 * mm], ["Part", "Topic", "Cards"]))
     story.append(quote_block("Education is the most powerful weapon which you can use to change the world.",
                              "Nelson Mandela"))
@@ -357,6 +428,8 @@ def build(out_path):
     story.append(quote_block(*C.CLOSING_QUOTE))
     story.append(P("All the best for your exam. One week done - on to the next!",
                    S("end", fontName="Body-B", fontSize=13, alignment=TA_CENTER, textColor=NAVY)))
+
+    story.extend(checklist_story())
 
     doc.build(story)
 
