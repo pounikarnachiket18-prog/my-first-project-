@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="vertical" android:padding="18dp">
+
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:textSize="28sp" android:textStyle="bold" android:text="Settings" android:layout_marginBottom="16dp" />
+
+        <LinearLayout style="@style/Card">
+            <TextView style="@style/Label" android:text="You and your exam" />
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Your name" android:textColor="@color/muted" />
+            <EditText android:id="@+id/name" style="@style/Field" android:inputType="textPersonName|textCapWords" android:singleLine="true" />
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Exam name" android:textColor="@color/muted" android:layout_marginTop="10dp" />
+            <EditText android:id="@+id/examName" style="@style/Field" android:inputType="textCapWords" android:singleLine="true" />
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Exam date" android:textColor="@color/muted" android:layout_marginTop="10dp" />
+            <Button android:id="@+id/examDate" style="@style/Btn" android:layout_width="match_parent" android:gravity="start|center_vertical" />
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:layout_marginTop="10dp">
+                <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:orientation="vertical">
+                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Daily goal (hours)" android:textColor="@color/muted" />
+                    <EditText android:id="@+id/goal" style="@style/Field" android:inputType="number" android:maxLength="2" />
+                </LinearLayout>
+                <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:orientation="vertical" android:layout_marginStart="8dp">
+                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Focus (min)" android:textColor="@color/muted" />
+                    <EditText android:id="@+id/focus" style="@style/Field" android:inputType="number" android:maxLength="3" />
+                </LinearLayout>
+                <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:orientation="vertical" android:layout_marginStart="8dp">
+                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Break (min)" android:textColor="@color/muted" />
+                    <EditText android:id="@+id/brk" style="@style/Field" android:inputType="number" android:maxLength="2" />
+                </LinearLayout>
+            </LinearLayout>
+        </LinearLayout>
+
+        <LinearLayout style="@style/Card">
+            <TextView style="@style/Label" android:text="Blocking" />
+            <Switch android:id="@+id/swShorts" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:text="Block YouTube Shorts" android:textSize="16sp" android:paddingVertical="8dp" />
+            <Switch android:id="@+id/swReels" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:text="Block Instagram Reels" android:textSize="16sp" android:paddingVertical="8dp" />
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:paddingVertical="8dp"
+                android:text="Block adult websites: always on 🔒" android:textSize="16sp" />
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="@color/muted"
+                android:text="To turn Shorts or Reels blocking off, or pause it, first type this exactly:" android:layout_marginTop="8dp" />
+            <TextView android:id="@+id/challenge" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:textColor="@color/accent" android:textStyle="bold" android:layout_marginTop="4dp" />
+            <EditText android:id="@+id/challengeInput" style="@style/Field" android:layout_marginTop="8dp"
+                android:hint="Type the sentence above" android:inputType="text|textNoSuggestions" />
+            <Button android:id="@+id/btnPause" style="@style/Btn" android:layout_marginTop="10dp" android:text="Pause Shorts &amp; Reels for 15 minutes" />
+            <TextView android:id="@+id/pauseStatus" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:textColor="@color/muted" android:layout_marginTop="6dp" />
+        </LinearLayout>
+
+        <LinearLayout style="@style/Card">
+            <TextView style="@style/Label" android:text="Motivation" />
+            <Switch android:id="@+id/swNudges" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:text="Hourly motivation reminders (7 am to 11 pm)" android:textSize="16sp" android:paddingVertical="8dp" />
+        </LinearLayout>
+
+        <Button android:id="@+id/btnSave" style="@style/Btn.Primary" android:layout_width="match_parent" android:text="Save" />
+    </LinearLayout>
+</ScrollView>

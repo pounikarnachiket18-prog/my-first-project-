@@ -24,6 +24,9 @@ I have successfully created my first GitHub repository!
 ## My 3D website
 Open `website/index.html` to see my 3D self-introduction site (Nachiket · Mindset Mode India). See [`website/README.md`](website/README.md) to edit it.
 
+## StudyShield · Android study app
+Blocks YouTube Shorts, Instagram Reels and adult sites on my phone, and keeps me motivated with an exam countdown, focus timer and reminders. See [`studyshield-app/README.md`](studyshield-app/README.md) to install it and to understand how it works.
+
 ## TerraByte · Satellite Map
 Open `terrabyte/index.html` in any browser (double-click it; nothing to install, but you need internet).
 - **Satellite, Hybrid, Streets and Terrain** views of the whole Earth (keys `1`–`4`).

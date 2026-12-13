@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">StudyShield</string>
+    <string name="settings">Settings</string>
+    <string name="service_description">StudyShield watches YouTube, Instagram and your browsers only. When it sees Shorts, Reels or an adult website it takes you back and shows a motivation screen instead. Nothing you see or type is saved or sent anywhere.</string>
+</resources>
