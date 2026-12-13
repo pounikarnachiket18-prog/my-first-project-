@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TerraByte · Satellite Map</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+      integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+<style>
+  :root {
+    --bg: rgba(14, 18, 26, 0.88);
+    --panel-border: rgba(255, 255, 255, 0.10);
+    --text: #e9eef5;
+    --muted: #93a1b5;
+    --accent: #3ee0a8;
+    --accent-dim: rgba(62, 224, 168, 0.16);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #05070a; color: var(--text);
+    font: 14px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  #map { position: absolute; inset: 0; }
+
+  .panel { position: absolute; z-index: 1000; background: var(--bg);
+    backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+    border: 1px solid var(--panel-border); border-radius: 14px;
+    box-shadow: 0 8px 30px rgba(0,0,0,0.45); }
+
+  /* Top bar: brand + search */
+  #topbar { top: 14px; left: 14px; width: min(400px, calc(100vw - 28px)); padding: 12px; }
+  .brand { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+  .brand-mark { width: 30px; height: 30px; border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #7cf5c8, #128a64 55%, #062c22);
+    box-shadow: 0 0 14px rgba(62,224,168,0.55); flex: none; }
+  .brand h1 { margin: 0; font-size: 18px; letter-spacing: 0.5px; }
+  .brand h1 span { color: var(--accent); }
+  .brand small { display: block; color: var(--muted); font-size: 11px; }
+  #search-form { display: flex; gap: 6px; }
+  #search-input { flex: 1; min-width: 0; padding: 9px 12px; border-radius: 9px;
+    border: 1px solid var(--panel-border); background: rgba(255,255,255,0.06);
+    color: var(--text); font: inherit; outline: none; }
+  #search-input:focus { border-color: var(--accent); }
+  button { font: inherit; color: var(--text); cursor: pointer;
+    background: rgba(255,255,255,0.08); border: 1px solid var(--panel-border);
+    border-radius: 9px; padding: 8px 11px; }
+  button:hover { background: rgba(255,255,255,0.15); }
+  button.primary { background: var(--accent); color: #04261a; border-color: transparent; font-weight: 600; }
+  button.primary:hover { filter: brightness(1.08); }
+  button.active { background: var(--accent-dim); border-color: var(--accent); color: var(--accent); }
+  #results { list-style: none; margin: 8px 0 0; padding: 0; max-height: 240px; overflow-y: auto; }
+  #results li { padding: 8px 10px; border-radius: 8px; cursor: pointer; color: var(--text); }
+  #results li:hover, #results li:focus { background: rgba(255,255,255,0.08); outline: none; }
+  #results li small { display: block; color: var(--muted); font-size: 11px; }
+  #results .note { color: var(--muted); cursor: default; }
+  #results .note:hover { background: none; }
+
+  details.places { margin-top: 10px; }
+  details.places summary { cursor: pointer; color: var(--muted); font-size: 12px;
+    text-transform: uppercase; letter-spacing: 0.8px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .chips button { padding: 5px 9px; font-size: 12px; border-radius: 20px; }
+
+  /* Right toolbar */
+  #tools { top: 14px; right: 14px; padding: 8px; display: flex; flex-direction: column; gap: 6px; }
+  #tools button { width: 40px; height: 40px; padding: 0; font-size: 18px; display: grid; place-items: center; }
+  #tools hr { width: 100%; border: 0; border-top: 1px solid var(--panel-border); margin: 2px 0; }
+
+  /* Layer switcher */
+  #layers { bottom: 34px; right: 14px; padding: 8px; display: flex; gap: 6px; }
+  #layers button { font-size: 12px; padding: 7px 10px; }
+
+  /* Status bar */
+  #status { bottom: 34px; left: 14px; padding: 8px 12px; font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
+    color: var(--muted); display: flex; gap: 14px; flex-wrap: wrap; max-width: calc(100vw - 330px); }
+  #status b { color: var(--text); font-weight: 500; }
+
+  /* Measure readout */
+  #measure-box { top: 14px; left: 50%; transform: translateX(-50%); padding: 8px 14px;
+    display: none; align-items: center; gap: 10px; }
+  #measure-box.show { display: flex; }
+  #measure-total { font-weight: 600; color: var(--accent); }
+
+  #toast { position: absolute; z-index: 1100; left: 50%; bottom: 90px; transform: translateX(-50%);
+    background: var(--bg); border: 1px solid var(--panel-border); border-radius: 10px;
+    padding: 8px 14px; opacity: 0; transition: opacity .25s; pointer-events: none; }
+  #toast.show { opacity: 1; }
+
+  .leaflet-container { background: #05070a; font: inherit; }
+  .leaflet-popup-content-wrapper, .leaflet-popup-tip { background: #121822; color: var(--text); }
+  .leaflet-popup-content { margin: 12px 14px; }
+  .leaflet-popup-content code { color: var(--accent); }
+  .leaflet-popup-content button { margin-top: 8px; font-size: 12px; padding: 5px 9px; }
+  .leaflet-control-attribution { background: rgba(0,0,0,0.55) !important; color: #aab4c3 !important; }
+  .leaflet-control-attribution a { color: #cfe !important; }
+  .leaflet-control-zoom { display: none; }
+  .measure-label { background: var(--bg); color: var(--accent); border: 1px solid var(--accent);
+    border-radius: 6px; padding: 1px 6px; font-size: 11px; white-space: nowrap; }
+  .map-crosshair { cursor: crosshair !important; }
+  .tb-pin { width: 26px; height: 26px; border-radius: 50% 50% 50% 0; transform: rotate(-45deg);
+    background: var(--accent); border: 3px solid #fff; box-shadow: 0 3px 10px rgba(0,0,0,0.6); }
+  .tb-pin::after { content: ''; position: absolute; inset: 6px; border-radius: 50%; background: #04261a; }
+
+  @media (max-width: 640px) {
+    #status { display: none; }
+    #layers { left: 14px; right: auto; flex-wrap: wrap; }
+    #tools { top: auto; bottom: 90px; }
+  }
+</style>
+</head>
+<body>
+<div id="map" role="application" aria-label="Satellite map"></div>
+
+<section id="topbar" class="panel">
+  <div class="brand">
+    <div class="brand-mark" aria-hidden="true"></div>
+    <div>
+      <h1>Terra<span>Byte</span></h1>
+      <small>Satellite map of the whole Earth</small>
+    </div>
+  </div>
+  <form id="search-form" role="search">
+    <input id="search-input" type="search" placeholder="Search a place, or paste 18.52, 73.85"
+           autocomplete="off" aria-label="Search places">
+    <button class="primary" type="submit">Go</button>
+  </form>
+  <ul id="results" aria-live="polite"></ul>
+  <details class="places">
+    <summary>Famous places</summary>
+    <div class="chips" id="chips"></div>
+  </details>
+</section>
+
+<nav id="tools" class="panel" aria-label="Map tools">
+  <button id="zoom-in" title="Zoom in (+)">+</button>
+  <button id="zoom-out" title="Zoom out (−)">−</button>
+  <hr>
+  <button id="locate" title="Go to my location (L)">◎</button>
+  <button id="measure" title="Measure distance (M)">📏</button>
+  <button id="share" title="Copy link to this view (S)">🔗</button>
+  <button id="globe" title="Whole Earth view (H)">🌍</button>
+  <button id="fullscreen" title="Fullscreen (F)">⛶</button>
+</nav>
+
+<div id="measure-box" class="panel">
+  <span>Click points to measure:</span>
+  <span id="measure-total">0 m</span>
+  <button id="measure-undo">Undo</button>
+  <button id="measure-clear">Clear</button>
+  <button id="measure-done">Done</button>
+</div>
+
+<div id="layers" class="panel" role="group" aria-label="Map style">
+  <button data-layer="satellite">Satellite</button>
+  <button data-layer="hybrid">Hybrid</button>
+  <button data-layer="streets">Streets</button>
+  <button data-layer="terrain">Terrain</button>
+</div>
+
+<div id="status" class="panel">
+  <span>Lat <b id="s-lat">–</b></span>
+  <span>Lng <b id="s-lng">–</b></span>
+  <span>Zoom <b id="s-zoom">–</b></span>
+  <span>Scale <b id="s-scale">–</b></span>
+</div>
+
+<div id="toast" role="status"></div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+        integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<script>
+(function () {
+  'use strict';
+
+  if (typeof L === 'undefined') {
+    document.body.innerHTML = '<p style="padding:24px">TerraByte needs an internet connection to load the map library and satellite images.</p>';
+    return;
+  }
+
+  // ---------- Map layers (all free, no API key needed) ----------
+  var ESRI = 'https://server.arcgisonline.com/ArcGIS/rest/services/';
+  var esriCredit = 'Imagery &copy; Esri, Maxar, Earthstar Geographics, and the GIS User Community';
+
+  function esri(service, extra) {
+    return L.tileLayer(ESRI + service + '/MapServer/tile/{z}/{y}/{x}',
+      Object.assign({ maxZoom: 19, maxNativeZoom: 19, attribution: esriCredit }, extra || {}));
+  }
+
+  var imagery = esri('World_Imagery');
+  var labels = esri('Reference/World_Boundaries_and_Places', { attribution: '', pane: 'labels' });
+  var roads = esri('Reference/World_Transportation', { attribution: '', pane: 'labels', opacity: 0.8 });
+
+  var layerSets = {
+    satellite: [imagery],
+    hybrid: [esri('World_Imagery'), roads, labels],
+    streets: [L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+    })],
+    terrain: [esri('World_Topo_Map', { attribution: 'Tiles &copy; Esri and contributors' })]
+  };
+
+  // ---------- Start view: from link (#lat,lng,zoom,layer) or a default ----------
+  function parseHash() {
+    var p = location.hash.replace('#', '').split(',');
+    var lat = parseFloat(p[0]), lng = parseFloat(p[1]), z = parseInt(p[2], 10);
+    if (isFinite(lat) && isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180) {
+      return { center: [lat, lng], zoom: isFinite(z) ? z : 12, layer: layerSets[p[3]] ? p[3] : null };
+    }
+    return null;
+  }
+  var start = parseHash() || { center: [20.6, 78.9], zoom: 5, layer: null };
+
+  var map = L.map('map', {
+    center: start.center, zoom: start.zoom, minZoom: 2, worldCopyJump: true,
+    zoomControl: false, attributionControl: true
+  });
+  map.createPane('labels').style.zIndex = 450;
+  map.getPane('labels').style.pointerEvents = 'none';
+  L.control.scale({ position: 'bottomleft', imperial: false }).addTo(map);
+
+  var currentLayer = null;
+  function setLayer(name) {
+    if (currentLayer) layerSets[currentLayer].forEach(function (l) { map.removeLayer(l); });
+    layerSets[name].forEach(function (l) { l.addTo(map); });
+    currentLayer = name;
+    document.querySelectorAll('#layers button').forEach(function (b) {
+      b.classList.toggle('active', b.dataset.layer === name);
+    });
+    updateHash();
+  }
+  document.querySelectorAll('#layers button').forEach(function (b) {
+    b.addEventListener('click', function () { setLayer(b.dataset.layer); });
+  });
+
+  // ---------- Helpers ----------
+  var toastEl = document.getElementById('toast'), toastTimer;
+  function toast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { toastEl.classList.remove('show'); }, 2200);
+  }
+  function fmt(n) { return n.toFixed(5); }
+  function fmtDist(m) { return m < 1000 ? Math.round(m) + ' m' : (m / 1000).toFixed(m < 10000 ? 2 : 1) + ' km'; }
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function copy(text, okMsg) {
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(text).then(function () { toast(okMsg); }, function () { prompt('Copy this:', text); });
+    } else {
+      prompt('Copy this:', text);
+    }
+  }
+
+  // ---------- Link in the address bar follows the view ----------
+  var hashTimer;
+  function updateHash() {
+    clearTimeout(hashTimer);
+    hashTimer = setTimeout(function () {
+      var c = map.getCenter().wrap();
+      history.replaceState(null, '', '#' + c.lat.toFixed(5) + ',' + c.lng.toFixed(5) + ',' + map.getZoom() + ',' + currentLayer);
+    }, 250);
+  }
+  map.on('moveend', updateHash);
+
+  // ---------- Status bar ----------
+  var sLat = document.getElementById('s-lat'), sLng = document.getElementById('s-lng'),
+      sZoom = document.getElementById('s-zoom'), sScale = document.getElementById('s-scale');
+  function updateZoom() {
+    sZoom.textContent = map.getZoom();
+    // metres per screen pixel at the map centre (Web Mercator)
+    var mpp = 156543.03392 * Math.cos(map.getCenter().lat * Math.PI / 180) / Math.pow(2, map.getZoom());
+    sScale.textContent = fmtDist(mpp * 100) + ' / 100px';
+  }
+  map.on('mousemove', function (e) {
+    var ll = e.latlng.wrap();
+    sLat.textContent = fmt(ll.lat);
+    sLng.textContent = fmt(ll.lng);
+  });
+  map.on('zoomend moveend', updateZoom);
+  updateZoom();
+
+  // ---------- Pins ----------
+  var pin = null;
+  var pinIcon = L.divIcon({ className: '', html: '<div class="tb-pin"></div>',
+    iconSize: [26, 26], iconAnchor: [13, 34], popupAnchor: [0, -32] });
+  function dropPin(latlng, title) {
+    var ll = L.latLng(latlng).wrap();
+    var coords = fmt(ll.lat) + ', ' + fmt(ll.lng);
+    if (pin) map.removeLayer(pin);
+    pin = L.marker(latlng, { icon: pinIcon }).addTo(map);
+    var html = (title ? '<strong>' + escapeHtml(title) + '</strong><br>' : '') +
+      '<code>' + coords + '</code><br>' +
+      '<button type="button" data-copy="' + coords + '">Copy coordinates</button> ' +
+      '<button type="button" data-remove>Remove pin</button>';
+    pin.bindPopup(html).openPopup();
+  }
+  map.on('popupopen', function (e) {
+    var el = e.popup.getElement();
+    var c = el.querySelector('[data-copy]');
+    if (c) c.onclick = function () { copy(c.dataset.copy, 'Coordinates copied'); };
+    var r = el.querySelector('[data-remove]');
+    if (r) r.onclick = function () { if (pin) { map.removeLayer(pin); pin = null; } };
+  });
+
+  // ---------- Search (OpenStreetMap Nominatim, one request per search) ----------
+  var form = document.getElementById('search-form'), input = document.getElementById('search-input'),
+      results = document.getElementById('results');
+  var coordRe = /^\s*(-?\d+(?:\.\d+)?)\s*[,\s]\s*(-?\d+(?:\.\d+)?)\s*$/;
+
+  function showNote(msg) { results.innerHTML = '<li class="note">' + escapeHtml(msg) + '</li>'; }
+
+  function flyToResult(r) {
+    results.innerHTML = '';
+    if (r.boundingbox) {
+      var b = r.boundingbox.map(Number);
+      map.flyToBounds([[b[0], b[2]], [b[1], b[3]]], { maxZoom: 17, duration: 1.6 });
+    } else {
+      map.flyTo([+r.lat, +r.lon], 15, { duration: 1.6 });
+    }
+    map.once('moveend', function () { dropPin([+r.lat, +r.lon], r.display_name.split(',')[0]); });
+  }
+
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    var q = input.value.trim();
+    if (!q) return;
+    var m = q.match(coordRe);
+    if (m && Math.abs(+m[1]) <= 90 && Math.abs(+m[2]) <= 180) {
+      results.innerHTML = '';
+      map.flyTo([+m[1], +m[2]], 16, { duration: 1.6 });
+      map.once('moveend', function () { dropPin([+m[1], +m[2]]); });
+      return;
+    }
+    showNote('Searching…');
+    fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=6&q=' + encodeURIComponent(q), {
+      headers: { 'Accept-Language': navigator.language || 'en' }
+    }).then(function (res) {
+      if (!res.ok) throw new Error(res.status);
+      return res.json();
+    }).then(function (list) {
+      if (!list.length) return showNote('No places found for "' + q + '".');
+      if (list.length === 1) return flyToResult(list[0]);
+      results.innerHTML = '';
+      list.forEach(function (r) {
+        var li = document.createElement('li');
+        var parts = r.display_name.split(',');
+        li.tabIndex = 0;
+        li.innerHTML = escapeHtml(parts[0]) + '<small>' + escapeHtml(parts.slice(1).join(',').trim()) + '</small>';
+        li.onclick = function () { flyToResult(r); };
+        li.onkeydown = function (ev) { if (ev.key === 'Enter') flyToResult(r); };
+        results.appendChild(li);
+      });
+    }).catch(function () { showNote('Search is not reachable right now. Try again in a moment.'); });
+  });
+  input.addEventListener('input', function () { if (!input.value) results.innerHTML = ''; });
+
+  // ---------- Famous places ----------
+  var places = [
+    ['Taj Mahal', 27.17507, 78.04215, 17],
+    ['Gateway of India', 18.92198, 72.83465, 18],
+    ['Shaniwar Wada, Pune', 18.51953, 73.85538, 18],
+    ['Himalayas · Everest', 27.98810, 86.92502, 13],
+    ['Sundarbans', 21.94980, 89.18330, 10],
+    ['Pyramids of Giza', 29.97917, 31.13417, 16],
+    ['Grand Canyon', 36.10690, -112.11290, 12],
+    ['Manhattan', 40.75800, -73.98550, 14],
+    ['Burj Khalifa', 25.19720, 55.27440, 17],
+    ['Great Barrier Reef', -18.28710, 147.69920, 9],
+    ['Amazon River', -3.46530, -62.21590, 9],
+    ['Sahara Eye (Richat)', 21.12400, -11.40200, 11],
+    ['Mount Fuji', 35.36060, 138.72740, 13],
+    ['Venice', 45.43710, 12.33270, 15],
+    ['Iceland Glaciers', 64.40000, -16.80000, 9]
+  ];
+  var chips = document.getElementById('chips');
+  places.forEach(function (p) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = p[0];
+    b.onclick = function () {
+      map.flyTo([p[1], p[2]], p[3], { duration: 2.2 });
+      map.once('moveend', function () { dropPin([p[1], p[2]], p[0]); });
+    };
+    chips.appendChild(b);
+  });
+
+  // ---------- Tools ----------
+  document.getElementById('zoom-in').onclick = function () { map.zoomIn(); };
+  document.getElementById('zoom-out').onclick = function () { map.zoomOut(); };
+  document.getElementById('globe').onclick = function () { map.flyTo([20, 10], 2, { duration: 1.8 }); };
+
+  var locateBtn = document.getElementById('locate'), meMarker = null, meCircle = null;
+  locateBtn.onclick = function () {
+    if (!navigator.geolocation) return toast('Your browser cannot share its location');
+    toast('Finding you…');
+    navigator.geolocation.getCurrentPosition(function (pos) {
+      var ll = [pos.coords.latitude, pos.coords.longitude];
+      if (meMarker) { map.removeLayer(meMarker); map.removeLayer(meCircle); }
+      meCircle = L.circle(ll, { radius: pos.coords.accuracy, color: '#3ee0a8', weight: 1, fillOpacity: 0.12 }).addTo(map);
+      meMarker = L.circleMarker(ll, { radius: 7, color: '#fff', weight: 2, fillColor: '#3ee0a8', fillOpacity: 1 })
+        .addTo(map).bindPopup('You are here<br><code>' + fmt(ll[0]) + ', ' + fmt(ll[1]) + '</code>');
+      map.flyTo(ll, 17, { duration: 1.8 });
+    }, function (err) {
+      toast(err.code === 1 ? 'Location permission was denied' : 'Could not find your location');
+    }, { enableHighAccuracy: true, timeout: 12000 });
+  };
+
+  document.getElementById('share').onclick = function () {
+    updateHash();
+    setTimeout(function () { copy(location.href, 'Link to this view copied'); }, 300);
+  };
+
+  document.getElementById('fullscreen').onclick = function () {
+    if (!document.fullscreenElement) {
+      (document.documentElement.requestFullscreen || function () {}).call(document.documentElement);
+    } else {
+      document.exitFullscreen();
+    }
+  };
+
+  // ---------- Measure distance ----------
+  var measuring = false, mPoints = [], mLine = null, mGroup = L.layerGroup().addTo(map);
+  var measureBtn = document.getElementById('measure'), measureBox = document.getElementById('measure-box'),
+      measureTotal = document.getElementById('measure-total');
+
+  function redrawMeasure() {
+    mGroup.clearLayers();
+    var total = 0;
+    mPoints.forEach(function (p, i) {
+      L.circleMarker(p, { radius: 5, color: '#3ee0a8', weight: 2, fillColor: '#05070a', fillOpacity: 1 }).addTo(mGroup);
+      if (i > 0) {
+        total += mPoints[i - 1].distanceTo(p);
+        L.tooltip({ permanent: true, direction: 'top', className: 'measure-label', offset: [0, -6] })
+          .setLatLng(p).setContent(fmtDist(total)).addTo(mGroup);
+      }
+    });
+    if (mPoints.length > 1) L.polyline(mPoints, { color: '#3ee0a8', weight: 3, dashArray: '6 6' }).addTo(mGroup);
+    measureTotal.textContent = fmtDist(total);
+  }
+  function setMeasuring(on) {
+    measuring = on;
+    measureBtn.classList.toggle('active', on);
+    measureBox.classList.toggle('show', on);
+    map.getContainer().classList.toggle('map-crosshair', on);
+    if (on) toast('Click on the map to add points');
+  }
+  measureBtn.onclick = function () { setMeasuring(!measuring); };
+  document.getElementById('measure-undo').onclick = function () { mPoints.pop(); redrawMeasure(); };
+  document.getElementById('measure-clear').onclick = function () { mPoints = []; redrawMeasure(); };
+  document.getElementById('measure-done').onclick = function () { setMeasuring(false); };
+
+  map.on('click', function (e) {
+    if (measuring) {
+      mPoints.push(e.latlng);
+      redrawMeasure();
+    } else {
+      dropPin(e.latlng);
+    }
+  });
+
+  // ---------- Keyboard shortcuts ----------
+  document.addEventListener('keydown', function (e) {
+    if (e.target.tagName === 'INPUT' || e.ctrlKey || e.metaKey || e.altKey) return;
+    var k = e.key.toLowerCase();
+    if (k === '/') { e.preventDefault(); input.focus(); }
+    else if (k === '+' || k === '=') map.zoomIn();
+    else if (k === '-') map.zoomOut();
+    else if (k === 'l') locateBtn.click();
+    else if (k === 'm') measureBtn.click();
+    else if (k === 's') document.getElementById('share').click();
+    else if (k === 'h') document.getElementById('globe').click();
+    else if (k === 'f') document.getElementById('fullscreen').click();
+    else if (k === '1') setLayer('satellite');
+    else if (k === '2') setLayer('hybrid');
+    else if (k === '3') setLayer('streets');
+    else if (k === '4') setLayer('terrain');
+    else if (k === 'escape') { if (measuring) setMeasuring(false); results.innerHTML = ''; }
+  });
+
+  setLayer(start.layer || 'hybrid');
+  window.terrabyte = { map: map, setLayer: setLayer }; // handy for debugging in the console
+})();
+</script>
+</body>
+</html>

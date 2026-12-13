@@ -24,6 +24,14 @@ I have successfully created my first GitHub repository!
 ## My 3D website
 Open `website/index.html` to see my 3D self-introduction site (Nachiket · Mindset Mode India). See [`website/README.md`](website/README.md) to edit it.
 
+## TerraByte · Satellite Map
+Open `terrabyte/index.html` in any browser (double-click it; nothing to install, but you need internet).
+- **Satellite, Hybrid, Streets and Terrain** views of the whole Earth (keys `1`–`4`).
+- **Search** any place, or paste coordinates like `18.52, 73.85` (press `/` to jump to the search box).
+- **Click** anywhere to drop a pin and copy its coordinates. **Famous places** flies you to landmarks.
+- **Measure** distances (`M`), **go to my location** (`L`), **copy a link** to the exact view (`S`), fullscreen (`F`).
+- Free sources, no API key: Esri World Imagery, OpenStreetMap, and OpenStreetMap Nominatim search.
+
 ## Content Creation Toolkit
 
 **Setup (once):** `bash setup.sh` installs everything: Node packages (gsap, sharp), Python packages (numpy, scipy, pillow), checks ffmpeg and Playwright, and builds the sound-effects library.
