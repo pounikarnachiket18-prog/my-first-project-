@@ -41,6 +41,54 @@ LINES = [
     [("sabse", 10.80), ("*sasta", 11.05), ("tha", 11.45)],
 ]
 CAPTION_END = 12.9
+
+# --- new original voiceover (our own script; see VOICEOVER.md) -------------------------
+# (start_seconds, text); '*' marks the keyword. Word times are spread over each line and
+# refined from the actual audio when the voiceover is supplied.
+VO_SCRIPT = [
+    (0.0, "Kabhi *notice kiya hai?"),
+    (1.0, "Train mein *general dabba hamesha..."),
+    (2.1, "...ya toh sabse *aage, ya sabse *peeche!"),
+    (3.6, "Beech mein kabhi nahi. *Kyun?"),
+    (5.2, "Kyunki railway ke *planning waale... bade *hoshiyaar hain."),
+    (6.8, "Agar kabhi train kahin *bhid gayi..."),
+    (8.8, "...toh sabse pehle *jhatka kisko lagega?"),
+    (10.0, "*Sasta ticket waalon ko!"),
+    (10.9, "Aur *AC waale? Beech mein... bilkul *safe."),
+    (12.3, "Bas suitcase thoda... *exchange ho gaya."),
+    (13.8, "*Planning ho toh aisi!"),
+]
+VO_CAPTION_END = 15.6
+SFX_VO = [   # with our own narration the crash gap is ours: fuller effects bed
+    (7.05, "whoosh_long", 0.55), (7.46, "boom", 1.0), (7.47, "hit", 0.9), (7.9, "hit", 0.35),
+    (8.25, "whoosh_down", 0.4), (8.75, "swish", 0.35),
+    (9.15, "pop_low", 0.3), (9.45, "pop_low", 0.28), (9.75, "pop_low", 0.3),
+    (10.00, "pop_low", 0.25), (10.9, "pop_low", 0.28), (11.2, "pop_low", 0.3),
+    (14.6, "ding", 0.35),
+]
+
+
+def lines_from_script(script, spans=None, end=VO_CAPTION_END):
+    """Caption chunks (max ~4 words) with word times spread by length over each line."""
+    out = []
+    for i, (t0, text) in enumerate(script):
+        t1 = script[i + 1][0] if i + 1 < len(script) else end
+        if spans and i < len(spans) and spans[i]:
+            t0, t1 = spans[i]
+        words = [w for w in text.replace("...", " ").split() if w]
+        total = sum(len(w.strip("*")) + 2 for w in words)
+        span = (t1 - t0) * 0.92
+        t = t0
+        chunk = []
+        for w in words:
+            chunk.append((w, round(t, 3)))
+            t += span * (len(w.strip("*")) + 2) / total
+            if len(chunk) == 4 or w.endswith(("?", "!", ".", ",")):
+                out.append(chunk)
+                chunk = []
+        if chunk:
+            out.append(chunk)
+    return out
 FADE_START, FADE_END = 462, 481
 
 # quiet supplementary SFX (seconds, name, gain) — under the original audio, never replacing it
@@ -55,6 +103,7 @@ def line_at(t):
     for i, ln in enumerate(LINES):
         start = ln[0][1]
         end = LINES[i + 1][0][1] if i + 1 < len(LINES) else CAPTION_END
+        end = min(end, start + 2.2)
         if start <= t < end:
             return i, ln, start, end
     return None
@@ -100,6 +149,12 @@ def draw_caption(img, t):
     layer = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     d = ImageDraw.Draw(layer)
     gap = 22
+    # fit long chunks inside the frame (measured at rest size so it doesn't pulse)
+    rest = sum(d.textlength(w, font=font(base)) for (w, _, _, _) in words) + gap * (len(words) - 1)
+    k = min(1.0, (W - 150) / rest)
+    if k < 1.0:
+        words = [(w, sz * k, c, a) for (w, sz, c, a) in words]
+        gap = gap * k
     widths = [d.textlength(w, font=font(sz)) for (w, sz, _, _) in words]
     total = sum(widths) + gap * (len(words) - 1)
     x = (W - total) / 2
@@ -194,14 +249,104 @@ def build_sfx(tmp, ref_audio_dur):
     return out
 
 
+TAG = False
+
+
+def _clips(path):
+    if os.path.isdir(path):
+        fs = sorted(f for f in os.listdir(path) if f.split(".")[0].isdigit())
+        return [os.path.join(path, f) for f in fs]
+    return None
+
+
+def _dur(path):
+    r = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of",
+                        "csv=p=0", path], capture_output=True, text=True)
+    return float(r.stdout.strip())
+
+
+def vo_spans(path):
+    """(start, end) of each script line in the supplied voiceover."""
+    clips = _clips(path)
+    if clips:
+        return [(VO_SCRIPT[i][0], VO_SCRIPT[i][0] + _dur(c)) for i, c in enumerate(clips[:len(VO_SCRIPT)])]
+    # one file: find speech segments by energy, then match them to lines in order
+    r = subprocess.run(["ffmpeg", "-v", "error", "-i", path, "-ac", "1", "-ar", "16000", "-f", "s16le",
+                        "-"], capture_output=True)
+    x = np.frombuffer(r.stdout, dtype=np.int16).astype(np.float32) / 32768
+    hop = 160
+    e = np.sqrt(np.convolve(x ** 2, np.ones(400) / 400, "same")[::hop] + 1e-9)
+    on = e > max(0.02, np.percentile(e, 90) * 0.12)
+    segs, st = [], None
+    for i, v in enumerate(on):
+        t = i * hop / 16000
+        if v and st is None:
+            st = t
+        if not v and st is not None:
+            segs.append([st, t]); st = None
+    if st is not None:
+        segs.append([st, len(on) * hop / 16000])
+    merged = []
+    for sgm in segs:                        # merge gaps shorter than 0.28 s (within a line)
+        if merged and sgm[0] - merged[-1][1] < 0.28:
+            merged[-1][1] = sgm[1]
+        elif sgm[1] - sgm[0] > 0.08:
+            merged.append(sgm)
+    if len(merged) == len(VO_SCRIPT):
+        return [tuple(m) for m in merged]
+    print("vo_spans: %d segments for %d lines; using script times" % (len(merged), len(VO_SCRIPT)))
+    return None
+
+
+def build_vo(tmp, path, dur):
+    clips = _clips(path)
+    out = os.path.join(tmp, "vo.wav")
+    if not clips:
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", path, "-ac", "2", "-ar", "44100", out],
+                       check=True)
+        return out
+    cmd = ["ffmpeg", "-v", "error", "-y"]
+    parts = []
+    for i, c in enumerate(clips[:len(VO_SCRIPT)]):
+        cmd += ["-i", c]
+        ms = int(VO_SCRIPT[i][0] * 1000)
+        parts.append("[%d:a]aresample=44100,aformat=channel_layouts=stereo,adelay=%d|%d[v%d]" %
+                     (i, ms, ms, i))
+    fc = ";".join(parts) + ";" + "".join("[v%d]" % i for i in range(len(parts))) + \
+        "amix=inputs=%d:normalize=0:duration=longest,apad=whole_dur=%.3f[a]" % (len(parts), dur)
+    cmd += ["-filter_complex", fc, "-map", "[a]", out]
+    subprocess.run(cmd, check=True)
+    return out
+
+
+def draw_tag(im):
+    d = ImageDraw.Draw(im)
+    f = ImageFont.truetype(FONT, 34)
+    txt = "JUST FOR FUN"
+    x0, y0 = W - 60, 150
+    bb = d.textbbox((x0, y0), txt, font=f, anchor="rm")
+    d.rounded_rectangle([bb[0] - 22, bb[1] - 12, bb[2] + 22, bb[3] + 12], 26, fill=(0, 0, 0, 120))
+    d.text((x0, y0), txt, font=f, fill=(255, 255, 255), anchor="rm")
+    return im
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("frames")
-    ap.add_argument("reference")
+    ap.add_argument("reference", help="reference video (original audio) or, with --vo, the "
+                    "new voiceover: one audio file or a folder of per-line clips 01..11")
     ap.add_argument("out")
     ap.add_argument("--no-sfx", action="store_true")
+    ap.add_argument("--vo", action="store_true", help="use our own voiceover + new captions")
     ap.add_argument("--preview", type=int, default=0, help="only write a contact sheet of N frames")
     a = ap.parse_args()
+    global LINES, CAPTION_END, SFX, TAG
+    if a.vo:
+        spans = vo_spans(a.reference)
+        LINES = lines_from_script(VO_SCRIPT, spans)
+        CAPTION_END = VO_CAPTION_END
+        SFX = SFX_VO
+        TAG = True
     if a.preview:
         picks = np.linspace(0, N_FRAMES - 1, a.preview).astype(int)
         tiles = []
@@ -226,6 +371,8 @@ def main():
         im = frame_image(a.frames, f)
         arr = grade(np.asarray(im), f)
         im = draw_caption(Image.fromarray(arr), f / FPS)
+        if TAG:
+            im = draw_tag(im)
         if f >= FADE_START:
             k = 1 - (f - FADE_START) / (FADE_END - FADE_START)
             im = Image.fromarray((np.asarray(im).astype(np.float32) * max(0, k)).astype(np.uint8))
@@ -233,6 +380,19 @@ def main():
     enc.stdin.close()
     enc.wait()
     dur = N_FRAMES / FPS
+    if a.vo:
+        vo = build_vo(tmp, a.reference, dur)
+        sfx = build_sfx(tmp, dur)
+        af = ("[1:a]aresample=44100,apad=whole_dur=%.3f,asplit=2[o][ok];[2:a]aresample=44100,volume=0.32[s];"
+              "[s][ok]sidechaincompress=threshold=0.05:ratio=4:attack=5:release=250[sd];"
+              "[o][sd]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.95[a]" % dur)
+        cmd = ["ffmpeg", "-v", "error", "-y", "-i", vid, "-i", vo, "-i", sfx,
+               "-filter_complex", af, "-map", "0:v", "-map", "[a]",
+               "-c:v", "copy", "-c:a", "aac", "-b:a", "256k", "-ar", "44100", "-t", "%.3f" % dur,
+               "-movflags", "+faststart", a.out]
+        subprocess.run(cmd, check=True)
+        print("wrote", a.out)
+        return
     # original audio track, untouched, padded with silence to the video length
     if a.no_sfx:
         af = "[1:a]apad=whole_dur=%.3f[a]" % dur
@@ -240,7 +400,7 @@ def main():
                "-map", "0:v", "-map", "[a]"]
     else:
         sfx = build_sfx(tmp, dur)
-        af = ("[1:a]apad=whole_dur=%.3f[o];[2:a]aresample=44100,volume=0.2[s];"
+        af = ("[1:a]apad=whole_dur=%.3f,asplit=2[o][ok];[2:a]aresample=44100,volume=0.2[s];"
               "[o][s]amix=inputs=2:duration=first:normalize=0[a]" % dur)
         cmd = ["ffmpeg", "-v", "error", "-y", "-i", vid, "-i", a.reference, "-i", sfx,
                "-filter_complex", af, "-map", "0:v", "-map", "[a]"]
