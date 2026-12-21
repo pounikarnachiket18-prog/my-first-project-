@@ -365,7 +365,7 @@ def main():
     vid = os.path.join(tmp, "video.mp4")
     enc = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24",
                             "-s", "%dx%d" % (W, H), "-r", str(FPS), "-i", "-", "-c:v", "libx264",
-                            "-preset", "slow", "-crf", "16", "-pix_fmt", "yuv420p", vid],
+                            "-preset", "slow", "-crf", "20", "-pix_fmt", "yuv420p", vid],
                            stdin=subprocess.PIPE)
     for f in range(N_FRAMES):
         im = frame_image(a.frames, f)
@@ -400,7 +400,7 @@ def main():
                "-map", "0:v", "-map", "[a]"]
     else:
         sfx = build_sfx(tmp, dur)
-        af = ("[1:a]apad=whole_dur=%.3f,asplit=2[o][ok];[2:a]aresample=44100,volume=0.2[s];"
+        af = ("[1:a]apad=whole_dur=%.3f[o];[2:a]aresample=44100,volume=0.2[s];"
               "[o][s]amix=inputs=2:duration=first:normalize=0[a]" % dur)
         cmd = ["ffmpeg", "-v", "error", "-y", "-i", vid, "-i", a.reference, "-i", sfx,
                "-filter_complex", af, "-map", "0:v", "-map", "[a]"]
