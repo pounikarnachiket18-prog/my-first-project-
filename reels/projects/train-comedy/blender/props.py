@@ -527,8 +527,8 @@ def dust_card_material():
     L.new(cx.outputs[0], ln.inputs[0])
     fall = N.new("ShaderNodeMapRange"); fall.interpolation_type = "SMOOTHSTEP"
     L.new(ln.outputs["Value"], fall.inputs["Value"])
-    fall.inputs["From Min"].default_value = 1.0
-    fall.inputs["From Max"].default_value = 0.15
+    fall.inputs["From Min"].default_value = 0.95
+    fall.inputs["From Max"].default_value = 0.0
     # billowing noise; evolves with the object's colour.r (keyed over its life)
     sepc = N.new("ShaderNodeSeparateColor")
     L.new(oi.outputs["Color"], sepc.inputs[0])
@@ -546,8 +546,8 @@ def dust_card_material():
     L.new(tc.outputs["Object"], nz.inputs["Vector"]); L.new(wsum.outputs[0], nz.inputs["W"])
     shp = N.new("ShaderNodeMapRange")
     L.new(nz.outputs["Fac"], shp.inputs["Value"])
-    shp.inputs["From Min"].default_value = 0.32
-    shp.inputs["From Max"].default_value = 0.68
+    shp.inputs["From Min"].default_value = 0.22
+    shp.inputs["From Max"].default_value = 0.85
     a1 = N.new("ShaderNodeMath"); a1.operation = "MULTIPLY"
     L.new(fall.outputs["Result"], a1.inputs[0]); L.new(shp.outputs["Result"], a1.inputs[1])
     a2 = N.new("ShaderNodeMath"); a2.operation = "MULTIPLY"; a2.use_clamp = True
@@ -556,7 +556,7 @@ def dust_card_material():
     dif = N.new("ShaderNodeBsdfDiffuse"); dif.inputs["Color"].default_value = col
     tl = N.new("ShaderNodeBsdfTranslucent"); tl.inputs["Color"].default_value = (0.95, 0.75, 0.5, 1)
     em = N.new("ShaderNodeEmission"); em.inputs["Color"].default_value = col
-    em.inputs["Strength"].default_value = 0.35
+    em.inputs["Strength"].default_value = 0.6
     m1 = N.new("ShaderNodeMixShader"); m1.inputs["Fac"].default_value = 0.4
     L.new(dif.outputs[0], m1.inputs[1]); L.new(tl.outputs[0], m1.inputs[2])
     ad = N.new("ShaderNodeAddShader")

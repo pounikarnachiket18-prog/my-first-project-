@@ -441,3 +441,131 @@ def arm_ik(p, side, target, pole=(1.0, -0.2, -0.6)):
     th = math.acos(max(-1.0, min(1.0, u.dot(w))))
     e = R.to_euler("XYZ")
     return {"sh" + side: (e.x, e.y, e.z), "el" + side: (th, 0.0, 0.0)}
+
+
+# ------------------------------------------------------------------ crowd (lightweight extras)
+CROWD_SHIRTS = [(0.85, 0.85, 0.82), (0.75, 0.2, 0.15), (0.15, 0.3, 0.6), (0.9, 0.7, 0.15),
+                (0.2, 0.45, 0.3), (0.55, 0.15, 0.4), (0.95, 0.5, 0.1), (0.35, 0.35, 0.38),
+                (0.6, 0.75, 0.85), (0.9, 0.4, 0.5), (0.45, 0.3, 0.15), (0.1, 0.1, 0.12)]
+CROWD_PANTS = [(0.12, 0.12, 0.15), (0.3, 0.27, 0.22), (0.85, 0.83, 0.78), (0.18, 0.2, 0.3)]
+
+
+def _crowd_mats():
+    return dict(
+        hair=_dark(),
+        white=mat("eye_white_c", (0.92, 0.9, 0.86), rough=0.3),
+        pupil=mat("pupil_c", (0.01, 0.01, 0.01), rough=0.2),
+        mouth=mat("mouth_c", (0.12, 0.02, 0.02), rough=0.5),
+        topi=mat("cloth_topi_c", (0.93, 0.93, 0.9), rough=0.8),
+        turban=mat("cloth_turban_c", (0.85, 0.35, 0.05), rough=0.8),
+        turban2=mat("cloth_turban_c2", (0.75, 0.1, 0.15), rough=0.8),
+    )
+
+
+def crowd_figure(name, seed, pose="seat", parent=None, loc=(0, 0, 0), rot=(0, 0, 0),
+                 expression="neutral"):
+    """One-mesh extra. Origin at the head centre; faces +Y.
+    pose: 'seat' (torso + arms), 'stand' (+ one arm up to a rail), 'hang' (full body,
+    right arm up gripping, used on door steps)."""
+    from mathutils import Matrix
+    import random as _r
+    rnd = _r.Random(seed)
+    cm = _crowd_mats()
+    skin = skin_mat(rnd.randint(0, 4))
+    shirt = cloth("crowd_s%d" % (seed % len(CROWD_SHIRTS)), CROWD_SHIRTS[seed % len(CROWD_SHIRTS)])
+    pants = cloth("crowd_p%d" % (seed % len(CROWD_PANTS)), CROWD_PANTS[seed % len(CROWD_PANTS)])
+    mats = [skin, cm["hair"], cm["white"], cm["pupil"], cm["mouth"], shirt, pants, cm["topi"],
+            cm["turban"], cm["turban2"]]
+    SK, HR, WH, PU, MO, SH, PA, TP, TU, TU2 = range(10)
+    bm = bmesh.new()
+
+    def tag(res, mi):
+        vs = res["verts"]
+        for f in {f for v in vs for f in v.link_faces}:
+            f.material_index = mi
+
+    def sph(c, r, mi, sc=(1, 1, 1), seg=12, ring=8):
+        m4 = Matrix.Translation(c) @ Matrix.Diagonal(Vector(sc).to_4d())
+        res = bmesh.ops.create_uvsphere(bm, u_segments=seg, v_segments=ring, radius=r, matrix=m4)
+        tag(res, mi)
+        return res
+
+    def rod(a, b, r, mi, r2=None, seg=8):
+        a, b = Vector(a), Vector(b)
+        d = b - a
+        q = Vector((0, 0, 1)).rotation_difference(d.normalized())
+        m4 = Matrix.Translation((a + b) / 2) @ q.to_matrix().to_4x4()
+        res = bmesh.ops.create_cone(bm, cap_ends=True, segments=seg, radius1=r,
+                                    radius2=r if r2 is None else r2, depth=d.length, matrix=m4)
+        tag(res, mi)
+
+    hr = 0.13 * rnd.uniform(0.95, 1.05)
+    sph((0, 0, 0), hr, SK, (0.95, 0.95, 1.08), seg=16, ring=10)
+    # hair / headwear
+    hw = rnd.random()
+    if hw < 0.12:
+        sph((0, -0.01, 0.1), hr * 0.92, TP, (1.0, 1.05, 0.45))
+    elif hw < 0.22:
+        sph((0, -0.01, 0.09), hr * 1.12, TU if rnd.random() < 0.6 else TU2, (1.0, 1.05, 0.62))
+    else:
+        res = bmesh.ops.create_uvsphere(bm, u_segments=14, v_segments=8, radius=hr * 1.05,
+                                        matrix=Matrix.Translation((0, -0.012, 0.018)))
+        kill = [v for v in res["verts"] if v.co.z < 0.0 + 0.018 or
+                (v.co.y > 0.06 and v.co.z < 0.09)]
+        tag(res, HR)
+        bmesh.ops.delete(bm, geom=kill, context="VERTS")
+        if hw > 0.85:     # long hair with a bun
+            sph((0, -0.13, -0.02), 0.06, HR)
+    # face
+    ex = {"neutral": (0.0, 0.0), "shock": (0.02, 0.0), "grin": (0.0, 0.0)}[expression]
+    lx, ly = rnd.uniform(-0.012, 0.012), rnd.uniform(-0.006, 0.006)
+    for sx in (-1, 1):
+        sph((sx * 0.046, 0.108, 0.025 + ex[0]), 0.03 + ex[0] * 0.4, WH, seg=10, ring=6)
+        sph((sx * 0.046 + lx, 0.133, 0.025 + ex[0] + ly), 0.016, PU, seg=8, ring=5)
+        rod((sx * 0.025, 0.12, 0.075 + ex[0] * 2), (sx * 0.07, 0.115, 0.07 + ex[0] * 2), 0.009, HR,
+            seg=5)
+    sph((0, 0.128, -0.02), 0.024, SK, seg=8, ring=6)
+    if rnd.random() < 0.35:
+        rod((-0.035, 0.122, -0.045), (0.035, 0.122, -0.045), 0.011, HR, seg=5)   # moustache
+    if expression == "shock":
+        sph((0, 0.118, -0.075), 0.028, MO, (1.0, 0.5, 1.3), seg=8, ring=6)
+    else:
+        rod((-0.03, 0.118, -0.072), (0.03, 0.118, -0.068), 0.008, MO, seg=5)
+    # ears
+    for sx in (-1, 1):
+        sph((sx * 0.125, 0.0, 0.0), 0.028, SK, (0.6, 1, 1.2), seg=8, ring=5)
+    # neck, torso, arms
+    rod((0, 0, -0.1), (0, 0, -0.2), 0.05, SK)
+    bw = rnd.uniform(0.17, 0.22)
+    sph((0, 0, -0.43), 1.0, SH, (bw, 0.13, 0.27), seg=14, ring=8)
+    shL, shR = Vector((-bw * 0.95, 0, -0.27)), Vector((bw * 0.95, 0, -0.27))
+    if pose == "seat":
+        rod(shL, shL + Vector((-0.02, 0.12, -0.36)), 0.045, SH)
+        rod(shR, shR + Vector((0.02, 0.12, -0.36)), 0.045, SH)
+        if rnd.random() < 0.4:      # elbow on the sill
+            rod(shR, shR + Vector((0.05, 0.3, -0.1)), 0.045, SH)
+            sph(shR + Vector((0.05, 0.3, -0.1)), 0.045, SK)
+    else:
+        up = shR + Vector((0.08, rnd.uniform(-0.05, 0.1), 0.52))
+        rod(shR, up, 0.045, SH)
+        sph(up + Vector((0, 0, 0.03)), 0.045, SK)
+        rod(shL, shL + Vector((-0.04, 0.05, -0.5)), 0.045, SH)
+        sph(shL + Vector((-0.04, 0.05, -0.53)), 0.042, SK)
+    if pose in ("hang", "stand"):
+        for sx in (-1, 1):
+            hp = Vector((sx * 0.09, 0, -0.66))
+            kn = hp + Vector((0, 0.03, -0.45))
+            ft = kn + Vector((0, -0.02, -0.45))
+            rod(hp, kn, 0.065, PA)
+            rod(kn, ft, 0.058, PA)
+            sph(ft + Vector((0, 0.06, -0.02)), 0.05, PA if rnd.random() < 0.5 else HR,
+                (1, 1.8, 0.6))
+    me = bpy.data.meshes.new(name)
+    bm.to_mesh(me)
+    bm.free()
+    for m_ in mats:
+        me.materials.append(m_)
+    for p in me.polygons:
+        p.use_smooth = True
+    o = lib._finish(name, me, None, loc=loc, rot=rot, parent=parent)
+    return o

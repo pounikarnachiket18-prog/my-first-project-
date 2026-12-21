@@ -21,7 +21,7 @@ import people  # noqa: E402
 import props  # noqa: E402
 import train  # noqa: E402
 import world  # noqa: E402
-from lib import ease, ease_in, ease_out, lerp, smoothnoise  # noqa: E402
+from lib import ease, ease_in, ease_out, lerp, smoothnoise, sphere  # noqa: E402
 from spec import DOOR, RAIL_TOP  # noqa: E402
 
 OUT = sys.argv[-1] if sys.argv[-1].endswith(".blend") else os.path.join(HERE, "..", "build",
@@ -650,6 +650,108 @@ def p6_state(f):
 P6.bake(range(312, F_END + 1), p6_state)
 hide_until(P6, 314)
 
+# ---------------------------------------------------------------- the crowd
+# General coaches are packed: faces at every window, people standing in the aisle,
+# riders hanging out of the open doors. AC coaches stay calm (that is the joke).
+from spec import GEN_WIN  # noqa: E402
+lib.set_coll(lib.coll("Crowd"))
+GEN2 = COACHES[3]
+_cs = [1000]
+
+
+def cf(v, pose, loc, rot=(0, 0, 0), expr="neutral"):
+    _cs[0] += 1
+    return people.crowd_figure("CR%d" % _cs[0], _cs[0] * 7 + 3, pose, parent=v["root"], loc=loc,
+                               rot=rot, expression=expr)
+
+
+W_WINDOWS = set(round(x, 1) for x in WIN_X)
+crnd = random.Random(99)
+for ci, v in ((0, GEN1), (3, GEN2)):
+    for (wx, w) in GEN_WIN["items"]:
+        for side in (1, -1):
+            yaw = 0.0 if side > 0 else math.pi
+            mine = ci == 0 and side == 1 and round(wx, 1) in W_WINDOWS
+            if not mine:
+                n = 2 if side > 0 else 1
+                for k in range(n):
+                    dx = (k - (n - 1) / 2) * 0.44 + crnd.uniform(-0.04, 0.04)
+                    cf(v, "seat", (wx + dx, side * 1.22, 2.25 + crnd.uniform(-0.04, 0.04)),
+                       (0, 0, yaw + crnd.uniform(-0.35, 0.35)))
+                    if side > 0 and crnd.random() < 0.55:      # hands gripping the bars
+                        hx = wx + dx + crnd.choice((-0.12, 0.12))
+                        sphere("CRH%d" % _cs[0], 0.042, (hx, 1.5, 2.12 + crnd.uniform(-0.05, 0.1)),
+                               people.skin_mat(crnd.randint(0, 4)), scale=(0.9, 0.7, 1.15),
+                               parent=v["root"], segs=10, rings=6)
+            if side > 0 or crnd.random() < 0.5:
+                cf(v, "stand", (wx + crnd.uniform(-0.3, 0.3), side * 0.5,
+                                2.52 + crnd.uniform(-0.05, 0.05)), (0, 0, yaw + crnd.uniform(-0.5, 0.5)))
+
+
+def door_riders(v, d, n_in=2, vis=None):
+    side, x = d["side"], d["x"]
+    lean = -0.32 if side > 0 else 0.32
+    R = Euler((0, lean, -math.pi / 2), "XYZ").to_matrix()
+    feet = Vector((x + 0.1, side * 1.5, FLOOR_LOCAL_Z))
+    objs = [cf(v, "hang", tuple(feet + R @ Vector((0, 0, 1.58))), (0, lean, -math.pi / 2),
+               expr="neutral")]
+    for k in range(n_in):
+        objs.append(cf(v, "stand", (x + (k - 0.5) * 0.36, side * (1.15 - 0.2 * k), 2.64),
+                       (0, 0, (0 if side > 0 else math.pi) + crnd.uniform(-0.4, 0.4))))
+    if vis:
+        for o in objs:
+            lib.visible_only(o, [vis], total=(-5, F_END + 10))
+    return objs
+
+
+for v, sides in ((GEN2, (1, -1)), (GEN1, (-1,))):
+    for side in sides:
+        for idx in ("A", "B"):
+            d = door(v, idx, side)
+            key_door(d, 0, 160)
+            door_riders(v, d)
+# behind P8 in GEN1's door A while it is open (S02)
+for k in range(2):
+    o = cf(GEN1, "stand", (dA["x"] - 0.15 + k * 0.32, 1.05 - 0.25 * k, 2.64),
+           (0, 0, crnd.uniform(-0.4, 0.4)))
+    lib.visible_only(o, [(-5, 112)], total=(-5, F_END + 10))
+
+# ---------------------------------------------------------------- more passengers pour out
+lib.set_coll(C_PEOPLE)
+PANIC = {"mouth": {"yell": 1.0}, "brows": (1.0, 0.8), "lids": 0.0, "look": (0, 0)}
+EXTRA_CFG = [dict(skin=2, top=(0.2, 0.5, 0.75), hair="short", moustache=True),
+             dict(skin=0, top=(0.9, 0.9, 0.85), kurta=True, headwear="topi"),
+             dict(skin=3, top=(0.75, 0.2, 0.2), hair="short"),
+             dict(skin=1, top=(0.3, 0.12, 0.4), saree=(0.1, 0.55, 0.5), hair="long", height=1.58),
+             dict(skin=4, top=(0.95, 0.75, 0.2), headwear="turban", beard=True),
+             dict(skin=2, top=(0.25, 0.25, 0.28), hair="short", glasses=True)]
+EXTRA_T = [320, 325, 330, 336, 342, 348]
+
+
+def extra_state(i):
+    f0 = EXTRA_T[i]
+    land = out_pt(A0, (-0.5, 0.1)[i % 2] + crnd.uniform(-0.1, 0.1), 3.1)
+    end = out_pt(A0, -0.6 - 0.5 * i, 34.0)
+    sp = (0.15, 0.17, 0.14, 0.13, 0.16, 0.15)[i]
+    f1 = f0 + 8
+    f2 = f1 + int((end - land).length / sp)
+    flail = {"shL": (-2.4, 0.6, 0), "shR": (-2.4, -0.6, 0), "elL": (0.5, 0, 0), "elR": (0.5, 0, 0)}
+
+    def fn(f):
+        if f < f0:
+            return dict(loc=tuple(A0 + Vector((0, -0.6, 0))), yaw=YAW_OUT, face=PANIC)
+        if f < f1:
+            return jump_state(f, f0, f1, A0, land, YAW_OUT, face=PANIC)
+        return walk_state(f, f1, f2, land, end, run=True, face=PANIC,
+                          j_over=flail if i in (1, 4) else None)
+    return fn
+
+
+for i, c in enumerate(EXTRA_CFG):
+    e = person("E%d" % i, bottom=(0.2, 0.2, 0.24), **c)
+    e.bake(range(EXTRA_T[i] - 1, F_END + 1), extra_state(i))
+    hide_until(e, EXTRA_T[i])
+
 # ---------------------------------------------------------------- luggage tosses
 OUT_V = Vector((math.sin(-YAW_OUT), math.cos(YAW_OUT), 0))   # +y-ish outward direction
 
@@ -1002,7 +1104,7 @@ def s08(f):
     # drone: high and behind the train, diving toward the impact as it happens
     t = ease((f - 220) / 26)
     sh, r = shake(f, FI, 0.25, decay=9, seed=4)
-    loc = Vector((lerp(-46, -20, t), lerp(34, 24, t), lerp(42, 17, t))) + sh + handheld(f, 0.15, 61)
+    loc = Vector((lerp(-46, -20, t), lerp(34, 24, t), lerp(42, 17, t))) + sh + handheld(f, 0.05, 61)
     tgt = Vector((lerp(-2, 6, t), lerp(-1, 1, t), 0.5))
     return loc, tgt, r * 0.5 + lerp(0.08, 0.0, t)
 
@@ -1010,11 +1112,11 @@ def s08(f):
 def s09(f):
     # drone orbit: swings round the front of the wreck, revealing loco, wagon and coaches
     t = ease((f - 246) / 18)
-    ang = math.radians(lerp(25, 78, t))
+    ang = math.radians(lerp(30, 64, t))
     cen = Vector((2.0, 1.0, 0.0))
     rad = lerp(30, 24, t)
     loc = cen + Vector((rad * math.cos(ang), rad * math.sin(ang), lerp(15, 9, t)))
-    loc += handheld(f, 0.12, 71)
+    loc += handheld(f, 0.04, 71)
     tgt = Vector((lerp(0, -6, t), lerp(0, 1.5, t), 1.2))
     return loc, tgt, lerp(-0.06, 0.0, t)
 
@@ -1098,7 +1200,7 @@ sc.cycles.max_bounces = 4
 sc.cycles.diffuse_bounces = 2
 sc.cycles.glossy_bounces = 2
 sc.cycles.transmission_bounces = 4
-sc.cycles.transparent_max_bounces = 8
+sc.cycles.transparent_max_bounces = 64
 sc.cycles.volume_bounces = 1
 sc.cycles.volume_step_rate = 4.0
 sc.cycles.caustics_reflective = False

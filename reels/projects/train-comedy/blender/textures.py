@@ -83,95 +83,120 @@ def emblem(side, x, z, r_m, col_ring, col_fill):
     d.ellipse([cx - r // 7, cy - r // 7, cx + r // 7, cy + r // 7], fill=col_ring)
 
 
+MAROON = (110, 30, 26)
+ICF_BLUE = (30, 56, 112)
+LOCO_RED = (128, 36, 28)
+YELLOW = (236, 186, 40)
+
+
+def weather(s, amount=1.0, seed=1, streak_wins=None):
+    """Old-rake weathering: grime toward the bottom, blotches, faded patches, rust streaks."""
+    rnd = random.Random(seed)
+    W, H = s.W, s.H
+    base = s.im
+    # vertical grime gradient (bottom third dirtier)
+    grad = Image.new("L", (1, H))
+    for y in range(H):
+        t = y / H
+        grad.putpixel((0, y), int(255 * amount * (0.12 + 0.55 * max(0, t - 0.45) ** 1.3)))
+    grad = grad.resize((W, H))
+    dirt = Image.new("RGB", (W, H), (58, 46, 34))
+    base = Image.composite(dirt, base, grad)
+    # blotches / faded paint
+    blot = Image.new("L", (W, H), 0)
+    bd = ImageDraw.Draw(blot)
+    for _ in range(int(160 * amount)):
+        x, y = rnd.randint(0, W), rnd.randint(0, H)
+        r = rnd.randint(8, 60)
+        bd.ellipse([x - r * 2, y - r, x + r * 2, y + r], fill=rnd.randint(15, 60))
+    blot = blot.filter(ImageFilter.GaussianBlur(14))
+    fade = Image.new("RGB", (W, H), (150, 140, 120))
+    base = Image.composite(fade, base, blot)
+    # rust / water streaks
+    st = Image.new("L", (W, H), 0)
+    sd = ImageDraw.Draw(st)
+    xs = []
+    if streak_wins:
+        for x, w in streak_wins:
+            xs += [x + rnd.uniform(-w / 2, w / 2) for _ in range(3)]
+    xs += [rnd.uniform(-s.s["L"] / 2, s.s["L"] / 2) for _ in range(int(40 * amount))]
+    for x in xs:
+        xx = s.px(x)
+        y0 = rnd.randint(0, H // 2)
+        sd.line([xx, y0, xx + rnd.randint(-5, 5), y0 + rnd.randint(40, H // 2)],
+                fill=rnd.randint(40, 110), width=rnd.randint(3, 8))
+    st = st.filter(ImageFilter.GaussianBlur(4))
+    rust = Image.new("RGB", (W, H), (70, 40, 22))
+    base = Image.composite(rust, base, st)
+    s.im = base
+    s.d = ImageDraw.Draw(s.im)
+
+
 def coach_ac():
-    s = Side(COACH, CREAM)
-    # skirt
-    s.band(0.95, 1.18, CHARCOAL)
-    # saffron stripe below windows + gold pinline
-    s.band(1.42, 1.66, SAFFRON)
-    s.band(1.70, 1.74, GOLD)
-    # window surround band (dark glass strip)
-    s.band(1.86, 2.90, (30, 32, 38))
-    # roof-line saffron
-    s.band(3.12, 3.22, SAFFRON)
-    s.band(3.26, 3.29, CHARCOAL)
-    s.text(-4.4, 3.40, "भारतीय रेल", deva(46), CHARCOAL)
-    s.text(4.4, 3.40, "INDIAN RAILWAYS", latin(30), CHARCOAL)
-    emblem(s, 0.0, 1.30, 0.16, CHARCOAL, CREAM)
+    """Classic blue/cream AC coach (the 'comfortable' middle of the rake)."""
+    s = Side(COACH, ICF_BLUE)
+    s.band(0.95, 1.12, (24, 24, 26))
+    s.band(1.86, 2.90, CREAM)            # window band
+    s.band(1.80, 1.86, YELLOW)
+    s.band(2.90, 2.96, YELLOW)
+    s.text(-4.4, 3.25, "भारतीय रेल", deva(46), CREAM)
+    s.text(4.4, 3.25, "INDIAN RAILWAYS", latin(30), CREAM)
+    emblem(s, 0.0, 1.42, 0.15, YELLOW, ICF_BLUE)
     for x in (-8.8, 8.8):
-        s.text(x, 3.38, "B2", latin(40), CHARCOAL)
-        s.text(x, 1.30, "AC 3 TIER", latin(26), CHARCOAL)
-    s.text(-3.0, 1.30, "21503", latin(28), CHARCOAL)
-    # door outlines
+        s.text(x, 3.25, "B2", latin(40), CREAM)
+        s.text(x, 1.42, "AC 3 TIER", latin(26), CREAM)
+    s.text(-3.0, 1.42, "05213", latin(28), CREAM)
+    weather(s, 0.45, seed=7)
     for x in DOOR["xs"]:
-        s.d.rectangle([s.px(x - 0.44), s.pz(3.08), s.px(x + 0.44), s.pz(0.97)], outline=(60, 60, 60),
+        s.d.rectangle([s.px(x - 0.44), s.pz(3.08), s.px(x + 0.44), s.pz(0.97)], outline=(15, 25, 50),
                       width=3)
     s.save("coach_ac.png")
 
 
 def coach_gen():
-    s = Side(COACH, GEN_GREEN)
-    s.band(0.95, 1.12, (22, 26, 24))
-    s.band(1.80, 1.86, CREAM)
-    s.band(2.93, 2.99, CREAM)
-    s.band(3.12, 3.18, GOLD)
-    # big lettering
-    s.text(-4.6, 1.44, "सामान्य", deva(150), GOLD, stroke=3, stroke_col=(20, 40, 30))
-    s.text(3.9, 1.44, "GENERAL", latin(118), GOLD, stroke=3, stroke_col=(20, 40, 30))
-    s.text(0, 3.36, "भारतीय रेल  •  INDIAN RAILWAYS", latin(30), CREAM)
+    """Old maroon general (unreserved) coach, well used."""
+    s = Side(COACH, MAROON)
+    s.band(0.95, 1.12, (22, 20, 20))
+    s.band(1.80, 1.85, YELLOW)
+    s.band(2.94, 2.99, YELLOW)
+    s.text(-4.6, 1.44, "सामान्य", deva(150), YELLOW, stroke=3, stroke_col=(50, 14, 12))
+    s.text(3.9, 1.44, "GENERAL", latin(118), YELLOW, stroke=3, stroke_col=(50, 14, 12))
+    s.text(0, 3.30, "भारतीय रेल  •  INDIAN RAILWAYS", latin(30), CREAM)
     for x in (-8.9, 8.9):
-        s.text(x, 3.36, "GS", latin(44), CREAM)
+        s.text(x, 3.30, "GS", latin(44), CREAM)
         s.text(x, 1.30, "UR", latin(30), CREAM)
-    s.text(-0.4, 1.10, "GS 21487", latin(26), CREAM)
-    emblem(s, 0.25, 1.44, 0.13, GOLD, GEN_GREEN)
-    # rust / water streaks under windows (general coach is the hard-working one)
-    rnd = random.Random(4)
-    streak = Image.new("L", (s.W, s.H), 0)
-    sd = ImageDraw.Draw(streak)
-    for x, w in GEN_WIN["items"]:
-        for _ in range(3):
-            xx = s.px(x + rnd.uniform(-w / 2, w / 2))
-            sd.line([xx, s.pz(1.95), xx + rnd.randint(-4, 4), s.pz(1.95 - rnd.uniform(0.2, 0.7))],
-                    fill=rnd.randint(40, 90), width=rnd.randint(3, 7))
-    streak = streak.filter(ImageFilter.GaussianBlur(4))
-    dirt = Image.new("RGB", (s.W, s.H), (60, 52, 40))
-    s.im = Image.composite(dirt, s.im, streak)
-    s.d = ImageDraw.Draw(s.im)
+    s.text(-0.4, 1.10, "GS 98417", latin(26), CREAM)
+    emblem(s, 0.25, 1.44, 0.13, YELLOW, MAROON)
+    weather(s, 1.0, seed=4, streak_wins=GEN_WIN["items"])
     for x in DOOR["xs"]:
-        s.d.rectangle([s.px(x - 0.44), s.pz(3.08), s.px(x + 0.44), s.pz(0.97)], outline=(10, 40, 30),
+        s.d.rectangle([s.px(x - 0.44), s.pz(3.08), s.px(x + 0.44), s.pz(0.97)], outline=(40, 12, 10),
                       width=3)
     s.save("coach_gen.png")
 
 
 def loco():
-    s = Side(LOCO, SAFFRON)
-    s.band(1.25, 2.15, CHARCOAL)
-    s.band(2.15, 2.22, CREAM)
-    s.band(2.26, 2.29, GOLD)
-    # sweeping swoosh near cabs
-    for sgn in (1, -1):
-        x0 = 9.2 * sgn
-        pts = [(s.px(x0), s.pz(2.3)), (s.px(x0 - 4.5 * sgn), s.pz(2.3)),
-               (s.px(x0 - 6.0 * sgn), s.pz(2.15)), (s.px(x0 - 1.0 * sgn), s.pz(2.15))]
-        s.d.polygon(pts, fill=CREAM)
-    # louvre grilles (machine room)
-    for gx0, gx1 in ((-5.4, -1.6), (1.6, 5.4)):
-        s.rrect(gx0, 2.55, gx1, 3.45, (58, 46, 36), r=8)
-        y = s.pz(3.40)
-        while y < s.pz(2.60):
-            s.d.line([s.px(gx0 + 0.08), y, s.px(gx1 - 0.08), y], fill=(25, 22, 20), width=4)
-            y += 11
-    s.rrect(-1.3, 2.55, 1.3, 3.45, (210, 98, 28), r=8, outline=(150, 70, 20), w=3)
-    s.text(0, 3.0, "भारतीय रेल", deva(64), CREAM)
-    s.text(0, 1.72, "40217", latin(64), CREAM)
-    s.text(-3.6, 1.72, "25 kV AC ELECTRIC", latin(26), (200, 200, 200))
-    s.text(4.4, 1.72, "SHED: RAMPUR", latin(24), (200, 200, 200))
-    # hazard chevrons at the very ends
+    """Classic box-cab electric: maroon with cream bands, louvres, number plates."""
+    s = Side(LOCO, LOCO_RED)
+    s.band(1.25, 1.55, (30, 28, 28))
+    s.band(2.15, 2.35, CREAM)
+    s.band(3.40, 3.48, CREAM)
+    for gx0, gx1 in ((-6.2, -1.4), (1.4, 6.2)):
+        s.rrect(gx0, 2.5, gx1, 3.3, (70, 26, 22), r=4)
+        y = s.pz(3.25)
+        while y < s.pz(2.55):
+            s.d.line([s.px(gx0 + 0.06), y, s.px(gx1 - 0.06), y], fill=(28, 14, 12), width=5)
+            y += 12
+    for gx in (-1.0, 0.0, 1.0):
+        s.rrect(gx - 0.35, 2.55, gx + 0.35, 3.25, (100, 32, 26), r=4, outline=(60, 18, 14), w=3)
+    s.text(0, 1.85, "भारतीय रेल", deva(60), CREAM)
+    s.text(-4.2, 1.85, "22614", latin(56), CREAM)
+    s.text(4.4, 1.85, "WAP  •  RAMPUR", latin(28), (215, 205, 190))
     for xe in (-10.0, 9.55):
         for k in range(5):
             x = xe + k * 0.09
             s.d.polygon([(s.px(x), s.pz(1.25)), (s.px(x + 0.05), s.pz(1.25)),
-                         (s.px(x + 0.2), s.pz(1.9)), (s.px(x + 0.15), s.pz(1.9))], fill=GOLD)
+                         (s.px(x + 0.2), s.pz(1.9)), (s.px(x + 0.15), s.pz(1.9))], fill=YELLOW)
+    weather(s, 0.7, seed=9)
     s.save("loco.png")
 
 
@@ -203,7 +228,7 @@ def planboard():
     d = ImageDraw.Draw(im)
     d.text((W // 2, 80), "TRAIN FORMATION PLAN", font=latin(64), fill=(30, 60, 140), anchor="mm")
     d.text((W // 2, 150), "(top secret)", font=latin(34), fill=(180, 40, 40), anchor="mm")
-    blocks = [("ENGINE", SAFFRON), ("GEN", GEN_GREEN), ("AC", CREAM), ("AC", CREAM), ("GEN", GEN_GREEN)]
+    blocks = [("ENGINE", LOCO_RED), ("GEN", MAROON), ("AC", ICF_BLUE), ("AC", ICF_BLUE), ("GEN", MAROON)]
     x = 70
     y0, y1 = 330, 460
     for i, (lab, col) in enumerate(blocks):

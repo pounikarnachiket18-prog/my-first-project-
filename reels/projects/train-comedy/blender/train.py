@@ -190,11 +190,11 @@ def coach(name, kind, m, people_slots=None):
     if kind == "ac":
         livery = lib.image_mat("livery_ac", os.path.join(TEX, "coach_ac.png"), rough=0.32,
                                coat=0.5, length=L, height=ze - zb, x0=-L / 2, z0=zb,
-                               base=srgb((236, 228, 210)), roof=(0.18, 0.19, 0.2))
+                               base=srgb((30, 56, 112)), roof=(0.11, 0.1, 0.095), grime=0.3)
     else:
         livery = lib.image_mat("livery_gen", os.path.join(TEX, "coach_gen.png"), rough=0.4,
                                coat=0.25, length=L, height=ze - zb, x0=-L / 2, z0=zb,
-                               base=srgb((24, 98, 74)), roof=(0.16, 0.17, 0.17), grime=0.55)
+                               base=srgb((110, 30, 26)), roof=(0.09, 0.075, 0.065), grime=0.7)
     body.data.materials.clear()
     body.data.materials.append(livery)
     body.data.materials.append(m["interior"])
@@ -294,7 +294,7 @@ def coach(name, kind, m, people_slots=None):
 
 
 # ------------------------------------------------------------------ locomotive
-NOSE_LEN = 1.7
+NOSE_LEN = 0.0      # classic flat-fronted box cab
 
 
 def nose_w(z):
@@ -360,19 +360,45 @@ def nose_mesh(name, s):
     return me
 
 
+def hazard_mat():
+    m = bpy.data.materials.get("hazard")
+    if m:
+        return m
+    m = bpy.data.materials.new("hazard")
+    m.use_nodes = True
+    nt = m.node_tree
+    b = nt.nodes["Principled BSDF"]
+    b.inputs["Roughness"].default_value = 0.6
+    tc = nt.nodes.new("ShaderNodeTexCoord")
+    sep = nt.nodes.new("ShaderNodeSeparateXYZ")
+    nt.links.new(tc.outputs["Object"], sep.inputs[0])
+    ad = nt.nodes.new("ShaderNodeMath"); ad.operation = "ADD"
+    nt.links.new(sep.outputs["Y"], ad.inputs[0]); nt.links.new(sep.outputs["Z"], ad.inputs[1])
+    mu = nt.nodes.new("ShaderNodeMath"); mu.operation = "MULTIPLY"; mu.inputs[1].default_value = 3.2
+    nt.links.new(ad.outputs[0], mu.inputs[0])
+    fr = nt.nodes.new("ShaderNodeMath"); fr.operation = "FRACT"
+    nt.links.new(mu.outputs[0], fr.inputs[0])
+    rp = nt.nodes.new("ShaderNodeValToRGB"); rp.color_ramp.interpolation = "CONSTANT"
+    rp.color_ramp.elements[0].color = (0.75, 0.48, 0.02, 1)
+    rp.color_ramp.elements[1].position = 0.5
+    rp.color_ramp.elements[1].color = (0.02, 0.02, 0.02, 1)
+    nt.links.new(fr.outputs[0], rp.inputs["Fac"])
+    nt.links.new(rp.outputs["Color"], b.inputs["Base Color"])
+    return m
+
+
 def locomotive(name, m):
     L, W, zb, ze, zr = LOCO["L"], LOCO["W"], LOCO["zb"], LOCO["ze"], LOCO["zr"]
     root = empty(name, (0, 0, RAIL_TOP))
     pts = profile(W, zb, ze, zr, tumble=0.02)
-    xf = L / 2 - NOSE_LEN
+    xf = L / 2
     xs = [-xf + i * (2 * xf) / 18 for i in range(19)]
     me = extrude_profile(name + "_body", pts, xs)
     body = lib._finish(name + "_body", me, None, parent=root)
-    noses = [lib._finish(name + "_nose%d" % s_, nose_mesh(name + "_nose%d" % s_, s_), None,
-                         parent=root) for s_ in (1, -1)]
+    noses = []
     livery = lib.image_mat("livery_loco", os.path.join(TEX, "loco.png"), rough=0.28, coat=0.7,
                            length=L, height=ze - zb, x0=-L / 2, z0=zb,
-                           base=(0.8, 0.17, 0.02), roof=(0.2, 0.21, 0.22))
+                           base=srgb((128, 36, 28)), roof=(0.12, 0.11, 0.1), grime=0.5)
     # nose material: horizontal bands by height
     nose = bpy.data.materials.new("loco_nose")
     nose.use_nodes = True
@@ -393,11 +419,14 @@ def locomotive(name, m):
     cr.interpolation = "CONSTANT"
     def zf(z):
         return (z - zb) / (zr - zb)
-    cr.elements[0].color = srgb((40, 43, 48)) + (1,)
-    cr.elements[1].position = zf(2.15)
-    cr.elements[1].color = srgb((236, 228, 210)) + (1,)
-    e = cr.elements.new(zf(2.22)); e.color = srgb((232, 112, 34)) + (1,)
-    e = cr.elements.new(zf(3.75)); e.color = (0.2, 0.21, 0.22, 1)
+    cr.elements[0].color = srgb((30, 28, 28)) + (1,)
+    cr.elements[1].position = zf(1.55)
+    cr.elements[1].color = srgb((128, 36, 28)) + (1,)
+    e = cr.elements.new(zf(2.15)); e.color = srgb((236, 228, 210)) + (1,)
+    e = cr.elements.new(zf(2.35)); e.color = srgb((128, 36, 28)) + (1,)
+    e = cr.elements.new(zf(3.4)); e.color = srgb((236, 228, 210)) + (1,)
+    e = cr.elements.new(zf(3.48)); e.color = srgb((128, 36, 28)) + (1,)
+    e = cr.elements.new(zf(3.8)); e.color = (0.12, 0.11, 0.1, 1)
     nt.links.new(ramp.outputs["Color"], b.inputs["Base Color"])
     for ob in [body] + noses:
         ob.data.materials.append(livery)
@@ -414,19 +443,17 @@ def locomotive(name, m):
         md.harden_normals = True
     # windscreens (both cabs)
     for s in (1, -1):
-        quad = []
-        for (y, z) in ((-0.86, 2.62), (0.86, 2.62), (0.7, 3.55), (-0.7, 3.55)):
-            p = nose_point(L, y, z, s)
-            quad.append((p.x + s * 0.02, p.y, p.z))
-        # split into two panes with a pillar
-        wq = lib.mesh_from_pydata(name + "_wsc%d" % s, quad, [(0, 1, 2, 3)], m["glass"],
-                                  parent=root)
-        pc = nose_point(L, 0, 3.1, s)
-        box(name + "_pillar%d" % s, (0.06, 0.09, 1.1), (pc.x + s * 0.03, 0, 3.12), m["black"],
-            parent=root, rot=(0, -s * 0.58, 0))
-        # wiper
-        box(name + "_wiper%d" % s, (0.02, 0.6, 0.03), (pc.x + s * 0.05, 0.5, 2.75), m["black"],
-            parent=root, rot=(0.7, 0, 0))
+        fx = s * (L / 2 + 0.012)
+        for yc in (-0.66, 0.66):
+            box(name + "_wsf%d%d" % (s, int(yc * 10)), (0.04, 1.02, 0.86), (fx, yc, 2.98),
+                m["black"], bevel=0.02, parent=root)
+            box(name + "_wsc%d%d" % (s, int(yc * 10)), (0.03, 0.9, 0.74), (fx + s * 0.012, yc, 2.98),
+                m["glass"], parent=root)
+            box(name + "_wiper%d%d" % (s, int(yc * 10)), (0.02, 0.5, 0.025),
+                (fx + s * 0.035, yc + 0.1, 2.72), m["black"], parent=root, rot=(0.5, 0, 0))
+        # sunshade visors over the windscreens
+        box(name + "_visor%d" % s, (0.28, 2.5, 0.04), (fx + s * 0.12, 0, 3.45), m["rust"],
+            parent=root, rot=(0, s * 0.12, 0))
         # headlights: lower pair + roof twin
         for y in (-0.78, 0.78):
             p = nose_point(L, y, 2.0, s)
@@ -450,7 +477,7 @@ def locomotive(name, m):
                  (s * 0.35, -1.2, 1.0)]
         verts = [(pf.x + v[0], v[1], v[2]) for v in verts]
         faces = [(0, 1, 2, 3), (4, 5, 6, 7), (0, 4, 7, 3), (1, 5, 4, 0), (2, 6, 5, 1), (3, 7, 6, 2)]
-        pil = lib.mesh_from_pydata(name + "_pilot%d" % s, verts, faces, m["rust"], parent=root)
+        pil = lib.mesh_from_pydata(name + "_pilot%d" % s, verts, faces, hazard_mat(), parent=root)
         md = pil.modifiers.new("bev", "BEVEL"); md.width = 0.03; md.segments = 2
         for y in (-0.88, 0.88):
             cyl(name + "_buf%d%d" % (s, int(y * 10)), 0.11, 0.5, (pf.x + s * 0.3, y, 1.12),
