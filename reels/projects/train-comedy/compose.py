@@ -218,7 +218,7 @@ def main():
                "-map", "0:v", "-map", "[a]"]
     else:
         sfx = build_sfx(tmp, dur)
-        af = ("[1:a]apad=whole_dur=%.3f[o];[2:a]aresample=44100[s];"
+        af = ("[1:a]apad=whole_dur=%.3f[o];[2:a]aresample=44100,volume=0.2[s];"
               "[o][s]amix=inputs=2:duration=first:normalize=0[a]" % dur)
         cmd = ["ffmpeg", "-v", "error", "-y", "-i", vid, "-i", a.reference, "-i", sfx,
                "-filter_complex", af, "-map", "0:v", "-map", "[a]"]

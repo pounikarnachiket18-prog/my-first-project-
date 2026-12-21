@@ -17,6 +17,7 @@ python textures.py                        # liveries, ticket, plan board -> ../b
 python build.py                           # -> ../build/train_comedy.blend (~1.5 min)
 python render.py ../build/train_comedy.blend ../build/frames --range 0 481 --skip-existing
 cd ..
+python ../../tools/sfx.py          # builds the shared SFX library once (reels/sfx)
 python compose.py build/frames <reference.mp4> <out.mp4>
 ```
 
