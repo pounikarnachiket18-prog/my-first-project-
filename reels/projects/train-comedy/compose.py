@@ -129,20 +129,41 @@ def draw_caption(img, t):
     return Image.alpha_composite(img.convert("RGBA"), comp).convert("RGB")
 
 
+IMPACT_F = 224
+
+
+def _bloom(x):
+    lum = 0.2126 * x[..., 0] + 0.7152 * x[..., 1] + 0.0722 * x[..., 2]
+    hi = np.clip((lum - 0.72) / 0.28, 0, 1)[..., None] * x
+    im = Image.fromarray((np.clip(hi, 0, 1) * 255).astype(np.uint8))
+    small = im.resize((W // 4, H // 4), Image.BILINEAR)
+    b1 = np.asarray(small.filter(ImageFilter.GaussianBlur(6)).resize((W, H), Image.BILINEAR),
+                    dtype=np.float32) / 255.0
+    b2 = np.asarray(small.filter(ImageFilter.GaussianBlur(22)).resize((W, H), Image.BILINEAR),
+                    dtype=np.float32) / 255.0
+    return b1 * 0.35 + b2 * 0.4
+
+
 def grade(arr, f):
-    """Gentle cinematic grade: warm highlights, cool shadows, vignette, light grain."""
+    """Cinematic golden-hour grade: bloom, teal shadows / amber highlights, S-curve,
+    a touch more saturation, vignette, grain, and a flash on the impact frames."""
     x = arr.astype(np.float32) / 255.0
+    x = x + _bloom(x) * np.array([1.0, 0.85, 0.65])
     lum = (0.2126 * x[..., 0] + 0.7152 * x[..., 1] + 0.0722 * x[..., 2])[..., None]
     shadows = np.clip(1 - lum * 2.2, 0, 1)
-    highs = np.clip((lum - 0.55) * 2.2, 0, 1)
-    x = x + shadows * np.array([-0.012, 0.004, 0.02]) + highs * np.array([0.02, 0.008, -0.018])
-    # soft S-curve contrast
+    highs = np.clip((lum - 0.5) * 2.0, 0, 1)
+    x = x + shadows * np.array([-0.022, 0.004, 0.03]) + highs * np.array([0.03, 0.012, -0.03])
     x = np.clip(x, 0, 1)
-    x = x + 0.06 * (x - 0.5) * (1 - np.abs(2 * x - 1))
+    x = x + 0.10 * (x - 0.5) * (1 - np.abs(2 * x - 1))
+    lum = (0.2126 * x[..., 0] + 0.7152 * x[..., 1] + 0.0722 * x[..., 2])[..., None]
+    x = lum + (x - lum) * 1.1
     yy, xx = np.mgrid[0:H, 0:W]
     r = np.sqrt(((xx - W / 2) / (W * 0.62)) ** 2 + ((yy - H / 2) / (H * 0.62)) ** 2)
-    vig = 1 - 0.28 * np.clip(r - 0.55, 0, 1) ** 1.6
+    vig = 1 - 0.32 * np.clip(r - 0.5, 0, 1) ** 1.5
     x = x * vig[..., None]
+    if IMPACT_F <= f < IMPACT_F + 4:
+        k = [0.55, 0.3, 0.12, 0.04][f - IMPACT_F]
+        x = x + k * (np.array([1.0, 0.9, 0.75]) - x)
     rng = np.random.default_rng(f)
     x = x + rng.normal(0, 0.008, x.shape[:2])[..., None]
     return (np.clip(x, 0, 1) * 255).astype(np.uint8)
@@ -158,6 +179,7 @@ def frame_image(frames_dir, f):
     im = Image.open(p).convert("RGB")
     if im.size != (W, H):
         im = im.resize((W, H), Image.LANCZOS)
+        im = im.filter(ImageFilter.UnsharpMask(radius=2.2, percent=70, threshold=2))
     return im
 
 

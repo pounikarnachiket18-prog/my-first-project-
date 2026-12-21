@@ -12,8 +12,8 @@ from spec import GAUGE, RAIL_TOP
 
 TRACK_Y = (0.0, -5.3)      # our line, the other line
 X0, X1 = -1100.0, 600.0     # track extent
-SUN_ELEV = 21.0
-SUN_AZ = 112.0              # degrees, direction TO the sun (0 = +x, 90 = +y)
+SUN_ELEV = 12.5
+SUN_AZ = 58.0              # degrees, direction TO the sun (0 = +x, 90 = +y)
 
 
 def sun_dir():
@@ -34,14 +34,14 @@ def sky_and_sun():
     # Blender's sky: rotation 0 puts the sun toward -Y; rotate to match our azimuth
     sky.sun_rotation = math.radians(SUN_AZ - 270.0)
     sky.sun_disc = True
-    sky.sun_intensity = 0.5
-    sky.air_density = 1.1
-    sky.aerosol_density = 1.2
+    sky.sun_intensity = 0.6
+    sky.air_density = 1.3
+    sky.aerosol_density = 1.8
     nt.links.new(sky.outputs[0], bg.inputs[0])
-    bg.inputs[1].default_value = 0.12
+    bg.inputs[1].default_value = 0.16
     sun = bpy.data.lights.new("Sun", "SUN")
-    sun.energy = 6.0
-    sun.color = (1.0, 0.82, 0.62)
+    sun.energy = 6.5
+    sun.color = (1.0, 0.7, 0.45)
     sun.angle = math.radians(1.2)
     so = bpy.data.objects.new("Sun", sun)
     lib.link(so)
@@ -88,8 +88,8 @@ def field_material():
     nt = m.node_tree
     N, L = nt.nodes, nt.links
     b = N["Principled BSDF"]
-    b.inputs["Roughness"].default_value = 0.85
-    b.inputs["Sheen Weight"].default_value = 0.3
+    b.inputs["Roughness"].default_value = 0.9
+    b.inputs["Specular IOR Level"].default_value = 0.2
     tc = N.new("ShaderNodeTexCoord")
     # distort coordinates a bit so field borders aren't perfect polygons
     dn = N.new("ShaderNodeTexNoise"); dn.inputs["Scale"].default_value = 0.02
@@ -104,9 +104,9 @@ def field_material():
     L.new(vor.outputs["Color"], sepc.inputs[0])
     ramp = N.new("ShaderNodeValToRGB")
     ramp.color_ramp.interpolation = "CONSTANT"
-    pal = [(0.0, (0.10, 0.22, 0.04)), (0.18, (0.20, 0.32, 0.05)), (0.34, (0.55, 0.45, 0.06)),
-           (0.46, (0.13, 0.27, 0.05)), (0.60, (0.34, 0.25, 0.12)), (0.70, (0.07, 0.18, 0.04)),
-           (0.82, (0.42, 0.40, 0.08)), (0.92, (0.16, 0.30, 0.07))]
+    pal = [(0.0, (0.07, 0.2, 0.03)), (0.16, (0.16, 0.3, 0.04)), (0.30, (0.75, 0.55, 0.02)),
+           (0.40, (0.10, 0.25, 0.04)), (0.52, (0.30, 0.19, 0.09)), (0.62, (0.05, 0.16, 0.03)),
+           (0.74, (0.80, 0.60, 0.03)), (0.84, (0.20, 0.33, 0.06)), (0.93, (0.36, 0.30, 0.10))]
     els = ramp.color_ramp.elements
     els[0].position = pal[0][0]; els[0].color = pal[0][1] + (1,)
     els[1].position = pal[1][0]; els[1].color = pal[1][1] + (1,)
@@ -141,14 +141,30 @@ def field_material():
     gn.inputs["Detail"].default_value = 8
     L.new(tc.outputs["Object"], gn.inputs["Vector"])
     gr = N.new("ShaderNodeValToRGB")
-    gr.color_ramp.elements[0].color = (0.16, 0.18, 0.05, 1)
-    gr.color_ramp.elements[1].color = (0.36, 0.30, 0.14, 1)
+    gr.color_ramp.elements[0].color = (0.13, 0.085, 0.05, 1)
+    gr.color_ramp.elements[0].position = 0.3
+    gr.color_ramp.elements[1].color = (0.36, 0.25, 0.14, 1)
+    gr.color_ramp.elements[1].position = 0.7
     L.new(gn.outputs["Fac"], gr.inputs["Fac"])
     L.new(gr.outputs["Color"], lib.mixin(verge, "B"))
     L.new(lib.mixin(verge, "R"), b.inputs["Base Color"])
     bump = N.new("ShaderNodeBump"); bump.inputs["Strength"].default_value = 0.35
+    bump.inputs["Distance"].default_value = 0.03
+    peb = N.new("ShaderNodeTexVoronoi"); peb.inputs["Scale"].default_value = 18
+    L.new(tc.outputs["Object"], peb.inputs["Vector"])
+    grit = N.new("ShaderNodeTexNoise"); grit.inputs["Scale"].default_value = 60
+    grit.inputs["Detail"].default_value = 4
+    L.new(tc.outputs["Object"], grit.inputs["Vector"])
+    pb = N.new("ShaderNodeMath"); pb.operation = "SUBTRACT"; pb.inputs[0].default_value = 1.0
+    L.new(peb.outputs["Distance"], pb.inputs[1])
+    pg = N.new("ShaderNodeMath"); pg.operation = "ADD"
+    L.new(pb.outputs[0], pg.inputs[0]); L.new(grit.outputs["Fac"], pg.inputs[1])
+    pv = N.new("ShaderNodeMath"); pv.operation = "MULTIPLY"
+    L.new(pg.outputs[0], pv.inputs[0]); L.new(vr.outputs["Result"], pv.inputs[1])
+    bmx0 = N.new("ShaderNodeMath"); bmx0.operation = "ADD"
+    L.new(wave.outputs["Fac"], bmx0.inputs[0]); L.new(fine.outputs["Fac"], bmx0.inputs[1])
     bmx = N.new("ShaderNodeMath"); bmx.operation = "ADD"
-    L.new(wave.outputs["Fac"], bmx.inputs[0]); L.new(fine.outputs["Fac"], bmx.inputs[1])
+    L.new(bmx0.outputs[0], bmx.inputs[0]); L.new(pv.outputs[0], bmx.inputs[1])
     L.new(bmx.outputs[0], bump.inputs["Height"])
     L.new(bump.outputs["Normal"], b.inputs["Normal"])
     lib.add_haze(m, start=40, end=1400, amount=0.8)
@@ -359,7 +375,7 @@ def scatter_trees(protos, exclude=()):
                 return False
         return True
     pts = []
-    for c in range(70):
+    for c in range(130):
         cx, cy = rnd.uniform(-1000, 500), rnd.choice([-1, 1]) * rnd.uniform(30, 650)
         for k in range(rnd.randint(1, 7)):
             x, y = cx + rnd.gauss(0, 14), cy + rnd.gauss(0, 14)
@@ -371,7 +387,10 @@ def scatter_trees(protos, exclude=()):
         if ok(x, y) and rnd.random() < 0.6:
             pts.append((x + rnd.uniform(-6, 6), y))
         y = -60 + rnd.uniform(-3, 3)
-        if ok(x, y) and rnd.random() < 0.5:
+        if ok(x, y) and rnd.random() < 0.7:
+            pts.append((x + rnd.uniform(-6, 6), y))
+        y = 95 + rnd.uniform(-4, 4)
+        if ok(x, y) and rnd.random() < 0.55:
             pts.append((x + rnd.uniform(-6, 6), y))
     for i, (x, y) in enumerate(pts):
         inst = bpy.data.objects.new("tree%d" % i, None)
@@ -455,3 +474,210 @@ def signals():
     box("kmpost", (0.2, 0.5, 1.0), (-40, 3.5, 0.6), wp, bevel=0.03)
     box("wboard", (0.05, 0.6, 0.6), (-90, 3.6, 2.0), mat("wb", (0.95, 0.85, 0.2)), bevel=0.01)
     cyl("wbpost", 0.04, 2.0, (-90, 3.6, 1.0), black, verts=8)
+
+
+# ------------------------------------------------------------------ vegetation (instanced)
+def _blade_clump(name, rnd, n, h0, h1, spread, mat_, coll_, flowers=None, fmat=None):
+    """A clump of tapered, bent grass blades; optional tiny flower heads."""
+    bm = bmesh.new()
+    for _ in range(n):
+        a = rnd.uniform(0, 2 * math.pi)
+        r0 = rnd.uniform(0, spread)
+        bx, by = r0 * math.cos(a), r0 * math.sin(a)
+        h = rnd.uniform(h0, h1)
+        w = rnd.uniform(0.008, 0.016) * (h / 0.4) ** 0.3
+        lean = rnd.uniform(0.15, 0.55)
+        fa = rnd.uniform(0, 2 * math.pi)        # blade facing
+        dx, dy = math.cos(a), math.sin(a)
+        px, py = -math.sin(fa), math.cos(fa)
+        rows = []
+        for k in range(4):
+            t = k / 3
+            z = h * t
+            off = lean * h * t * t
+            ww = w * (1 - t * 0.92)
+            cx, cy = bx + dx * off, by + dy * off
+            rows.append((bm.verts.new((cx - px * ww, cy - py * ww, z)),
+                         bm.verts.new((cx + px * ww, cy + py * ww, z))))
+        for k in range(3):
+            bm.faces.new((rows[k][0], rows[k][1], rows[k + 1][1], rows[k + 1][0]))
+        if flowers and rnd.random() < flowers:
+            fz = h * 0.98
+            off = lean * h * 0.96
+            c = Vector((bx + dx * off, by + dy * off, fz))
+            res = bmesh.ops.create_icosphere(bm, subdivisions=1, radius=rnd.uniform(0.012, 0.02))
+            for v in res["verts"]:
+                v.co += c
+            for fc in {f for v in res["verts"] for f in v.link_faces}:
+                fc.material_index = 1
+    me = bpy.data.meshes.new(name)
+    bm.to_mesh(me); bm.free()
+    for p in me.polygons:
+        p.use_smooth = True
+    o = lib._finish(name, me, mat_, coll_=coll_)
+    if fmat is not None:
+        me.materials.append(fmat)
+    return o
+
+
+def _veg_mat(name, base, tip, trans=0.35):
+    m = bpy.data.materials.new(name)
+    m.use_nodes = True
+    nt = m.node_tree
+    N, L = nt.nodes, nt.links
+    b = N["Principled BSDF"]
+    b.inputs["Roughness"].default_value = 0.6
+    b.inputs["Specular IOR Level"].default_value = 0.35
+    oi = N.new("ShaderNodeObjectInfo")
+    gm = N.new("ShaderNodeNewGeometry")
+    sep = N.new("ShaderNodeSeparateXYZ")
+    tc = N.new("ShaderNodeTexCoord")
+    L.new(tc.outputs["Generated"], sep.inputs[0])
+    rp = N.new("ShaderNodeValToRGB")
+    rp.color_ramp.elements[0].color = tuple(base) + (1,)
+    rp.color_ramp.elements[1].color = tuple(tip) + (1,)
+    L.new(sep.outputs["Z"], rp.inputs["Fac"])
+    hue = N.new("ShaderNodeHueSaturation")
+    mr = N.new("ShaderNodeMapRange")
+    L.new(oi.outputs["Random"], mr.inputs["Value"])
+    mr.inputs["To Min"].default_value = 0.47; mr.inputs["To Max"].default_value = 0.53
+    L.new(mr.outputs["Result"], hue.inputs["Hue"])
+    mr2 = N.new("ShaderNodeMapRange")
+    L.new(oi.outputs["Random"], mr2.inputs["Value"])
+    mr2.inputs["To Min"].default_value = 0.75; mr2.inputs["To Max"].default_value = 1.2
+    L.new(mr2.outputs["Result"], hue.inputs["Value"])
+    L.new(rp.outputs["Color"], hue.inputs["Color"])
+    L.new(hue.outputs["Color"], b.inputs["Base Color"])
+    out = N["Material Output"]
+    tl = N.new("ShaderNodeBsdfTranslucent")
+    L.new(hue.outputs["Color"], tl.inputs["Color"])
+    ms = N.new("ShaderNodeMixShader"); ms.inputs["Fac"].default_value = trans
+    L.new(b.outputs[0], ms.inputs[1]); L.new(tl.outputs[0], ms.inputs[2])
+    L.new(ms.outputs[0], out.inputs["Surface"])
+    lib.add_haze(m, start=40, end=1400, amount=0.8)
+    return m
+
+
+def veg_protos():
+    """Collections of instance prototypes: 'grass', 'dry', 'short', 'mustard'."""
+    rnd = random.Random(77)
+    root = lib.coll("VegProtos")
+    gmat = _veg_mat("grass_green", (0.03, 0.08, 0.01), (0.22, 0.34, 0.06))
+    dmat = _veg_mat("grass_dry", (0.12, 0.09, 0.03), (0.62, 0.5, 0.24))
+    smat = _veg_mat("grass_mustard", (0.04, 0.1, 0.02), (0.18, 0.3, 0.05))
+    yflower = mat("flower_y", (0.95, 0.68, 0.02), rough=0.5, sheen=0.4, haze=True)
+    wflower = mat("flower_w", (0.9, 0.88, 0.8), rough=0.5, haze=True)
+    sets = {}
+    c = lib.coll("V_grass", root)
+    for i in range(5):
+        _blade_clump("gclump%d" % i, rnd, rnd.randint(14, 22), 0.12, 0.38, 0.07, gmat, c)
+    _blade_clump("gflow0", rnd, 14, 0.15, 0.35, 0.06, gmat, c, flowers=0.4, fmat=yflower)
+    _blade_clump("gflow1", rnd, 14, 0.15, 0.35, 0.06, gmat, c, flowers=0.4, fmat=wflower)
+    for i in range(3):
+        _blade_clump("gdry%d" % i, rnd, rnd.randint(10, 16), 0.3, 0.6, 0.08, dmat, c)
+    sets["grass"] = c
+    c = lib.coll("V_dry", root)
+    for i in range(4):
+        _blade_clump("dclump%d" % i, rnd, rnd.randint(12, 18), 0.25, 0.65, 0.09, dmat, c)
+    _blade_clump("dgreen", rnd, 14, 0.15, 0.35, 0.07, gmat, c)
+    sets["dry"] = c
+    c = lib.coll("V_short", root)
+    for i in range(3):
+        _blade_clump("sclump%d" % i, rnd, rnd.randint(5, 9), 0.03, 0.09, 0.05,
+                     dmat if i else gmat, c)
+    sets["short"] = c
+    c = lib.coll("V_mustard", root)
+    for i in range(4):
+        _blade_clump("mplant%d" % i, rnd, rnd.randint(7, 11), 0.55, 1.0, 0.05, smat, c,
+                     flowers=1.0, fmat=yflower)
+        # flower heads: extra clusters of tiny yellow balls on top
+        bm = bmesh.new()
+        for _ in range(rnd.randint(5, 9)):
+            cc = Vector((rnd.gauss(0, 0.08), rnd.gauss(0, 0.08), rnd.uniform(0.6, 1.0)))
+            for _k in range(6):
+                res = bmesh.ops.create_icosphere(bm, subdivisions=1, radius=0.018)
+                off = Vector((rnd.gauss(0, 0.03), rnd.gauss(0, 0.03), rnd.gauss(0, 0.02)))
+                for v in res["verts"]:
+                    v.co += cc + off
+        me = bpy.data.meshes.new("mhead%d" % i)
+        bm.to_mesh(me); bm.free()
+        lib._finish("mhead%d" % i, me, yflower, coll_=c)
+    sets["mustard"] = c
+    lc = bpy.context.view_layer.layer_collection.children.get(root.name)
+    if lc:
+        lc.exclude = True
+    return sets
+
+
+def _sid(socks, ident):
+    return next(x for x in socks if x.identifier == ident)
+
+
+def _scatter_group(name, coll_, density, smin, smax, patch=0.0, patch_scale=0.15, seed=0):
+    ng = bpy.data.node_groups.new(name, "GeometryNodeTree")
+    ng.interface.new_socket(name="Geometry", in_out="INPUT", socket_type="NodeSocketGeometry")
+    ng.interface.new_socket(name="Geometry", in_out="OUTPUT", socket_type="NodeSocketGeometry")
+    N, L = ng.nodes, ng.links
+    gi = N.new("NodeGroupInput"); go = N.new("NodeGroupOutput")
+    dist = N.new("GeometryNodeDistributePointsOnFaces")
+    dist.distribute_method = "RANDOM"
+    dist.inputs["Density"].default_value = density
+    dist.inputs["Seed"].default_value = seed
+    L.new(gi.outputs[0], dist.inputs["Mesh"])
+    if patch > 0:
+        pos = N.new("GeometryNodeInputPosition")
+        tn = N.new("ShaderNodeTexNoise"); tn.inputs["Scale"].default_value = patch_scale
+        tn.inputs["Detail"].default_value = 3
+        L.new(pos.outputs[0], tn.inputs["Vector"])
+        cmp_ = N.new("FunctionNodeCompare"); cmp_.data_type = "FLOAT"; cmp_.operation = "GREATER_THAN"
+        L.new(tn.outputs["Fac"], cmp_.inputs[0]); cmp_.inputs[1].default_value = patch
+        L.new(cmp_.outputs[0], dist.inputs["Selection"])
+    ci = N.new("GeometryNodeCollectionInfo")
+    ci.inputs["Collection"].default_value = coll_
+    ci.inputs["Separate Children"].default_value = True
+    ci.inputs["Reset Children"].default_value = True
+    ci.transform_space = "ORIGINAL"
+    iop = N.new("GeometryNodeInstanceOnPoints")
+    iop.inputs["Pick Instance"].default_value = True
+    L.new(dist.outputs["Points"], iop.inputs["Points"])
+    L.new(ci.outputs[0], iop.inputs["Instance"])
+    ri = N.new("FunctionNodeRandomValue"); ri.data_type = "INT"
+    _sid(ri.inputs, "Min_002").default_value = 0
+    _sid(ri.inputs, "Max_002").default_value = 100
+    ri.inputs["Seed"].default_value = seed + 3
+    L.new(_sid(ri.outputs, "Value_002"), iop.inputs["Instance Index"])
+    rr = N.new("FunctionNodeRandomValue"); rr.data_type = "FLOAT_VECTOR"
+    rr.inputs["Min"].default_value = (-0.12, -0.12, 0)
+    rr.inputs["Max"].default_value = (0.12, 0.12, 6.283)
+    rr.inputs["Seed"].default_value = seed + 1
+    e2r = N.new("FunctionNodeEulerToRotation")
+    L.new(rr.outputs["Value"], e2r.inputs[0])
+    L.new(e2r.outputs[0], iop.inputs["Rotation"])
+    rs = N.new("FunctionNodeRandomValue"); rs.data_type = "FLOAT"
+    _sid(rs.inputs, "Min_001").default_value = smin
+    _sid(rs.inputs, "Max_001").default_value = smax
+    rs.inputs["Seed"].default_value = seed + 2
+    L.new(_sid(rs.outputs, "Value_001"), iop.inputs["Scale"])
+    L.new(iop.outputs[0], go.inputs[0])
+    return ng
+
+
+def veg_patch(name, x0, x1, y0, y1, coll_, density, smin=0.7, smax=1.3, patch=0.0,
+              patch_scale=0.15, seed=0, z=None):
+    """Flat rectangle (following terrain) carrying instanced vegetation."""
+    nx = max(1, int((x1 - x0) / 10)); ny = max(1, int((y1 - y0) / 10))
+    verts, faces = [], []
+    for j in range(ny + 1):
+        for i in range(nx + 1):
+            x = x0 + (x1 - x0) * i / nx
+            y = y0 + (y1 - y0) * j / ny
+            verts.append((x, y, terrain_z(x, y) if z is None else z(x, y)))
+    for j in range(ny):
+        for i in range(nx):
+            a = j * (nx + 1) + i
+            faces.append((a, a + 1, a + nx + 2, a + nx + 1))
+    o = lib.mesh_from_pydata(name, verts, faces)
+    md = o.modifiers.new("veg", "NODES")
+    md.node_group = _scatter_group(name + "_ng", coll_, density, smin, smax, patch, patch_scale,
+                                   seed)
+    return o

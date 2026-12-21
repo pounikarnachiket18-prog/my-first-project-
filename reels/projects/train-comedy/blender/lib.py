@@ -92,11 +92,11 @@ def mat(name, color=(0.8, 0.8, 0.8), rough=0.5, metal=0.0, coat=0.0, emit=None,
     return m
 
 
-HAZE_COLOR = (0.78, 0.72, 0.62)
+HAZE_COLOR = (0.74, 0.6, 0.46)
 
 
 def add_haze(m, start=60.0, end=900.0, amount=0.75):
-    start, amount = start * 1.6, amount * 0.75
+    start, amount = start * 2.5, amount * 0.5
     """Aerial perspective: blend the surface toward haze color with camera distance."""
     nt = m.node_tree
     out = nt.nodes["Material Output"]

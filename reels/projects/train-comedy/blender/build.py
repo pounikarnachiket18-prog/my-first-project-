@@ -50,6 +50,23 @@ lib.set_coll(C_WORLD)
 OFFICE_POS = (-330.0, 260.0, 0.0)
 world.FLAT_SPOTS[:] = [(OFFICE_POS[0], OFFICE_POS[1], 30), (210, -160, 80)]
 world.ground()
+VEG = world.veg_protos()
+lib.set_coll(lib.coll("Vegetation"))
+# action side (+y): trampled earth where the passengers spill out, a bare spot where the
+# ticket lands, lush verge grass everywhere else
+_vp = world.veg_patch
+_vp("V_short_a", -46, -24.2, 4.7, 14, VEG["short"], 5, 0.7, 1.3, seed=11)
+_vp("V_short_b", -19.2, -1, 4.7, 14, VEG["short"], 5, 0.7, 1.3, seed=12)
+_vp("V_short_c", -24.2, -19.2, 8.2, 14, VEG["short"], 5, 0.7, 1.3, seed=13)
+_vp("V_grass_a", -230, -46, 5.3, 14, VEG["grass"], 11, 0.7, 1.35, patch=0.36, seed=21)
+_vp("V_grass_b", -1, 120, 4.8, 14, VEG["grass"], 11, 0.7, 1.35, patch=0.36, seed=22)
+_vp("V_grass_c", -230, 120, 14, 42, VEG["grass"], 9, 0.7, 1.4, patch=0.4, seed=23)
+_vp("V_dry_a", -230, 120, 42, 52, VEG["dry"], 7, 0.8, 1.5, patch=0.3, seed=24)
+# far side (-y): verge strip, then a mustard field in full bloom
+_vp("V_grass_d", -230, 120, -13.5, -10.1, VEG["grass"], 10, 0.7, 1.3, patch=0.35, seed=25)
+_vp("V_must_a", -230, 120, -62, -13.5, VEG["mustard"], 6, 0.75, 1.25, patch=0.18,
+    patch_scale=0.05, seed=26)
+lib.set_coll(C_WORLD)
 world.scatter_trees(protos, exclude=[(OFFICE_POS[0], OFFICE_POS[1], 20), (210, -160, 70)])
 world.village(210, -160)
 world.hills()
@@ -111,14 +128,15 @@ def loco_extra(f):
     s = f - FI
     c = loco_center(f)
     pivot = Vector((c - 10.0, 0, RAIL_TOP))
-    yaw = math.radians(12) * ease_out(s / 14)
+    yaw = math.radians(18) * ease_out(s / 16)
     pitch_up = (math.radians(5) * math.sin(math.pi * min(1, s / 9)) * (1 if s < 9 else 0)
                 - math.radians(1.2) * ease((s - 7) / 8))
-    roll = -math.radians(6) * ease_out((s - 3) / 14)
-    drop = -0.26 * ease((s - 6) / 6)
+    roll = -math.radians(10) * ease_out((s - 3) / 16) + math.radians(1.5) * math.sin(
+        max(0, s - 10) * 0.5) * math.exp(-max(0, s - 10) / 10)
+    drop = -0.45 * ease((s - 6) / 7)
     # front lifts: rotate about the rear pivot, nose up = negative Y rotation
     r = rot_about(pivot, Euler((roll, -pitch_up, yaw), "XYZ"))
-    return Matrix.Translation((0, 0.35 * ease_out(s / 16), drop)) @ r
+    return Matrix.Translation((0, 0.6 * ease_out(s / 16), drop)) @ r
 
 
 def coach_extra(i, f):
@@ -133,9 +151,14 @@ def coach_extra(i, f):
     roll = 0.0
     yaw = 0.0
     if i == 0:
-        roll = -math.radians(2.4) * ease_out(s / 10) + math.radians(1.2) * math.sin(s * 0.7) * \
+        roll = -math.radians(3.5) * ease_out(s / 10) + math.radians(1.5) * math.sin(s * 0.7) * \
             math.exp(-s / 8)
-        yaw = -math.radians(1.6) * ease_out(s / 12)
+        yaw = math.radians(2.2) * ease_out(s / 12)
+    elif i == 1:
+        yaw = -math.radians(1.6) * ease_out(s / 14)
+        roll = math.radians(1.2) * ease_out(s / 12)
+    elif i == 2:
+        yaw = math.radians(0.8) * ease_out(s / 16)
     pivot = Vector((c, 0, RAIL_TOP))
     return rot_about(pivot, Euler((roll, pitch, yaw), "XYZ"))
 
@@ -150,11 +173,15 @@ for f in range(-2, F_END + 3):
         key_vehicle(v, f, cc, coach_extra(i, f), wheel_angle=min(cc, stop_at) / v["wr"])
     # wagon: pushed forward and tipped away from the camera
     s = max(0, f - FI)
-    wx = 7.75 + 0.85 * (loco_center(f) - LOCO_C_IMPACT)
+    wx = 7.75 + 1.25 * max(0.0, loco_center(f) - LOCO_C_IMPACT)
     ex = None
     if s > 0:
-        ex = rot_about(Vector((wx, 1.6, RAIL_TOP)), Euler((math.radians(7) * ease_out(s / 12), 0,
-                       -math.radians(4) * ease_out(s / 14)), "XYZ"))
+        tip = math.radians(86) * ease_in(min(1.0, s / 15))
+        if s > 15:      # lands on its side, rocks once
+            tip -= math.radians(5) * math.sin((s - 15) * 0.6) * math.exp(-(s - 15) / 6)
+        ex = (Matrix.Translation((0, -0.9 * ease(s / 15), -0.28 * ease((s - 8) / 7))) @
+              rot_about(Vector((wx, -1.45, RAIL_TOP)), Euler((tip, 0, -math.radians(7) *
+                        ease_out(s / 14)), "XYZ")))
     key_vehicle(WAGON, f, wx, ex)
 # pantograph drops after impact
 pan = LOCO["panto"]
@@ -708,31 +735,83 @@ for f in range(106, 128):
     QM.keyframe_insert("scale", frame=f)
 lib.visible_only(QM, [(108, 126)], total=(-5, F_END + 10))
 
-# ---------------------------------------------------------------- dust & debris
+# ---------------------------------------------------------------- dust, sparks, debris, birds
+lib.set_coll(lib.coll("FX"))
+CAMFOLLOW = lib.empty("CAMFOLLOW")       # keyed to the active camera; dust cards face it
 NOSE_IMPACT = Vector((LOCO_C_IMPACT + 10.3, 0.4, 1.2))
 rnd = random.Random(42)
+DC = props.dust_card
+# main plume at the impact, billowing up and toward the field side
+for k in range(26):
+    f0 = FI + rnd.randint(0, 12)
+    pos = (NOSE_IMPACT.x + rnd.uniform(-5, 5), rnd.uniform(-3.0, 3.5), rnd.uniform(0.6, 2.2))
+    vel = (rnd.uniform(-1, 5), rnd.uniform(-2, 6), rnd.uniform(0.8, 3.0))
+    DC("DUST%d" % k, f0, pos, rnd.uniform(0.8, 1.6), rnd.uniform(4.0, 8.0), vel,
+       life=rnd.randint(90, 150), dens=rnd.uniform(0.6, 0.95), seed=k, target=CAMFOLLOW)
+# ploughed-up dust along the slewing loco and its bogies
 for k in range(16):
-    f0 = FI + rnd.randint(0, 10)
-    pos = (NOSE_IMPACT.x + rnd.uniform(-4, 2), rnd.uniform(-1.5, 3.0), rnd.uniform(0.5, 1.8))
-    vel = (rnd.uniform(-1, 4), rnd.uniform(0.5, 6), rnd.uniform(0.5, 2.5))
-    props.dust_puff("DUST%d" % k, f0, pos, rnd.uniform(0.4, 1.0), rnd.uniform(2.5, 5.0), vel,
-                    life=rnd.randint(70, 120), dens=rnd.uniform(0.6, 1.0), seed=k)
-# dust along the derailed loco's skidding bogie and under GEN1's jolt
-for k in range(10):
-    f0 = FI + 4 + k * 2
-    x = LOCO_C_IMPACT - 8 + k * 1.6
-    props.dust_puff("DUSTB%d" % k, f0, (x, 1.8, 0.6), 0.4, rnd.uniform(1.6, 2.8),
-                    (rnd.uniform(-0.5, 0.5), rnd.uniform(1, 3), 0.6), life=90, dens=0.7, seed=50 + k)
-for k in range(5):
+    f0 = FI + 3 + k
+    x = LOCO_C_IMPACT - 9 + k * 1.4
+    DC("DUSTB%d" % k, f0, (x, rnd.uniform(0.5, 3.5), 0.7), 0.6, rnd.uniform(2.2, 4.0),
+       (rnd.uniform(-0.5, 0.8), rnd.uniform(1, 4), 0.9), life=rnd.randint(80, 120), dens=0.7,
+       seed=50 + k, target=CAMFOLLOW)
+# the wagon slamming down on its side across the other line
+for k in range(12):
+    f0 = FI + 14 + rnd.randint(0, 5)
+    x = 9 + rnd.uniform(-7, 9)
+    DC("DUSTW%d" % k, f0, (x, -5.0 + rnd.uniform(-2, 1), 0.8), 0.8, rnd.uniform(3.0, 5.5),
+       (rnd.uniform(-1, 2), rnd.uniform(-4, -0.5), 1.2), life=rnd.randint(110, 180), dens=0.8,
+       seed=120 + k, target=CAMFOLLOW)
+# under GEN1's jolt
+for k in range(6):
     x = coach_center(0, FI + 20) + rnd.uniform(-9, 9)
-    props.dust_puff("DUSTC%d" % k, FI + 8 + k * 3, (x, 2.2, 0.5), 0.3, rnd.uniform(1.4, 2.2),
-                    (0, 2.0, 0.3), life=80, dens=0.5, seed=80 + k)
+    DC("DUSTC%d" % k, FI + 8 + k * 3, (x, 2.4, 0.6), 0.5, rnd.uniform(1.6, 2.6),
+       (0, 2.0, 0.4), life=80, dens=0.35, seed=80 + k, target=CAMFOLLOW)
 # small kicked-up dust where people and bags land
 for k, (x, y, f0) in enumerate(((A0.x + 0.5, 3.1, 276), (P2_REST.x, P2_REST.y, 290),
-                                 (A0.x - 0.3, 2.9, 300))):
-    props.dust_puff("DUSTL%d" % k, f0, (x, y, 0.4), 0.15, 0.7, (0, 0.4, 0.2), life=40, dens=0.5,
-                    seed=100 + k)
-props.debris("STONE", FI + 1, (NOSE_IMPACT.x - 1.5, 0.8, 0.7), n=36, seed=3, ground_fn=GROUND)
+                                 (A0.x - 0.3, 2.9, 300), (P2_REST.x, P2_REST.y, 327))):
+    DC("DUSTL%d" % k, f0, (x, y, 0.35), 0.15, 0.8, (0, 0.4, 0.2), life=45, dens=0.55,
+       seed=100 + k, target=CAMFOLLOW, rise=0.1)
+props.debris("STONE", FI + 1, (NOSE_IMPACT.x - 1.5, 0.8, 0.7), n=70, seed=3, ground_fn=GROUND,
+             spread=6.0)
+
+
+_LM = {}
+
+
+def loco_pt(f, local):
+    if f not in _LM:
+        sc.frame_set(f)
+        _LM[f] = LOCO["root"].matrix_world.copy()
+    return _LM[f] @ Vector(local)
+
+
+def wheel_emitter(f):
+    side = 0.84 if rnd.random() < 0.65 else -0.84
+    lx = rnd.uniform(4.3, 8.1) if rnd.random() < 0.7 else rnd.uniform(-8.1, -4.3)
+    p = loco_pt(f, (lx, side, 0.05))
+    return p, Vector((-1.0, math.copysign(0.6, side), 0.3))
+
+
+def panto_emitter(f):
+    return loco_pt(f, (5.15, rnd.uniform(-0.6, 0.6), 2.38)), Vector((0, 0, -0.3))
+
+
+def nose_emitter(f):
+    return loco_pt(f, (10.0, rnd.uniform(-1.2, 1.2), 0.6)), Vector((0.6, 0.3, 0.6))
+
+
+props.sparks("SPK_W", wheel_emitter, FI - 1, FI + 34, rate=9, seed=1, ground=0.45)
+props.sparks("SPK_P", panto_emitter, FI, FI + 7, rate=14, seed=2, ground=0.45,
+             speed=(2.0, 6.0))
+props.sparks("SPK_N", nose_emitter, FI, FI + 5, rate=16, seed=3, ground=0.45, speed=(4, 11))
+# crows on the low-tension line take off at the bang
+for k in range(14):
+    x = -24 + k * 3.1 + rnd.uniform(-0.8, 0.8)
+    u = (x + 25) / 45.0
+    perch = (x, 34 + rnd.choice((-0.7, 0.0, 0.7)), 8.25 - 0.8 * math.sin(math.pi * u) + 0.1)
+    hd = Vector((rnd.uniform(-0.6, 0.6), 1.0, 0)).normalized()
+    props.bird("CROW%d" % k, perch, FI + 3 + rnd.randint(0, 8), (hd.x, hd.y), seed=k)
 
 # ---------------------------------------------------------------- office + official
 lib.set_coll(lib.coll("Office"))
@@ -811,6 +890,7 @@ for f, v in ((455, 0.35), (458, 1.0), (468, 1.0), (471, 0.35)):
 # ---------------------------------------------------------------- cameras
 lib.set_coll(lib.coll("Cameras"))
 SHOTS = []
+SHOT_FNS = []
 
 
 def shake(f, f0, amp, decay=12.0, seed=1):
@@ -855,6 +935,7 @@ def shot(name, a, b, fn, lens=30, fstop=None, focus=None):
     m = sc.timeline_markers.new(name, frame=a)
     m.camera = co
     SHOTS.append((name, a, b))
+    SHOT_FNS.append((name, a, b, fn))
     return co
 
 
@@ -918,18 +999,24 @@ def s07(f):
 
 
 def s08(f):
-    sh, r = shake(f, FI, 0.35, decay=10, seed=4)
-    loc = Vector((-9.0, 27.0, 4.2)) + sh
-    tgt = Vector((-1.0, 0.0, 1.8))
-    return loc, tgt, r
+    # drone: high and behind the train, diving toward the impact as it happens
+    t = ease((f - 220) / 26)
+    sh, r = shake(f, FI, 0.25, decay=9, seed=4)
+    loc = Vector((lerp(-46, -20, t), lerp(34, 24, t), lerp(42, 17, t))) + sh + handheld(f, 0.15, 61)
+    tgt = Vector((lerp(-2, 6, t), lerp(-1, 1, t), 0.5))
+    return loc, tgt, r * 0.5 + lerp(0.08, 0.0, t)
 
 
 def s09(f):
-    sh, r = shake(f, 238, 0.12, decay=14, seed=7)
-    c = g1(f)
-    loc = Vector((c + 7.5, 5.6, 0.75)) + sh
-    tgt = Vector((c + 3.0, 0.0, 2.3))
-    return loc, tgt, r
+    # drone orbit: swings round the front of the wreck, revealing loco, wagon and coaches
+    t = ease((f - 246) / 18)
+    ang = math.radians(lerp(25, 78, t))
+    cen = Vector((2.0, 1.0, 0.0))
+    rad = lerp(30, 24, t)
+    loc = cen + Vector((rad * math.cos(ang), rad * math.sin(ang), lerp(15, 9, t)))
+    loc += handheld(f, 0.12, 71)
+    tgt = Vector((lerp(0, -6, t), lerp(0, 1.5, t), 1.2))
+    return loc, tgt, lerp(-0.06, 0.0, t)
 
 
 def s10(f):
@@ -982,14 +1069,23 @@ shot("S03_aerial", 60, 108, s03, lens=26)
 shot("S04_window", 108, 126, s04, lens=32, fstop=2.8)
 shot("S05_swoop", 126, 156, s05, lens=22)
 shot("S06_office", 156, 204, s06, lens=32, fstop=2.8)
-shot("S07_approach", 204, 224, s07, lens=30)
-shot("S08_impact", 224, 250, s08, lens=30)
-shot("S09_jolt", 250, 264, s09, lens=22)
+shot("S07_approach", 204, 220, s07, lens=30)
+shot("S08_drone_dive", 220, 246, s08, lens=26)
+shot("S09_drone_orbit", 246, 264, s09, lens=22)
 shot("S10_chaos", 264, 300, s10, lens=22)
 shot("S11_ticket", 300, 324, s11, lens=50, fstop=1.8)
 shot("S12_sasta", 324, 360, s12, lens=28, fstop=5.6)
 shot("S13_wrongcase", 360, 410, s13, lens=55, fstop=2.2)
 shot("S14_babu", 410, 482, s14, lens=42, fstop=2.8)
+
+for f in range(-2, F_END + 3):
+    cur = SHOT_FNS[0][3]
+    for (nm, a_, b_, fn_) in SHOT_FNS:
+        if a_ <= f:
+            cur = fn_
+    CAMFOLLOW.location = Vector(cur(max(-1, min(f, F_END)))[0])
+    CAMFOLLOW.keyframe_insert("location", frame=f)
+lib.set_interp(CAMFOLLOW, "CONSTANT")
 
 # ---------------------------------------------------------------- render settings
 sc.render.engine = "CYCLES"

@@ -503,3 +503,211 @@ def _uv_front(o, flip=False):
         nt.links.new(sep.outputs[2], comb.inputs[1])
         nt.links.new(comb.outputs[0], img.inputs["Vector"])
         img.extension = "EXTEND"
+
+
+# ------------------------------------------------------------------ FX v2: cards, sparks, birds
+def dust_card_material():
+    m = bpy.data.materials.get("dustcard")
+    if m:
+        return m
+    m = bpy.data.materials.new("dustcard")
+    m.use_nodes = True
+    nt = m.node_tree
+    N, L = nt.nodes, nt.links
+    N.remove(N["Principled BSDF"])
+    out = N["Material Output"]
+    oi = N.new("ShaderNodeObjectInfo")
+    tc = N.new("ShaderNodeTexCoord")
+    # radial falloff on the card (object coords span -1..1)
+    sep = N.new("ShaderNodeSeparateXYZ")
+    L.new(tc.outputs["Object"], sep.inputs[0])
+    cx = N.new("ShaderNodeCombineXYZ")
+    L.new(sep.outputs["X"], cx.inputs["X"]); L.new(sep.outputs["Y"], cx.inputs["Y"])
+    ln = N.new("ShaderNodeVectorMath"); ln.operation = "LENGTH"
+    L.new(cx.outputs[0], ln.inputs[0])
+    fall = N.new("ShaderNodeMapRange"); fall.interpolation_type = "SMOOTHSTEP"
+    L.new(ln.outputs["Value"], fall.inputs["Value"])
+    fall.inputs["From Min"].default_value = 1.0
+    fall.inputs["From Max"].default_value = 0.15
+    # billowing noise; evolves with the object's colour.r (keyed over its life)
+    sepc = N.new("ShaderNodeSeparateColor")
+    L.new(oi.outputs["Color"], sepc.inputs[0])
+    w = N.new("ShaderNodeMath"); w.operation = "MULTIPLY_ADD"
+    L.new(sepc.outputs[0], w.inputs[0]); w.inputs[1].default_value = 2.5
+    L.new(oi.outputs["Random"], w.inputs[2])
+    w2 = N.new("ShaderNodeMath"); w2.operation = "MULTIPLY"
+    L.new(oi.outputs["Random"], w2.inputs[0]); w2.inputs[1].default_value = 37.0
+    wsum = N.new("ShaderNodeMath"); wsum.operation = "ADD"
+    L.new(w.outputs[0], wsum.inputs[0]); L.new(w2.outputs[0], wsum.inputs[1])
+    nz = N.new("ShaderNodeTexNoise"); nz.noise_dimensions = "4D"
+    nz.inputs["Scale"].default_value = 1.4
+    nz.inputs["Detail"].default_value = 6
+    nz.inputs["Roughness"].default_value = 0.6
+    L.new(tc.outputs["Object"], nz.inputs["Vector"]); L.new(wsum.outputs[0], nz.inputs["W"])
+    shp = N.new("ShaderNodeMapRange")
+    L.new(nz.outputs["Fac"], shp.inputs["Value"])
+    shp.inputs["From Min"].default_value = 0.32
+    shp.inputs["From Max"].default_value = 0.68
+    a1 = N.new("ShaderNodeMath"); a1.operation = "MULTIPLY"
+    L.new(fall.outputs["Result"], a1.inputs[0]); L.new(shp.outputs["Result"], a1.inputs[1])
+    a2 = N.new("ShaderNodeMath"); a2.operation = "MULTIPLY"; a2.use_clamp = True
+    L.new(a1.outputs[0], a2.inputs[0]); L.new(oi.outputs["Alpha"], a2.inputs[1])
+    col = (0.78, 0.63, 0.45, 1)
+    dif = N.new("ShaderNodeBsdfDiffuse"); dif.inputs["Color"].default_value = col
+    tl = N.new("ShaderNodeBsdfTranslucent"); tl.inputs["Color"].default_value = (0.95, 0.75, 0.5, 1)
+    em = N.new("ShaderNodeEmission"); em.inputs["Color"].default_value = col
+    em.inputs["Strength"].default_value = 0.35
+    m1 = N.new("ShaderNodeMixShader"); m1.inputs["Fac"].default_value = 0.4
+    L.new(dif.outputs[0], m1.inputs[1]); L.new(tl.outputs[0], m1.inputs[2])
+    ad = N.new("ShaderNodeAddShader")
+    L.new(m1.outputs[0], ad.inputs[0]); L.new(em.outputs[0], ad.inputs[1])
+    tr = N.new("ShaderNodeBsdfTransparent")
+    ms = N.new("ShaderNodeMixShader")
+    L.new(a2.outputs[0], ms.inputs["Fac"])
+    L.new(tr.outputs[0], ms.inputs[1]); L.new(ad.outputs[0], ms.inputs[2])
+    L.new(ms.outputs[0], out.inputs["Surface"])
+    try:
+        m.cycles.emission_sampling = "NONE"
+    except Exception:
+        pass
+    return m
+
+
+_CARD_MESH = {}
+
+
+def _card_mesh():
+    if "m" not in _CARD_MESH:
+        me = bpy.data.meshes.new("dustcard")
+        me.from_pydata([(-1, -1, 0), (1, -1, 0), (1, 1, 0), (-1, 1, 0)], [], [(0, 1, 2, 3)])
+        me.materials.append(dust_card_material())
+        _CARD_MESH["m"] = me
+    return _CARD_MESH["m"]
+
+
+def dust_card(name, f0, pos, r0, r1, vel=(0, 0, 0), life=60, dens=1.0, seed=0, target=None,
+              rise=0.4):
+    """Camera-facing billboard dust puff that grows, drifts, rises and fades."""
+    o = bpy.data.objects.new(name, _card_mesh())
+    lib.link(o)
+    o.visible_shadow = False
+    if target is not None:
+        c = o.constraints.new("DAMPED_TRACK")
+        c.target = target
+        c.track_axis = "TRACK_Z"
+    lib.key_vis(o, 0, False)
+    lib.key_vis(o, f0, True)
+    lib.key_vis(o, f0 + life + 1, False)
+    for k in range(0, life + 1, 2):
+        t = k / life
+        r = r0 + (r1 - r0) * (1 - (1 - t) ** 2.4)
+        o.scale = (r, r, r)
+        drag = (1 - math.exp(-3 * t)) / 3
+        o.location = (pos[0] + vel[0] * drag * life / 30, pos[1] + vel[1] * drag * life / 30,
+                      max(r * 0.45, pos[2] + vel[2] * drag * life / 30 + rise * r * t))
+        a = dens * (min(1.0, t * 7) * (1 - t) ** 1.2)
+        o.color = (min(1.0, t), 1, 1, a)
+        o.keyframe_insert("scale", frame=f0 + k)
+        o.keyframe_insert("location", frame=f0 + k)
+        o.keyframe_insert("color", frame=f0 + k)
+    return o
+
+
+def spark_material():
+    m = mat("spark", (1.0, 0.5, 0.1), rough=0.5, emit=(1.0, 0.55, 0.15), emit_strength=60)
+    try:
+        m.cycles.emission_sampling = "NONE"
+    except Exception:
+        pass
+    return m
+
+
+def sparks(name, emitter, f0, f1, rate=4.0, seed=0, ground=0.4, speed=(3.0, 9.0), spread=None,
+           life=(5, 12)):
+    """Ballistic glowing sparks. emitter(f) -> (pos Vector, base_dir Vector). Motion blur
+    turns each tiny sphere into a streak."""
+    rnd = random.Random(seed)
+    sm = spark_material()
+    me = bpy.data.meshes.new(name)
+    bm = bmesh.new()
+    bmesh.ops.create_icosphere(bm, subdivisions=1, radius=0.018)
+    bm.to_mesh(me); bm.free()
+    me.materials.append(sm)
+    k = 0
+    acc = 0.0
+    g = 9.81 / 900.0
+    for f in range(f0, f1):
+        fall_off = 1.0 - (f - f0) / max(1, f1 - f0)
+        acc += rate * fall_off
+        while acc >= 1.0:
+            acc -= 1.0
+            pos, base = emitter(f)
+            o = bpy.data.objects.new("%s%d" % (name, k), me)
+            lib.link(o)
+            o.visible_shadow = False
+            k += 1
+            sp = rnd.uniform(*speed) / 30.0
+            d = Vector(base).normalized()
+            d = (d + Vector((rnd.gauss(0, 0.5), rnd.gauss(0, 0.5), abs(rnd.gauss(0.4, 0.4)))))
+            d.normalize()
+            v = d * sp
+            p = Vector(pos)
+            ln = rnd.randint(*life)
+            lib.key_vis(o, 0, False)
+            lib.key_vis(o, f, True)
+            lib.key_vis(o, f + ln, False)
+            for s in range(ln + 1):
+                o.location = p
+                o.keyframe_insert("location", frame=f + s)
+                p = p + v
+                v = v - Vector((0, 0, g))
+                if p.z < ground and v.z < 0:
+                    p.z = ground
+                    v = Vector((v.x * 0.5, v.y * 0.5, -v.z * 0.3))
+    return k
+
+
+def bird(name, perch, f_go, heading, seed=0, f_end=480):
+    """A crow that sits on a wire and flaps away at f_go along `heading` (xy unit vector)."""
+    rnd = random.Random(seed)
+    blk = mat("crow", (0.015, 0.015, 0.018), rough=0.5, sheen=0.3)
+    beak = mat("crowbeak", (0.05, 0.04, 0.03), rough=0.4)
+    root = lib.empty(name)
+    body = sphere(name + "_b", 0.09, (0, 0, 0), blk, scale=(1.0, 2.0, 0.9), parent=root,
+                  segs=10, rings=6)
+    sphere(name + "_h", 0.06, (0, 0.17, 0.05), blk, parent=root, segs=10, rings=6)
+    cyl(name + "_k", 0.02, 0.06, (0, 0.24, 0.05), beak, axis="Y", r2=0.002, parent=root, verts=6)
+    lib.box(name + "_t", (0.09, 0.14, 0.01), (0, -0.22, 0.0), blk, parent=root)
+    wings = []
+    for sx in (-1, 1):
+        piv = lib.empty(name + "_wp%d" % sx, (sx * 0.06, 0.02, 0.04), root)
+        lib.box(name + "_w%d" % sx, (0.32, 0.14, 0.012), (sx * 0.16, 0, 0), blk, parent=piv)
+        wings.append((piv, sx))
+    hx, hy = heading
+    yaw0 = math.atan2(-hx, hy)
+    p = Vector(perch)
+    climb = rnd.uniform(0.9, 1.4)
+    turn = rnd.uniform(-0.5, 0.5)
+    sp = rnd.uniform(5.5, 8.0) / 30.0
+    flap_rate = rnd.uniform(0.9, 1.2)
+    for f in range(max(0, f_go - 2), f_end + 1, 1):
+        t = f - f_go
+        if t <= 0:
+            root.location = p
+            root.rotation_euler = (0, 0, yaw0)
+            for piv, sx in wings:
+                piv.rotation_euler = (0, -sx * 1.25, 0)     # folded down
+                piv.keyframe_insert("rotation_euler", frame=f)
+        else:
+            yaw = yaw0 + turn * min(1.0, t / 40)
+            hd = Vector((-math.sin(yaw), math.cos(yaw), 0))
+            p = p + hd * sp * min(1.0, t / 6) + Vector((0, 0, sp * climb * math.exp(-t / 50)))
+            root.location = p
+            root.rotation_euler = (-0.25 * math.exp(-t / 30), 0, yaw)
+            ang = 0.9 * math.sin(t * flap_rate * 1.9)
+            for piv, sx in wings:
+                piv.rotation_euler = (0, sx * ang, 0)
+                piv.keyframe_insert("rotation_euler", frame=f)
+        root.keyframe_insert("location", frame=f)
+        root.keyframe_insert("rotation_euler", frame=f)
+    return root
