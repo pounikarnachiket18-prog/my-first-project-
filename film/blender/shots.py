@@ -453,6 +453,7 @@ def main():
         import json; S_=next(x for x in json.load(open(a.edl))['shots'] if x['id']==a.id)['src']; sc.render.use_motion_blur=not(a.id[0]=='A' or a.id in('B2','B4','C1','C2','C5','C6','F3')); os.makedirs(a.out,exist_ok=True)
         if a.threads: sc.render.threads_mode='FIXED'; sc.render.threads=a.threads
         ks=range(0,len(S_),a.still) if a.still else range(len(S_))
+        if os.environ.get('REV'): ks=list(ks)[::-1]
         for k in ks:
             p=f'{a.out}/{a.id}_{k:04d}.png'
             if os.path.exists(p): continue
