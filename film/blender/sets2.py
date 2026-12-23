@@ -11,7 +11,26 @@ PAL=dict(
  morning=dict(zen=(.09,.20,.46),hor=[(.98,.78,.56),(.62,.62,.66),(.28,.42,.66)],lo=(.30,.33,.42),hi=(1.4,1.15,.92),hz=(.62,.54,.47),key=((66,0,140),4.6,(1,.80,.56)),st=.95))
 CUR={}
 def sky(p,rot=None,k=1.,st=False):
-    q=PAL[p]; CUR.clear(); CUR.update(q); world(zen=q['zen'],horizon=q['hor'],strength=q['st']*k); r,e,c=q['key']; s=sun(rot or r,e*k,c,1.2); st and stars(); return s
+    q=PAL[p]; CUR.clear(); CUR.update(q); world(zen=q['zen'],horizon=q['hor'],strength=q['st']*k); cirrus(q); r,e,c=q['key']; s=sun(rot or r,e*k,c,1.2); st and stars(); return s
+def cirrus(q,amt=.62):
+    """High wind-drawn cloud painted into the sky dome so no frame has an empty upper half."""
+    nt=bpy.context.scene.world.node_tree; N=nt.nodes.new; L=nt.links.new; bg=nt.nodes['Background']; src=bg.inputs[0].links[0].from_socket; tc=N('ShaderNodeTexCoord'); sp=N('ShaderNodeSeparateXYZ'); L(tc.outputs['Generated'],sp.inputs[0])
+    def M(op,a,b): m=N('ShaderNodeMath'); m.operation=op; [L(v,m.inputs[i]) if hasattr(v,'links') else setattr(m.inputs[i],'default_value',v) for i,v in enumerate((a,b))]; return m.outputs[0]
+    def mr(x,a,b,c,d): r=N('ShaderNodeMapRange'); r.interpolation_type='SMOOTHSTEP'; [setattr(r.inputs[i+1],'default_value',v) for i,v in enumerate((a,b,c,d))]; L(x,r.inputs[0]); return r.outputs[0]
+    z=M('ADD',M('MAXIMUM',sp.outputs[2],0.),.10); cb=N('ShaderNodeCombineXYZ'); u=M('DIVIDE',sp.outputs[0],z); v=M('DIVIDE',sp.outputs[1],z); L(M('ADD',M('MULTIPLY',u,.8),M('MULTIPLY',v,.6)),cb.inputs[0]); L(M('MULTIPLY',M('SUBTRACT',M('MULTIPLY',v,.8),M('MULTIPLY',u,.6)),2.6),cb.inputs[1])
+    def no(sc,d,ds,rg=.6): n=N('ShaderNodeTexNoise'); n.inputs['Scale'].default_value=sc; n.inputs['Detail'].default_value=d; n.inputs['Roughness'].default_value=rg; n.inputs['Distortion'].default_value=ds; L(cb.outputs[0],n.inputs['Vector']); return n.outputs[0]
+    a=M('MULTIPLY',mr(no(.75,10,.9,.66),.46,.74,0,1),mr(no(.28,4,.3),.40,.62,.10,1)); a=M('MULTIPLY',a,mr(sp.outputs[2],.03,.20,0,amt)); x=N('ShaderNodeMix'); x.data_type='RGBA'; L(a,x.inputs[0]); L(src,x.inputs[6]); x.inputs[7].default_value=(*[.35*l+.75*h for l,h in zip(q['lo'],q['hi'])],1); L(x.outputs[2],bg.inputs[0])
+def board(o):   # upright, mutually parallel cards: never cut through each other
+    c=o.constraints.new('COPY_ROTATION'); c.target=bpy.context.scene.camera; c.use_y=False
+def only(l,*roots):
+    """Fill light that touches only the named models, not the ground."""
+    c=bpy.data.collections.new('lk'); [c.objects.link(o) for r in roots for o in [r]+list(r.children_recursive) if o.type=='MESH']; l.light_linking.receiver_collection=c; return l
+def camo3(name,cols,scale=.55,rough=.72):
+    """Hand-sprayed three-tone vehicle camouflage with dust on lower panels."""
+    MATS.pop(name,None); m=mat(name,cols[0],rough); nt=m.node_tree; b=nt.nodes['Principled BSDF']; N=nt.nodes.new; L=nt.links.new; tc=N('ShaderNodeTexCoord'); src=None
+    for i,(c,off,lo) in enumerate(((cols[1],0,.53),(cols[2],37,.60))):
+        mp=N('ShaderNodeVectorMath'); mp.operation='ADD'; mp.inputs[1].default_value=(off,off*.7,off*.3); L(tc.outputs['Object'],mp.inputs[0]); n=N('ShaderNodeTexNoise'); n.inputs['Scale'].default_value=scale; n.inputs['Detail'].default_value=3; n.inputs['Distortion'].default_value=.6; L(mp.outputs[0],n.inputs['Vector']); r=N('ShaderNodeMapRange'); r.inputs[1].default_value=lo; r.inputs[2].default_value=lo+.022; L(n.outputs[0],r.inputs[0]); x=N('ShaderNodeMix'); x.data_type='RGBA'; x.inputs[6].default_value=(*cols[0],1); x.inputs[7].default_value=(*c,1); L(r.outputs[0],x.inputs[0]); src and L(src,x.inputs[6]); src=x.outputs[2]
+    L(src,b.inputs['Base Color']); return m
 def fin(d,h=None,col=None): haze(col or CUR['hz'],d,h)
 # ------------------------------------------------------------------ clouds and glow
 def cu_mat(k,alpha=1.,hd=9000.,near=40.,fog=False):
@@ -23,10 +42,10 @@ def cu_mat(k,alpha=1.,hd=9000.,near=40.,fog=False):
     nf=N('ShaderNodeMapRange'); nf.inputs[1].default_value=near*.3; nf.inputs[2].default_value=near*2.2; nf.inputs[4].default_value=alpha; L(cd.outputs[2],nf.inputs[0]); L(nf.outputs[0],nt.nodes['FADE'].inputs[1]); MATS[n]=m; return m
 def cu(loc,w,k=0,alpha=1.,par=None,hd=9000.,flip=False,near=40.):
     h=w*232/384; f=(1,0) if flip else (0,1); o=mesh('cu',[(-w/2,-h*.2,0),(w/2,-h*.2,0),(w/2,h*.8,0),(-w/2,h*.8,0)],[(0,1,2,3)],cu_mat(k%8,alpha,hd,near),par,False,loc,uv=[(f[0],0),(f[1],0),(f[1],1),(f[0],1)])
-    c=o.constraints.new('TRACK_TO'); c.target=bpy.context.scene.camera; c.track_axis='TRACK_Z'; c.up_axis='UP_Y'; o.visible_shadow=False; o.visible_diffuse=False; o.visible_glossy=False; return o
+    board(o); o.visible_shadow=False; o.visible_diffuse=False; o.visible_glossy=False; return o
 def fog(loc,w,k=0,alpha=.5,hd=6000.,near=20.,flip=False):
     h=w*384/1024; f=(1,0) if flip else (0,1); o=mesh('fog',[(-w/2,-h*.38,0),(w/2,-h*.38,0),(w/2,h*.62,0),(-w/2,h*.62,0)],[(0,1,2,3)],cu_mat(k%4,alpha,hd,near,True),None,False,loc,uv=[(f[0],0),(f[1],0),(f[1],1),(f[0],1)])
-    c=o.constraints.new('TRACK_TO'); c.target=bpy.context.scene.camera; c.track_axis='TRACK_Z'; c.up_axis='UP_Y'; o.visible_shadow=False; o.visible_diffuse=False; o.visible_glossy=False; return o
+    board(o); o.visible_shadow=False; o.visible_diffuse=False; o.visible_glossy=False; return o
 def glow(loc,size,col=(1,.8,.5),k=1.,par=None):
     """Additive light bloom around a lamp in hazy air."""
     n='wispglow%.2f%.2f%.2f_%.2f'%(*col,k)
@@ -46,9 +65,13 @@ class Sky2:
         q=PAL[p]; s.sea=cloud_sea(size=size,n=500,seed=seed,z=z-120,h=300,col=(.80,.84,.92) if p=='night' else (.9,.88,.88),emit=tuple(c*.55 for c in q['lo'])); s.sea.visible_shadow=False; deck_mat(s.sea.data.materials[0],q)
         if md is not None: moon(md,21000,msize,5.)
         sx=1 if axis[0]>=0 else -1
+        ma=99 if md is None else math.atan2(md[1],sx*md[0])
         for i in range(far):   # cumulus standing out of the deck
-            d=r.uniform(.04,1)**1.25*6200; a=r.uniform(-1.25,1.25) if i%4 else r.uniform(-3.1,3.1); c=(sx*d*math.cos(a),d*math.sin(a)); w=r.uniform(500,1150)*(1+.35*d/6200); cu((c[0],c[1],r.uniform(-20,70)),w,int(r.integers(0,8)),1.,s.sea,9000,bool(r.random()<.5),260)
-        for i in range(towers): a=r.uniform(-1.4,1.4); d=r.uniform(3200,6800); cu((sx*d*math.cos(a),d*math.sin(a),240),r.uniform(2000,3200),(1,2,4,5,6)[i%5],1.,s.sea,9000,i%2==0,400)
+            d=r.uniform(.04,1)**1.25*6200; a=r.uniform(-1.25,1.25) if i%4 else r.uniform(-3.1,3.1); c=(sx*d*math.cos(a),d*math.sin(a)); w=r.uniform(500,1150)*(1+.35*d/6200)*(.45 if abs(a-ma)<.45 else 1); cu((c[0],c[1],r.uniform(-20,70)),w,int(r.integers(0,8)),1.,s.sea,9000,bool(r.random()<.5),260)
+        for i in range(towers):
+            a=r.uniform(-1.4,1.4); d=r.uniform(3200,6800)
+            if abs(a-ma)<.52: continue   # keep the moon clear
+            cu((sx*d*math.cos(a),d*math.sin(a),240),r.uniform(1300,2300),(1,2,4,5,6)[i%5],1.,s.sea,9000,i%2==0,400)
         for i in range(near): p_=Vector((sx*r.uniform(*nspan),r.uniform(*ny),r.uniform(*nz))); s.w.append((cu(p_,r.uniform(*nw),int(r.integers(0,8)),nalpha,None,9000,i%2==0,45),p_))
     def upd(s,f):
         d=s.ax*(-s.v*f/24); s.sea.location=d; key(s.sea,f)
@@ -174,7 +197,7 @@ def tarmac(name,col,wet=.34,scale=1.):
     def mr(x,a,b_,c,d): q=N('ShaderNodeMapRange'); q.inputs[1].default_value=a; q.inputs[2].default_value=b_; q.inputs[3].default_value=c; q.inputs[4].default_value=d; L(x,q.inputs[0]); return q.outputs[0]
     def mu(x,y): q=N('ShaderNodeMath'); q.operation='MULTIPLY'; L(x,q.inputs[0]); L(y,q.inputs[1]); return q.outputs[0]
     big=mr(no(.09*scale),.35,.65,.72,1.22); mid=mr(no(1.3*scale,8),.3,.7,.78,1.18); fin_=mr(no(28.,4),.3,.7,.72,1.25); v=N('ShaderNodeTexVoronoi'); v.feature='DISTANCE_TO_EDGE'; v.inputs['Scale'].default_value=.22; dn=N('ShaderNodeVectorMath'); dn.operation='ADD'; n2=N('ShaderNodeTexNoise'); n2.inputs['Scale'].default_value=.8; L(g.outputs['Position'],n2.inputs['Vector']); L(g.outputs['Position'],dn.inputs[0]); L(n2.outputs[1],dn.inputs[1]); L(dn.outputs[0],v.inputs['Vector']); cr=mr(v.outputs[0],.0,.010,.45,1.)
-    w=mr(no(.16,5),.5+.18*(.5-wet),.60+.18*(.5-wet),0.,1.); dk=mr(w,0,1,1,.62); k=mu(mu(mu(big,mid),mu(fin_,cr)),dk); sc=N('ShaderNodeVectorMath'); sc.operation='SCALE'; sc.inputs[0].default_value=col; L(k,sc.inputs['Scale']); L(sc.outputs[0],b.inputs['Base Color']); L(mr(w,0,1,.72,.16),b.inputs['Roughness']); bp=N('ShaderNodeBump'); bp.inputs['Strength'].default_value=.25; bp.inputs['Distance'].default_value=.01; L(fin_,bp.inputs['Height']); L(bp.outputs[0],b.inputs['Normal']); return m
+    w=mr(no(.16,5),.5+.18*(.5-wet),.60+.18*(.5-wet),0.,1. if wet>-.5 else 0.); dk=mr(w,0,1,1,.62); k=mu(mu(mu(big,mid),mu(fin_,cr)),dk); sc=N('ShaderNodeVectorMath'); sc.operation='SCALE'; sc.inputs[0].default_value=col; L(k,sc.inputs['Scale']); L(sc.outputs[0],b.inputs['Base Color']); L(mr(w,0,1,.72,.16),b.inputs['Roughness']); bp=N('ShaderNodeBump'); bp.inputs['Strength'].default_value=.25; bp.inputs['Distance'].default_value=.01; L(fin_,bp.inputs['Height']); L(bp.outputs[0],b.inputs['Normal']); return m
 def soil(name,col,col2=None,bump=.6):
     """Multi-scale earth/grass ground: patches, clods, fine grit."""
     MATS.pop(name,None); m=mat(name,col,.95); nt=m.node_tree; b=nt.nodes['Principled BSDF']; b.inputs['Specular IOR Level'].default_value=.15; N=nt.nodes.new; L=nt.links.new; g=N('ShaderNodeNewGeometry'); O=[]
@@ -231,9 +254,9 @@ def lamp_post(x,y,z=0.,on=True,yaw=0,E=700):
 def windsock(x,y):
     cyl('ws',(x,y,0),(x,y,7),.07,.05,mat('wht',(.7,.7,.68),.4)); [cyl('sk',(x+.6*k,y+.05*k*k,6.8-.04*k*k),(x+.6*k+.6,y+.05*(k+1)**2,6.8-.04*(k+1)**2),.42-.05*k,.37-.05*k,mat('cone',(.75,.16,.02),.6) if k%2==0 else mat('wht',(.7,.7,.68),.4),None,14,False) for k in range(5)]
 # ------------------------------------------------------------------ air base
-def base2(country='in',near=(0,196),floods=1.,p='blue',rot=None,k=1.):
+def base2(country='in',near=(0,196),floods=1.,wet=True,p='blue',rot=None,k=1.):
     """Fictional composite air base built over the old layout: runway y=0, taxiway y=95, apron y 140-235, hangar line facing -Y."""
-    tarmac('asph',(.060,.061,.066)); soil('grass_'+country,(.10,.11,.045) if country=='in' else (.17,.145,.085),(.085,.075,.045) if country=='in' else (.115,.10,.06)); tarmac('apron',(.17,.168,.160),.30,.8); IN=country=='in'; sets.hangar,h0=lambda *a,**q:None,sets.hangar; sets.tower,t0=lambda *a,**q:None,sets.tower; sets.mast,m0=lambda *a,**q:None,sets.mast
+    tarmac('asph',(.060,.061,.066),.34 if country=='in' and wet else -.6); soil('grass_'+country,(.10,.11,.045) if country=='in' else (.17,.145,.085),(.085,.075,.045) if country=='in' else (.115,.10,.06)); tarmac('apron',(.17,.168,.160),-.35,.8); IN=country=='in'; sets.hangar,h0=lambda *a,**q:None,sets.hangar; sets.tower,t0=lambda *a,**q:None,sets.tower; sets.mast,m0=lambda *a,**q:None,sets.mast
     airbase(country); sets.hangar,sets.tower,sets.mast=h0,t0,m0; asp=rw_mat(); wh=mat('mkw',(.62,.62,.60),.7,noise=.25,nscale=.8); ye=mat('mky',(.62,.42,.03),.7,noise=.2); rd=mat('mkr',(.5,.03,.02),.7,noise=.2)
     col=(.30,.34,.36) if IN else (.42,.37,.27); 
     for i,x in enumerate((-150,-92,-34,24,82,140,198)): big_hangar(x,246,-90,50,44,13,col if i%2 else tuple(c*.82 for c in col),lit=5200*floods)
@@ -295,14 +318,7 @@ sets.person=person_compat; sets.trees=trees2
 # ------------------------------------------------------------------ compound (fictional composite)
 def compound2(z,x0=0,y0=0,lit=1.):
     """Walled hill compound: flat-roofed blocks, verandahs, courtyard, gate, watch posts, vehicles, generator, water tank."""
-    r=np.random.default_rng(12); w=mat('cwall',(.40,.34,.26),.92,noise=.22,nscale=.5,bump=.3); d=(MATS.get('cdirt') or soil('cdirt',(.135,.108,.072),(.095,.078,.052))); st=mat('steel',(.25,.26,.27),.5,.6); R=empty('cmp',None,(x0,y0,z)); box('pad',(0,0,-1.0),(149,111,1.8),mat('cretain',(.24,.21,.17),.95,noise=.35,nscale=.3,bump=.5),R,.3); a_,b_=75,56; V=[];n_=0; ring=[(-a_,-b_),(a_,-b_),(a_,b_),(-a_,b_)]; pts=[]
-    for i in range(4):
-        p,q=np.array(ring[i],float),np.array(ring[(i+1)%4],float)
-        for t in np.linspace(0,1,40,endpoint=False): pts.append(p+(q-p)*t)
-    N_=len(pts); L_=7; hs=np.random.default_rng(3)
-    for l in range(L_+1):
-        for p in pts: u=l/L_; o_=p/np.linalg.norm(p); V.append((*(p*(1.0+.0*u)+o_*(46*u+ (2.5*hs.normal() if 0<l else 0))),-.1-17*u**1.15+(1.1*hs.normal() if 0<l<L_ else 0)))
-    mesh('emb',V,[(l*N_+i,(l+1)*N_+i,(l+1)*N_+(i+1)%N_,l*N_+(i+1)%N_) for l in range(L_) for i in range(N_)],mat('embm',(.105,.10,.055),.95,noise=.5,nscale=.35,bump=.8),R); mesh('gd',rect(0,0,150,112,.12),[(0,1,2,3)],d,R,False)
+    r=np.random.default_rng(12); w=mat('cwall',(.40,.34,.26),.92,noise=.22,nscale=.5,bump=.3); d=(MATS.get('cdirt') or soil('cdirt',(.135,.108,.072),(.095,.078,.052))); st=mat('steel',(.25,.26,.27),.5,.6); R=empty('cmp',None,(x0,y0,z)); box('pad',(0,0,-1.0),(149,111,1.8),mat('cretain',(.24,.21,.17),.95,noise=.35,nscale=.3,bump=.5),R,.3); mesh('gd',rect(0,0,150,112,.12),[(0,1,2,3)],d,R,False)
     def bl(x,y,a,b,f,yaw=0,s=0): e=block(x,y,a,b,f,((.44,.37,.28),(.36,.31,.25),(.50,.46,.38))[s%3],.55*lit,20+s,yaw); e.parent=R; e.location.z=.1; return e
     B=[(-34,22,34,13,2),(14,26,42,14,3),(-38,-14,24,12,1),(30,-12,30,14,2),(48,24,16,20,1),(-2,-8,12,10,1)]
     for i,b in enumerate(B): bl(*b,0,i)
@@ -322,9 +338,14 @@ def compound2(z,x0=0,y0=0,lit=1.):
     for x in(-60,-20,20):
         for q in(-.8,.8): pts=[(x+40*t,-46+q*.02,7.7-1.3*4*t*(1-t)+0*q) for t in np.linspace(0,1,9)]; [cyl('pw',a,b,.018,.018,chas(),R,4,False) for a,b in zip(pts,pts[1:])]
     return R
-def pok2(p='night',k=1.25,seed=33,rot=(56,0,215),valley=520,n=900):
+def pok2(p='night',k=1.25,seed=33,rot=(56,0,215),valley=520,n=4200,grade=True):
     sky(p,rot,k,st=p=='night'); o,h=mountains(seed=seed,hmax=1150,valley=valley,snow=1500,green=(.06,.068,.032)); r=np.random.default_rng(3); T=[]
-    for x,y in zip(r.uniform(-900,1500,n*2),r.uniform(-900,900,n*2)):
-        if abs(x)<95 and abs(y)<80: continue
+    zc=float(h(0,0)[0]); h0=h; bl=lambda x,y: np.clip((np.maximum(np.abs(np.asarray(x,float))-78,np.abs(np.asarray(y,float))-60))/150,0,1)
+    def h(x,y): k=bl(x,y); k=k*k*(3-2*k); return np.atleast_1d(h0(x,y)*k+(zc+2.6)*(1-k))
+    if grade:
+        co=np.empty(len(o.data.vertices)*3); o.data.vertices.foreach_get('co',co); co=co.reshape(-1,3); m_=(np.abs(co[:,0])<260)&(np.abs(co[:,1])<240); k=bl(co[m_,0],co[m_,1]); k=k*k*(3-2*k); co[m_,2]=co[m_,2]*k+(zc+2.6)*(1-k); o.data.vertices.foreach_set('co',co.ravel()); o.data.update()
+    else: h=h0
+    for x,y in list(zip(r.normal(0,190,900),r.normal(-60,170,900)))+list(zip(r.uniform(-900,1500,n*2),r.uniform(-900,900,n*2))):
+        if abs(x)<84 and -75<y<64: continue
         if len(T)<n: T.append((x,y,float(h(x,y)[0])))
     trees2(T,'conifer',2,smin=.8,smax=1.5); return h

@@ -2,16 +2,18 @@
 import sets2
 from sets2 import *
 def decoy2(name='Decoy'):
-    """Plain target decoy: weathered high-visibility paint, worn metal, fasteners, access panels. No markings, no branding."""
-    MATS.pop('p_dec',None); paint('p_dec',(.60,.165,.030),(.54,.140,.026),1.6,rough=.40,camo_sharp=.2); r=decoy(name); dk=mat('decd',(.03,.03,.032),.6); mt=mat('decm',(.30,.31,.32),.32,.8,noise=.15); w=mat('decw',(.62,.62,.58),.45,noise=.1)
+    """Plain target decoy: weathered brand-red paint, worn metal, fasteners, access panels, Just Know It livery (decoy only; fighters stay unbranded)."""
+    MATS.pop('p_dec',None); paint('p_dec',(.52,.012,.014),(.46,.010,.012),1.6,rough=.40,camo_sharp=.2); r=decoy(name); dk=mat('decd',(.03,.03,.032),.6); mt=mat('decm',(.30,.31,.32),.32,.8,noise=.15); w=mat('decw',(.62,.62,.58),.45,noise=.1)
     for x in(2.35,1.42,.35,-.75,-1.75,-2.3): R=.276 if abs(x)<1.6 else(.20 if x>0 else .236 if x>-2 else .195); loft('ring',[(x+.012,R,-R,R,2),(x-.012,R,-R,R,2)],dk,r,40,2)
     for s in(1,-1):
         for x0,l,h in((1.0,.5,.17),(.0,.62,.20),(-1.3,.36,.15)):
             fus=[];n=8
-            for j in range(n+1): a=.35+(h*(j/n-.5))/.272; fus+=[(x0-l/2,s*.2745*math.cos(a),.2745*math.sin(a)),(x0+l/2,s*.2745*math.cos(a),.2745*math.sin(a))]
-            mesh('acc',fus,[(2*j,2*j+1,2*j+3,2*j+2) for j in range(n)],mt if x0>.5 else w,r)
+            for j in range(n+1): a=-.62+(h*(j/n-.5))/.272; fus+=[(x0-l/2,s*.2745*math.cos(a),.2745*math.sin(a)),(x0+l/2,s*.2745*math.cos(a),.2745*math.sin(a))]
+            mesh('acc',fus,[(2*j,2*j+1,2*j+3,2*j+2) for j in range(n)],mt if x0>.5 else MATS['p_dec'],r)
             for q in np.linspace(-l/2+.03,l/2-.03,6):
-                for v in(-1,1): a=.35+v*(h*.42)/.272; disc('rv',(x0+q,s*.2765*math.cos(a),.2765*math.sin(a)),(0,s*math.cos(a),math.sin(a)),.009,dk,r,0,8)
+                for v in(-1,1): a=-.62+v*(h*.42)/.272; disc('rv',(x0+q,s*.2765*math.cos(a),.2765*math.sin(a)),(0,s*math.cos(a),math.sin(a)),.009,dk,r,0,8)
+        fus_decal(r,BRAND+'/wordmark.png',1.36,1.62,.19,.279,s,.03); fus_decal(r,BRAND+'/brain.png',-1.32,.36,.38,.279,s,.03)
+        x0,x1=(-2.10,-2.62) if s>0 else(-2.62,-2.10); flat_decal(r,BRAND+'/brain.png',[(x0-.06,s*.062,.42),(x1-.06,s*.062,.42),(x1-.06,s*.05,1.0),(x0-.06,s*.05,1.0)]); flat_decal(r,BRAND+'/wordmark.png',[(-.62,s*1.35+.85,.085),(-.62,s*1.35-.85,.085),(-.42,s*1.35-.85,.098),(-.42,s*1.35+.85,.098)])
         cyl('wt',(.12,s*2.52,0),(-.62,s*2.52,0),.035,.03,dk,r,10); box('fl',(-.42,s*1.35,.03),(.02,1.7,.03),dk,r)
     cyl('ant',(1.7,0,.26),(1.62,0,.42),.012,.006,dk,r,8); cyl('pit',(3.0,0,0),(3.42,0,0),.012,.006,mt,r,8); loft('exh',[(-1.55,.155,-.605,-.275,2),(-1.78,.13,-.57,-.31,2)],mt,r,24,4); [box('lug',(x,0,.285),(.12,.05,.05),mt,r,.01) for x in(.75,-.35)]; return r
 def paint2(m):
@@ -39,12 +41,21 @@ def su30(name='Su30',*a,**k):
     r,W=SU0(name,*a,**k); paint2(bpy.data.materials[r['paint']]); X=10.5; S=lambda s:X-s; dk=mat('decd',(.03,.03,.032),.6); gl=mat('osf',(.03,.02,.015),.04,.1,coat=1); loft('irst',[(S(3.05)+.13,.02,.58,.62,2,.16),(S(3.05),.13,.47,.73,2,.16),(S(3.3),.10,.48,.66,2,.16)],gl,r,18,10); box('ant',(S(9.4),0,1.24),(.4,.03,.26),dk,r,.01)
     for s in(1,-1): cyl('pit',(S(1.6),s*.36,-.25),(S(1.1),s*.50,-.25),.014,.008,dk,r,6); stencil(r,[(S(4.2),s*.715,.05),(S(4.36),s*.725,.05),(S(4.28),s*.715,.19)],(.55,.03,.02))
     return r,W
+BM0=brahmos
+def brahmos(*a,**k):
+    r=BM0(*a,**k); w=bpy.data.materials.get('bm_white'); dk=mat('decd',(.03,.03,.032),.6)
+    if w and not w.get('p2'): paint2(w); w['p2']=1
+    for s in(1,-1):
+        box('rw',(-.6,0,s*.35),(4.6,.10,.05),w,r,.02)
+        for x in np.arange(-3.6,2.3,.42): [disc('rv',(x,.337*math.cos(q),.337*math.sin(q)),(0,math.cos(q),math.sin(q)),.011,dk,r,0,8) for q in(s*.45,math.pi-s*.45)]
+        for x in(.7,-1.9): box('hatch',(x,s*.329,.05),(.36,.02,.20),mat('bmh',(.45,.46,.45),.4),r,.005)
+    return r
 sets.rafale,sets.su30=rafale,su30; sets2.rafale,sets2.su30=rafale,su30
 sets.decoy_jki=decoy2; sets.command_room=room2; sets.soldier_in=soldier2
 import shots as S1; sets2.place=S1.place
-_r,_s=rafale,su30
+_r,_s,_b=rafale,su30,brahmos
 from shots import *
-rafale,su30=_r,_s; S1.rafale,S1.su30=_r,_s
+rafale,su30,brahmos=_r,_s,_b; S1.rafale,S1.su30=_r,_s
 def room_cam(path,lens,state='amber',seq='wallA',off=0,lang='ur',dof=None,wsp=1.,extra=None):
     def b(c,n):
         P=room2(state,seq,lang,off,wsp); world((.0,.0,.0)); c.data.lens=lens
@@ -76,8 +87,8 @@ re_('F3',3.5)(room3(lambda t:(ez((-3.0,-1.9,1.6),(-1.9,-1.2,1.62),t),ez((12,.2,3
 # ===== B  illusion ===========================================================
 @re_('B1',4.)
 def _(c,n):
-    s=Sky2('night',2,-420,42,rot=(74,0,180),md=(.03,1,.20),msize=3000,near=16,nspan=(-190,420),ny=(150,420),nz=(-70,60),nw=(130,300),k=1.2); D=sil(); c.data.lens=85; fin(9000)
-    s2=[cu((x,90,z),w,k,.55,None,9000,False,20) for x,z,w,k in((-60,-46,120,3),(20,-52,150,7),(70,-30,90,5))]
+    s=Sky2('night',2,-420,42,rot=(74,0,180),md=(.03,1,.20),msize=3000,near=16,nspan=(-190,420),ny=(290,560),nz=(-125,-55),nw=(130,280),k=1.2); D=sil(); c.data.lens=85; fin(9000)
+    s2=[cu((x,90,z),w,k,.55,None,9000,False,20) for x,z,w,k in((-60,-76,120,3),(20,-84,150,7),(70,-62,90,5))]
     def u(f):
         t=f/n; s.upd(f); formation(D,f,(-34+54*t,230,24),0,1.2); look(c,(0,0,-14),(4*t-4,230,20-3*t)); key(c,f)
         for i,o in enumerate(s2): o.location.x=(-60,20,70)[i]-20*t; o.keyframe_insert('location',frame=f)
@@ -108,7 +119,7 @@ def pkfield2(p='night',k=1.2,rot=None,seed=6,town=True):
     fence(-64,64,-46); [lamp_post(x,-45.5,0,p!='morning',math.pi/2,900) for x in(-52,-20,20,52)]; strip(-64,64,-40,-33,.005,rw_mat('road',(.05,.05,.052)))
     c=(.46,.39,.28); block(-46,34,20,11,2,c,.5,3); block(46,36,22,11,2,c,.5,4); block(8,40,26,9,1,(.40,.34,.25),.5,5)
 def hq9_site2(up=1.):
-    m=mat('pksand',(.40,.335,.205),.72,noise=.28,nscale=.5); T=[];P=[]
+    m=camo3('pksand',((.40,.335,.205),(.29,.215,.12),(.22,.21,.125))); T=[];P=[]
     for i,(x,y,yw) in enumerate(((-14,8,25),(10,14,-15),(18,-9,200))): t,p=s400_launcher(m,f'HQ9_{i}',True); place(t,(x,y,0),yw); p.rotation_euler=(0,-math.radians(88*up),0); T.append(t); P.append(p); dress_tel(t)
     R,tu=s400_radar(m,'HT233',True); place(R,(-6,-10,0),160)
     for x,y in((-26,-10),(-26,-15)): box('ctl',(x,y,1.75),(6.4,2.6,2.3),m,None,.05); box('dr',(x+1,y-1.32,1.6),(.9,.04,1.8),chas()); [box('vn',(x-1.4,y-1.32,1.5+.14*k),(1.3,.05,.05),chas()) for k in range(6)]; [cyl('wl',(x+q,y-1.2,.45),(x+q,y+1.2,.45),.45,.45,mat('tyreV',(.018,.017,.015),.9),None,18) for q in(-2.2,-1.1,2)]; cyl('ant',(x+2.6,y,2.9),(x+2.6,y,7.4),.03,.015,chas())
@@ -200,7 +211,7 @@ def taxi_bg():
     at(fire_truck(),18,150,0); at(bowser(),-36,152,180); at(jeep(),44,128,180)
 @re_('D5',2.5)
 def _(c,n):
-    iaf2(fl=1.2); taxi_bg(); b,W=su30('Su30',brahmos_on=True); set_burn(b,.10); c.data.lens=40; r,W2=rafale('Rafale'); set_burn(r,.1); L=light('SPOT',(0,0,0),12000,(1,.92,.78),.15,spot=38); L.parent=b; L.location=(3.8,0,-1.5); L.rotation_euler=(0,math.radians(-84),0); disc('ll',(3.95,0,-1.5),(1,0,0),.12,emis('nohaze_ll',(1,.95,.85),220),b); glow((4.1,0,-1.5),1.5,(1,.90,.70),1.6,b); J=crew2(9,89.5,120); point(J,2.6,'L'); light('AREA',(8,82,7),2200,(.75,.85,1),6,(0,95,2)); fin(FD)
+    iaf2(fl=1.2); taxi_bg(); b,W=su30('Su30',brahmos_on=True); set_burn(b,.10); c.data.lens=40; r,W2=rafale('Rafale'); set_burn(r,.1); L=light('SPOT',(0,0,0),12000,(1,.92,.78),.15,spot=38); L.parent=b; L.location=(3.8,0,-1.5); L.rotation_euler=(0,math.radians(-84),0); disc('ll',(3.95,0,-1.5),(1,0,0),.12,emis('nohaze_ll',(1,.95,.85),220),b); glow((4.1,0,-1.5),1.5,(1,.90,.70),1.6,b); J=crew2(9,89.5,120); point(J,2.6,'L'); only(light('AREA',(8,82,7),2200,(.75,.85,1),6,(0,95,2)),b,r); fin(FD)
     def u(f): t=f/24; x=-26+9*t; place(b,(x,95,2.55+.015*math.sin(f*.7))); key(b,f); place(r,(x-38,95,2.05+.012*math.sin(f*.8+1))); key(r,f); spin(W,9*t,f,(.34,.52,.52)); spin(W2,9*t,f,(.29,.4,.4)); look(c,E3((8,84.0,.62),(12,83.2,.95),f/n)+shake(f,.008,.8),(x+3.5,95,2.9)); key(c,f)
     return u
 @re_('D5b',1.25)
@@ -214,19 +225,19 @@ def rwy_bg():
     for i in range(6): ac_park('r' if i%2 else 's',-133+38*i,187)
 @re_('D6',1.25,True)
 def _(c,n):
-    iaf2(k=1.35,fl=1.1); a,W=rafale('Rafale'); set_burn(a,.8); c.data.lens=30; light('AREA',(0,0,0),1500,(.75,.85,1),4).parent=a; a.children[-1].location=(3,-7,1.5); a.children[-1].rotation_euler=(math.radians(82),0,0); fin(FD)
+    iaf2(k=1.35,fl=1.1); a,W=rafale('Rafale'); set_burn(a,.8); c.data.lens=30; K=light('AREA',(3,-7,1.5),520,(.75,.85,1),4,parent=a); K.rotation_euler=(math.radians(82),0,0); only(K,a); fin(FD)
     def u(f): t=f/24; x=-620+46*t+9*t*t; place(a,(x,0,2.05+.01*math.sin(f*2.3)),0,.0); key(a,f); spin(W,46*t+9*t*t,f,(.29,.4,.4)); look(c,Vector((x+6.6-3.2*f/n,-4.4,.50))+shake(f,.015,1.8),(x+1.2,0,1.5)); key(c,f)
     return u
 @re_('D7',2.75,True)
 def _(c,n):
-    iaf2('blue',1.45,1.); rwy_bg(); a,W=rafale('Rafale'); set_burn(a,1.,7); c.data.lens=28; L=light('POINT',(-9.8,0,0),16000,(1,.42,.14),.7,parent=a); glow((-9.2,0,0),4.5,(1,.5,.18),2.2,a); light('AREA',(6,-14,3),3200,(.75,.85,1),6).parent=a; a.children[-1].rotation_euler=(math.radians(80),0,0); fin(FD)
+    iaf2('blue',1.45,1.); rwy_bg(); a,W=rafale('Rafale'); set_burn(a,1.,7); c.data.lens=28; L=light('POINT',(-9.8,0,0),7000,(1,.42,.14),.7,parent=a); glow((-9.2,0,0),4.5,(1,.5,.18),2.2,a); K=light('AREA',(6,-14,3),1300,(.75,.85,1),6,parent=a); K.rotation_euler=(math.radians(80),0,0); only(K,a); fin(FD)
     def u(f):
         t=f/24+.65; x=-330+62*t+5.5*t*t; rot=11.5*smooth(1.0,2.0,t); h=0 if t<1.75 else 3.6*(t-1.75)**2.0; piv=2.0*math.sin(math.radians(rot)); place(a,(x,0,2.05+piv*.95+h),0,rot,0); key(a,f); spin(W,62*t,f,(.29,.4,.4))
         p=Vector((x+15-8*smooth(.6,3.4,t),-21+5*smooth(.5,3.4,t),1.3+.5*t)); look(c,p+shake(f,.02,1.6),(x+.6,0,2.7+piv+h*.96),-2*smooth(1.6,3.2,t)); key(c,f)
     return u
 @re_('D8',2.25,True)
 def _(c,n):
-    iaf2('dawn',1.,.8); b,W=su30('Su30',brahmos_on=True); set_burn(b,.62,8); light('AREA',(-2,0,-9),5200,(.75,.85,1),9).parent=b; b.children[-1].rotation_euler=(math.pi,0,0); c.data.lens=27; L=light('POINT',(-12.5,0,0),26000,(1,.42,.14),.8,parent=b); [cu((x,y,z),w,k,.9,None,9000) for x,y,z,w,k in((900,500,330,900,1),(1400,-300,420,1100,4),(700,1100,300,800,2),(-900,600,380,900,5),(-1200,-200,300,900,6),(300,-1000,420,900,0))]; fin(FD)
+    iaf2('dawn',1.,.8); b,W=su30('Su30',brahmos_on=True); set_burn(b,.62,8); K=light('AREA',(-2,0,-9),1500,(.75,.85,1),9,parent=b); K.rotation_euler=(math.pi,0,0); only(K,b); c.data.lens=27; L=light('POINT',(-12.5,0,0),26000,(1,.42,.14),.8,parent=b); [cu((x,y,z),w,k,.9,None,9000) for x,y,z,w,k in((900,500,330,900,1),(1400,-300,420,1100,4),(700,1100,300,800,2),(-900,600,380,900,5),(-1200,-200,300,900,6),(300,-1000,420,900,0))]; fin(FD)
     def u(f):
         t=f/24+.62; x=-150+84*t+4*t*t; h=1.5+5.5*t+4.2*t*t; pi=9+9*smooth(0,2.4,t); place(b,(x,0,2.55+h),0,pi,2*math.sin(t*2)); key(b,f); retract(W,smooth(.5,2.0,t),f); tg=Vector((x,0,2.55+h)); look(c,Vector((0,-9.5,1.3))+shake(f,.03+.10*math.exp(-((t-1.7)/.35)**2),2.),tg); key(c,f)
     return u
@@ -258,12 +269,12 @@ def _(c,n):
     def u(f): t=f/24; x=-420+300*t; z=float(max(h(x+40,0)[0],h(x,0)[0],h(x+90,0)[0]))+44; z=66-3*t if z<66 else z; place(m,(x,0,z),0,-1.5,5*math.sin(t*3)); key(m,f); L.location=(x-7,0,z); key(L,f); K.location=(x-4,-13,z+8); K.rotation_euler=(math.radians(58),0,0); key(K,f); look(c,Vector((x-15+3*t,-5.0,z+3.4))+shake(f,.03,1.9),(x+7,1.2,z+.2),4*math.sin(t*3)); key(c,f)
     return u
 def comp(lit=1.,k=1.5,vehicles=True):
-    h=pok2('night',k,21,(56,0,325)); z=float(h(0,0)[0])+3.; compound2(z,lit=lit); strip(-75,75,-56,-44,z+.11,mat('cdirt',(.20,.165,.115),.95,noise=.35,nscale=.25,bump=.5)); rocks(-74,74,-55.5,-41,900,z+.12,(.02,.14),4); tufts(-74,74,-56,-41,3000,z+.12,.22,4,(.10,.105,.05)); tracks_([[(-75,-50),(-20,-49),(0,-42),(0,-20)],[(75,-51),(14,-49),(2,-42),(1,0)]],z+.123,.26,1.5,(.10,.08,.055)); tufts(-60,60,-36,36,500,z+.12,.2,6,(.12,.11,.055)); return h,z
+    h=pok2('night',k,21,(56,0,325)); z=float(h(0,0)[0])+.35; compound2(z,lit=lit); strip(-75,75,-56,-44,z+.11,mat('cdirt',(.20,.165,.115),.95,noise=.35,nscale=.25,bump=.5)); rocks(-74,74,-55.5,-41,900,z+.12,(.02,.14),4); tufts(-74,74,-56,-41,3000,z+.12,.22,4,(.10,.105,.05)); tracks_([[(-75,-50),(-20,-49),(0,-42),(0,-20)],[(75,-51),(14,-49),(2,-42),(1,0)]],z+.123,.26,1.5,(.10,.08,.055)); tufts(-60,60,-36,36,500,z+.12,.2,6,(.12,.11,.055)); return h,z
 def person_run(J,p,yaw,t,ph): walk(J,t*9.4+ph,True); J['root'].location=p; J['root'].rotation_euler=(0,0,yaw)
 @re_('E4b',2.25,True)
 def _(c,n):
     """Evacuation: fictional people run for the gate as vehicles pull out. No casualties shown."""
-    h,z=comp(1.,1.6); V=[pickup((.42,.41,.38),True,True,2600),jeep((.16,.17,.12),True,2200),pickup((.10,.13,.17),True,False,2600)]; P=[civ(i) for i in range(11)]; r=np.random.default_rng(6); A=[(r.uniform(-5.5,5.5),r.uniform(-34,-8),r.uniform(3.4,4.6),r.uniform(-.25,.25)) for _ in P]; F=light('POINT',(60,300,z+60),0,(1,.6,.3),20); c.data.lens=30; b=beacon((0,0,0)); b.location=(-6.2,-40,z+5.1); B=light('POINT',(-6.2,-41,z+5.5),0,(1,.06,.02),.2); [fx('plume',(x,y,z+10),s,-40-20*i,1.,4.,True,i==1) for i,(x,y,s) in enumerate(((-120,230,120),(90,300,150)))]; fx('air',(40,330,z+80),130,20,1.,7); fin(1700,None,(.10,.125,.19))
+    h,z=comp(1.,1.6); V=[pickup((.42,.41,.38),True,True,2600),jeep((.16,.17,.12),True,2200),pickup((.10,.13,.17),True,False,2600)]; P=[civ(i) for i in range(11)]; r=np.random.default_rng(6); Q_=[]; A=[((-6.5,-4.6,-3.2,-1.6,-.2,1.0,5.2,6.6,-5.4,-2.4,.4)[len(Q_)]+r.uniform(-.5,.5),Q_.append(1) or (-39,-33,-41,-30,-36,-26,-37,-30,-22,-18,-16)[len(Q_)-1],r.uniform(3.4,4.6),r.uniform(-.25,.25)) for _ in P]; F=light('POINT',(60,300,z+60),0,(1,.6,.3),20); c.data.lens=30; b=beacon((0,0,0)); b.location=(-6.2,-40,z+5.1); B=light('POINT',(-6.2,-41,z+5.5),0,(1,.06,.02),.2); [fx('plume',(x,y,z+10),s,-40-20*i,1.,4.,True,i==1) for i,(x,y,s) in enumerate(((-120,230,120),(90,300,150)))]; fx('air',(40,330,z+80),130,20,1.,7); fin(1700,None,(.10,.125,.19))
     for i in range(7): o=cu((r.uniform(-16,16),r.uniform(-34,-4),z+r.uniform(0,.6)),r.uniform(5,11),(3,7)[i%2],.30,None,9000,i%2==0,3)
     def u(f):
         t=f/24
@@ -339,7 +350,7 @@ def _(c,n):
         cx,cy,sd=((60,-40,95),(520,150,130),(980,-60,150),(-330,120,80))[i%4]; x,y=r.normal(cx,sd),r.normal(cy,sd*.7); kashmir_house(x,y,float(h(x,y)[0]),.25*math.sin(x/300)+r.choice([0,1.57])+r.normal(0,.12),r,r.uniform(1.0,1.8))
     T=[(x,y,float(h(x,y)[0])) for x,y in zip(r.uniform(-1000,2600,3400),r.uniform(-1100,1100,3400)) if not(-520<x<1320 and -120<y<330 and r.random()<.8)]; trees2(T,'conifer',2,smin=1.,smax=2.); T=[(x,y,float(h(x,y)[0])) for x,y in zip(r.uniform(-500,1400,420),r.uniform(-260,430,420))]; trees2(T,'round',5,smin=.8,smax=1.5)
     road([(x,-60+50*math.sin(x/190)) for x in range(-900,2000,20)],hf=h,z=1.); road([(x,170+40*math.sin(x/160+1)) for x in range(-500,1400,20)],6,hf=h,z=1.); c.data.lens=30; mist(300,2600,-700,700,90,14,560,.42,4,9000); mist(1600,4600,-1500,1500,380,12,1100,.62,8,9000)
-    E=[(1500,500,1000,14),(2100,-250,1250,30),(1750,150,1140,47),(1300,-420,920,62),(1900,420,1350,76)]
+    E=[(1250,330,900,10),(1700,-250,1080,24),(1450,60,1010,40),(1100,-300,800,55),(1500,360,1100,70)]
     for i,(x,y,z,f0) in enumerate(E): fx('air',(x,y,z),300,f0,1.4,6,flip=i%2==0)
     fin(12000)
     def u(f): t=f/n; look(c,E3((-820,-210,300),(-700,-180,350),t),E3((700,40,330),(700,40,400),t),2-3*t); key(c,f)
@@ -350,13 +361,13 @@ def plains2(p='morning',rot=(62,0,325),k=1.):
     tufts(-60,60,-45,45,5200,0,.22,3,(.15,.15,.06),None); rocks(-50,50,-40,40,1500,0,(.02,.10),5,(.22,.18,.13)); tracks_([[(-60,-14),(-20,-13),(4,-9),(22,-12),(60,-16)],[(-30,-40),(-6,-16),(2,-4)],[(24,-40),(20,-18),(17,4)],[(60,-24),(12,-20),(-40,-26)]]); [cu((r.uniform(-4500,4500),r.uniform(1800,5200)*(1 if i%2 else -1),r.uniform(500,1400)),r.uniform(1000,2300),i%8,.95,None,12000,i%3==0,200) for i in range(22)]; mist(-400,400,90,420,2,12,200,.4,3)
     for i in range(9): x=r.uniform(-300,300); block(x,r.uniform(160,300),r.uniform(10,20),9,int(r.integers(1,3)),(.50,.44,.36),.2,i)
 def s400_site2(el=1.):
-    m=S1.INM(); L=[]
+    m=camo3('incamo',((.115,.135,.062),(.20,.165,.095),(.045,.052,.030))); L=[]
     for i,(x,y,yw) in enumerate(((0,0,-60),(17,11,-60),(-17,13,-60))): t,p=s400_launcher(m,f'S400_{i}'); place(t,(x,y,0),yw); p.rotation_euler=(0,-math.radians(88*el),0); dress_tel(t); L.append((t,p))
     R,tu=s400_radar(m); place(R,(-34,2,0),-70); dress_tel(R); net(34,20,0,14,10,4.4); at(jeep(),33,18,120); T=truck8('cmd',m,10.5); place(T,(-22,24,0),-40); box('sh',(-1.2,0,2.7),(6.2,2.8,2.3),m,T,.06); cyl('ma',(-4,0,3.8),(-4,0,11),.08,.04,chas(),T,8)
     cable([(-30,0,.05),(-22,-3,.04),(-14,4,.05),(-8,3,.04),(-2,3,.5)],.05); cable([(-31,4,.05),(-26,12,.05),(-22,20,.05)],.05); [box('cr',(x,y,.35),(1.6,.7,.6),m,None,.02,(0,0,a)) for x,y,a in((-6,-8,.4),(-7.6,-7.4,.5),(-8,-4,1.2))]; return L,R,tu
 @re_('G1',3.5)
 def _(c,n):
-    plains2(); L,R,tu=s400_site2(0); S=[patrol(6.2,-5.6,0,1.9),patrol(8.9,.6,0,1.2),patrol(-3,-9,0,2.6)]; point(S[1],2.2,'R'); c.data.lens=26; fin(3200)
+    plains2(); L,R,tu=s400_site2(0); S=[patrol(6.2,-5.6,0,1.9),patrol(8.9,.6,0,1.2),patrol(-3,-9,0,2.6)]; point(S[1],2.2,'R'); c.data.lens=26; K=light('AREA',(16,-16,7),2600,(1,.95,.86),9,(0,0,4)); only(K,L[0][0]); fin(3200)
     def u(f):
         t=f/n; [ (p.__setattr__('rotation_euler',(0,-math.radians(88*smooth(-.15,.92,t)),0)),p.keyframe_insert('rotation_euler',frame=f)) for _,p in L]; look(c,E3((14.5,-7.0,.62),(13.0,-9.6,2.2),t)+shake(f,.008,.5),E3((-1,1,3.0),(-2,3,6.0),t)); key(c,f)
     return u
@@ -367,21 +378,21 @@ def _(c,n):
     return u
 @re_('G3',3.5,True)
 def _(c,n):
-    plains2(); L,R,tu=s400_site2(1); c.data.lens=25; m=s400_missile(); SUBJ['m']=m; rocket_flame(m,-3.75,.34,7,'48'); FP=MATS['flame_48'].node_tree.nodes['POWER'].inputs[1]; g=glow((-5,0,0),9,(1,.62,.28),3.2,m); K=g.data.materials[0].node_tree.nodes['K'].inputs[1]; G=light('POINT',(0,0,0),0,(1,.55,.22),1.2); bpy.context.view_layer.update(); mu=L[0][1].matrix_world@Vector((4,.55,.55)); base=Vector((mu.x,mu.y,4.6)); fx('launch',(base.x,base.y-2,6),13,8,1.6,5.); T=trail(135,'a',7.5,st=11.)
+    plains2(); L,R,tu=s400_site2(1); c.data.lens=25; m=s400_missile(); SUBJ['m']=m; rocket_flame(m,-3.75,.34,7,'48'); FP=MATS['flame_48'].node_tree.nodes['POWER'].inputs[1]; g=glow((-5,0,0),9,(1,.62,.28),3.2,m); K=g.data.materials[0].node_tree.nodes['K'].inputs[1]; G=light('POINT',(0,0,0),0,(1,.55,.22),1.2); bpy.context.view_layer.update(); mu=L[0][1].matrix_world@Vector((4,.55,.55)); base=Vector((mu.x,mu.y,4.6)); fx('launch',(base.x,base.y-4.5,-.4),19,8,1.6,7.5); T=trail(135,'a',7.5,st=11.)
     def pth(f):
         t=max(0,f-8)/24; h=26*(1-math.exp(-t*2.4)) if t<.85 else 26*(1-math.exp(-.85*2.4))+22*(t-.85)+62*(t-.85)**2; return base+Vector((0,.0,h))+Vector((0,1,0))*(12*max(0,t-1.0)**2)
     ig=8+.85*24; fin(3200)
     def u(f):
-        p=pth(f); q=(pth(f+.5)-pth(f-.5)); q=q if q.length>1e-4 else Vector((0,0,1)); m.location=p; m.rotation_euler=q.to_track_quat('X','Z').to_euler(); key(m,f); k=smooth(ig,ig+3,f); FP.default_value=60*k; K.default_value=3.2*k; [w.keyframe_insert('default_value',frame=f) for w in(FP,K)]; G.location=p-Vector((0,0,7)); G.data.energy=420000*k; key(G,f); G.data.keyframe_insert('energy',frame=f); do_trail(T,lambda b:pth(b)-Vector((0,0,5)),f,ig,2.3)
+        p=pth(f); q=(pth(f+.5)-pth(f-.5)); q=q if q.length>1e-4 else Vector((0,0,1)); m.location=p; m.rotation_euler=q.to_track_quat('X','Z').to_euler(); key(m,f); k=smooth(ig,ig+3,f); FP.default_value=60*k; K.default_value=3.2*k; [w.keyframe_insert('default_value',frame=f) for w in(FP,K)]; G.location=p-Vector((0,0,7)); G.data.energy=120000*k; key(G,f); G.data.keyframe_insert('energy',frame=f); do_trail(T,lambda b:pth(b)-Vector((0,0,5)),f,ig,2.3)
         look(c,Vector((13,-25,1.3))+shake(f,.01+.07*k,1.8),Vector((base.x*.6,base.y,8)).lerp(p,smooth(14,46,f)*.93)); key(c,f)
     return u
 def akash2(h,r):
-    z=in_post2(h,r); m=S1.INM(); A=[]
+    z=in_post2(h,r); m=camo3('incamo',((.115,.135,.062),(.20,.165,.095),(.045,.052,.030))); A=[]
     for i,(x,y,yw) in enumerate(((0,0,-55),(15,8,-55))): a=akash_launcher(m,f'Ak{i}'); place(a[0],(x,y,z),yw); a[2].rotation_euler=(0,-.12,0); A.append(a)
     R,tu=s400_radar(m,'Rajendra'); place(R,(-21,18,z),-60); R.scale=(.82,)*3; at(jeep(),10,17,190,z); return z,A
 @re_('G4',3.)
 def _(c,n):
-    h,r=kash2(3,'day',(50,0,28)); z,A=akash2(h,r); S=[patrol(3.2,-5.2,z,2.0),patrol(-9,2,z,.6),patrol(-6,-5,z,2.6)]; point(S[0],1.9,'L'); c.data.lens=28; fin(9000)
+    h,r=kash2(3,'day',(50,0,28)); z,A=akash2(h,r); S=[patrol(3.2,-5.2,z,2.0),patrol(-9,2,z,.6),patrol(-6,-5,z,2.6)]; point(S[0],1.9,'L'); c.data.lens=28; K=light('AREA',(12,-14,z+6),1000,(1,.95,.86),8,(0,0,z+2)); only(K,A[0][0]); fin(9000)
     def u(f):
         t=f/n
         for a in A: a[1].rotation_euler=(0,0,-.5+.62*smooth(0,.8,t)); a[2].rotation_euler=(0,-.12-.62*smooth(.1,.95,t),0); a[1].keyframe_insert('rotation_euler',frame=f); a[2].keyframe_insert('rotation_euler',frame=f)
@@ -399,9 +410,9 @@ def _(c,n):
 @re_('G6',2.5)
 def _(c,n):
     h,r=kash2(7,'day',(52,0,335),1.,22); T=[(x,y,float(h(x,y)[0])) for x,y in zip(r.uniform(-600,1800,2600),r.uniform(-900,900,2600))]; trees2(T,'conifer',2,smin=1.,smax=2.); mist(0,2600,-900,900,160,18,700,.65,4,8000); c.data.lens=40; E=[(1500,260,1240,8),(1750,-160,1420,20),(1380,40,1050,33),(1850,300,1560,44)]; K=[]
-    for i,(x,y,z,f0) in enumerate(E): fx('air',(x,y,z),300,f0,1.2,7,flip=i%2==0)
+    for i,(x,y,z,f0) in enumerate(E): fx('air',(x,y,z),400,f0,1.5,6,flip=i%2==0)
     for i,(x,y,z,f0) in enumerate(E): s=streak(f'It{i}'); s.scale=(1.6,)*3; K.append((s,Vector((x,y,z)),f0,Vector((-520,(-1)**i*120,-900))))
-    fin(6500)
+    fin(14000)
     def u(f):
         for s,e,f0,d in K: a=(f0-f)/24; s.location=e+d*max(a,0)*1.1 if a>=0 else Vector((0,0,-900)); s.rotation_euler=(-d).to_track_quat('X','Z').to_euler(); key(s,f)
         look(c,E3((-500,-40,420),(-460,-40,440),f/n),(1000,60,930)); key(c,f)
@@ -419,7 +430,7 @@ def _(c,n):
     for o in list(bpy.data.objects):
         if o.name.startswith('P') and o.type=='EMPTY' and o.parent is None and o.location.length<40 and 'rig' in [x.name[:3] for x in o.children]: [setattr(x,'hide_render',True) for x in group_children(o)]
     c.data.lens=24; H=[(-6,-13,1,16),(12,10,1,34),(-14,4,1,46)]; M=[streak('Mi1'),streak('Mi2')]
-    for i,(x,y,z,f0) in enumerate(H): fx('blast2' if i%2==0 else 'blast1',(x,y,z-1),36-4*i,f0,1.1,7.5,flip=i==1)
+    for i,(x,y,z,f0) in enumerate(H): fx('blast2' if i%2==0 else 'blast1',(x,y,z-1),40-4*i,f0,1.1,4.6,flip=i==1)
     fx('plume',(-6,-8,1),46,40,1.,4.5); db=[]; r=np.random.default_rng(5); d=mat('deb',(.03,.028,.025),.8)
     for i in range(110): o=box('db',(0,0,-50),tuple(r.uniform(.05,.42,3)*(1,1,.4)),d); v=Vector((r.normal(0,11),r.normal(-3,9),r.uniform(9,27))); db.append((o,v,H[i%3],r.uniform(-9,9,3)))
     fin(1900,None,(.60,.47,.36))
@@ -441,7 +452,7 @@ def _(c,n):
     for o in list(bpy.data.objects):
         if o.name.startswith('rig'): [setattr(x,'hide_render',True) for x in group_children(o.parent)]
     for i,(x,y,s) in enumerate(((-6,-9,46),(11,13,52),(-15,7,40))): fx('plume',(x,y,1.5),s,-12-23*i,1.,4.8,True,i%2==1); light('POINT',(x,y-3,4),4200,(1,.42,.12),2); glow((x,y-1.5,2.5),7,(1,.45,.15),1.4)
-    r=np.random.default_rng(5); d=mat('deb',(.03,.028,.025),.8); [box('db',(r.uniform(-30,30),r.uniform(-30,18),.15),tuple(r.uniform(.05,.5,3)*(1,1,.35)),d,None,0,tuple(r.uniform(0,3,3))) for _ in range(260)]; merged('sct',[rect(x,y,s,s*.8,.012) for x,y,s in((-6,-9,16),(11,13,14),(-15,7,12))],mat('scorch',(.035,.031,.028),.95,noise=.5,nscale=.6)); fin(1300,None,(.45,.37,.31))
+    r=np.random.default_rng(5); d=mat('deb',(.03,.028,.025),.8); rocks(-30,30,-28,18,900,.012,(.02,.16),8,(.06,.05,.042)); [box('db',(x,y,.05),tuple(r.uniform(.04,.22,3)*(1.6,1,.3)),d,None,0,tuple(r.uniform(-.35,.35,2))+(r.uniform(0,6),)) for x,y in zip(r.uniform(-26,26,140),r.uniform(-20,18,140))]; merged('sct',[rect(x,y,s,s*.8,.012) for x,y,s in((-6,-9,16),(11,13,14),(-15,7,12))],mat('scorch',(.035,.031,.028),.95,noise=.5,nscale=.6)); fin(1300,None,(.45,.37,.31))
     def u(f): t=f/n; look(c,E3((15,-33,.8),(9,-28.5,1.5),t)+shake(f,.01,.6),E3((-3,0,6.0),(-3,0,7.5),t)); key(c,f)
     return u
 # ===== I  Nur Khan (dramatised layout) ========================================
