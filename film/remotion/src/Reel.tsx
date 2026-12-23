@@ -78,15 +78,6 @@ const SLAMS: SlamT[] = [
   [at('I1') + 6, 62, 'नूर ख़ान एयर बेस', 'हमले की बात पाकिस्तान के PM ने भी मानी', {deva: true, size: 108}],
 ];
 
-const HOT = /डिकॉय|नकली|राफ़ेल|सुखोई|ब्रह्मोस|आकाश|एस-चार|नूर|मिसाइल|धोखा|ज़मीन|पाकिस्तान|ड्रोन|नहीं$|लाहौर|नाकाम|आतंकी|निशान।?$/;
-const Caption: React.FC<{text: string}> = ({text}) => {
-  const f = useCurrentFrame();
-  return (
-    <div style={{position: 'absolute', left: 80, right: 150, bottom: 500, textAlign: 'center', transform: `scale(${interpolate(f, [0, 2, 4], [0.72, 1.09, 1], clamp)})`, fontFamily: 'Deva, Lat', fontWeight: 700, fontSize: 82, lineHeight: 1.28, textShadow: SHADOW, WebkitTextStroke: '10px rgba(0,0,0,.82)', paintOrder: 'stroke fill'}}>
-      {text.split(' ').map((w, i) => <span key={i} style={{color: HOT.test(w) ? '#ffd21f' : '#fff'}}>{i ? ' ' : ''}{w}</span>)}
-    </div>
-  );
-};
 const Notice: React.FC<{dur: number}> = ({dur}) => (
   <div style={{position: 'absolute', left: 0, right: 0, top: 236, textAlign: 'center', fontFamily: 'Deva, Lat', fontWeight: 500, fontSize: 29, color: '#f0f0f0', textShadow: SHADOW, opacity: interpolate(useCurrentFrame(), [0, 4, dur - 6, dur], [0, 1, 1, 0], clamp)}}>सिनेमाई पुनर्निर्माण · वास्तविक फ़ुटेज नहीं</div>
 );
@@ -122,7 +113,6 @@ export const Reel = () => {
       <AbsoluteFill style={{background: 'linear-gradient(to bottom, rgba(0,0,0,.42) 0%, rgba(0,0,0,0) 27%)'}} />
       <AbsoluteFill style={{background: '#000', opacity: interpolate(f, [total - 6, total - 1], [0, 1], clamp)}} />
       {SLAMS.map(([t, d, a, b, o]) => <Sequence key={t} from={t} durationInFrames={d}><Slam a={a} b={b} dur={d} {...o} /></Sequence>)}
-      {data.captions.map((c, i) => { const a = sec(c.from), d = Math.max(4, sec(c.to) - a); return <Sequence key={i} from={a} durationInFrames={d}><Caption text={c.text} /></Sequence>; })}
       <Sequence from={0} durationInFrames={60}><Notice dur={60} /></Sequence>
       <Sequence from={at('I3') + 10}><EndCard /></Sequence>
       <Sequence from={at('I3')} durationInFrames={total - at('I3')}><Notice dur={total - at('I3')} /></Sequence>
