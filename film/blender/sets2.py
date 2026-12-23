@@ -60,14 +60,16 @@ def deck_mat(m,q):
     a=N('ShaderNodeMath'); a.operation='ADD'; L(V[0],a.inputs[0]); L(V[1],a.inputs[1]); r=N('ShaderNodeMapRange'); r.interpolation_type='SMOOTHSTEP'; r.inputs[1].default_value=.76; r.inputs[2].default_value=1.26; L(a.outputs[0],r.inputs[0]); x=N('ShaderNodeMix'); x.data_type='RGBA'; lo,hi=q['lo'],q['hi']; x.inputs[6].default_value=(*[l*1.05 for l in lo],1); x.inputs[7].default_value=(*[l*.45+h*.62 for l,h in zip(lo,hi)],1); L(r.outputs[0],x.inputs[0]); e=N('ShaderNodeEmission'); L(x.outputs[2],e.inputs[0]); o=N('ShaderNodeOutputMaterial'); L(e.outputs[0],o.inputs[0])
 class Sky2:
     """Cloudscape moving past a formation held near the origin: soft deck + sun/moon-lit cumulus."""
-    def __init__(s,p='night',seed=2,z=-520,speed=190,rot=None,md=None,msize=2300,axis=(1,0,0),near=10,nspan=(-60,900),ny=(-260,260),nz=(-140,-40),nw=(120,300),far=150,towers=8,k=1.,nalpha=.9,size=16000,wedge=None):
+    def __init__(s,p='night',seed=2,z=-520,speed=190,rot=None,md=None,msize=2300,axis=(1,0,0),near=10,nspan=(-60,900),ny=(-260,260),nz=(-140,-40),nw=(120,300),far=150,towers=8,k=1.,nalpha=.9,size=16000,wedge=None,clear=0):
         sky(p,rot,k,st=p=='night'); s.v=speed; s.ax=Vector(axis); r=np.random.default_rng(seed); s.w=[]
         q=PAL[p]; s.sea=cloud_sea(size=size,n=500,seed=seed,z=z-120,h=300,col=(.80,.84,.92) if p=='night' else (.9,.88,.88),emit=tuple(c*.55 for c in q['lo'])); s.sea.visible_shadow=False; deck_mat(s.sea.data.materials[0],q)
         if md is not None: moon(md,21000,msize,5.)
         sx=1 if axis[0]>=0 else -1
         ma=99 if md is None else math.atan2(md[1],sx*md[0])
         for i in range(far):   # cumulus standing out of the deck
-            d=r.uniform(.04,1)**1.25*6200; a=r.uniform(-1.25,1.25) if i%4 else r.uniform(-3.1,3.1); c=(sx*d*math.cos(a),d*math.sin(a)); w=r.uniform(500,1150)*(1+.35*d/6200)*(.45 if abs(a-ma)<.45 else 1); cu((c[0],c[1],r.uniform(-20,70)),w,int(r.integers(0,8)),1.,s.sea,9000,bool(r.random()<.5),260)
+            d=r.uniform(.04,1)**1.25*6200; a=r.uniform(-1.25,1.25) if i%4 else r.uniform(-3.1,3.1); c=(sx*d*math.cos(a),d*math.sin(a)); w=r.uniform(500,1150)*(1+.35*d/6200)*(.45 if abs(a-ma)<.45 else 1); q_=(r.uniform(-20,70),int(r.integers(0,8)),bool(r.random()<.5))
+            if d<clear and abs(a-ma)<.8: continue   # no haze card between a long lens and the moon
+            cu((c[0],c[1],q_[0]),w,q_[1],1.,s.sea,9000,q_[2],260)
         for i in range(towers):
             a=r.uniform(-1.4,1.4); d=r.uniform(3200,6800)
             if abs(a-ma)<.52: continue   # keep the moon clear
