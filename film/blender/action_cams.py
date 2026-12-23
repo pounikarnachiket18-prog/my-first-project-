@@ -14,7 +14,7 @@ def d6(f,t,x): s=f/24; X=-620+46*s+9*s*s; return 22,V((X+2.6,-3.1,.32))+hand(f,.
 def b5(f,t,x): X=-250+210*t; return 26,V((-72,-3.4,-3.6))+hand(f,.03),V((min(X,-92),0,.6)),mix(-10,8,t)
 def e4(f,t,x): s=f/24; X=x['m'].x; z=x['m'].z; return 20,V((X-10.5+2*t,-2.3,z+1.9))+hand(f,.05),V((X+7,0,z-.2)),10*math.sin(s*3)
 def c3(f,t,x):
-    q=smooth(.05,.55,t); a=math.radians(mix(-4,-50,q)-13*t); R=mix(17,6.6,smooth(0,.6,t))-.7*t; return 33,V((R*math.cos(a)+.2,R*math.sin(a),mix(-.4,-1.55,q)+.5*t))+hand(f,.008),V((.25,0,.1)),mix(-14,7,q)
+    q=smooth(.05,.55,t); a=math.radians(mix(-4,-50,q)-13*t); R=mix(17,7.3,smooth(0,.6,t))-.7*t; return 33,V((R*math.cos(a)+mix(.2,1.0,q),R*math.sin(a),mix(-.4,-1.55,q)+.5*t))+hand(f,.008),V((mix(.25,1.55,q),0,.1)),mix(-14,7,q)
 def f2(f,t,x): s=f/24; return 19,V((3.4+1.2*s,-7.6,x['z0']-.85))+hand(f,.04),V((-1.8+3.0*s,-1,x['z0']+2.3)),mix(9,4,t)
 def g3(f,t,x): return 19,V((8.5,-14.5,.5))+hand(f,.02+.06*smooth(26,30,f)),V((0,0,8)).lerp(x['m'],smooth(10,40,f)*.95),mix(-9,6,t)
 def g5(f,t,x): return 20,V((-7.5,-9.5,x['z0']-.95))+hand(f,.02+.09*smooth(8,12,f)),V((0,0,x['z0']+2.6)).lerp(x['m'],smooth(12,34,f)*.9),mix(8,-6,t)
