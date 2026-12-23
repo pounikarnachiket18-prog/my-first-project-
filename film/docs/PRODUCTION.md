@@ -1,16 +1,18 @@
 # Operation Sindoor: The Art of Deception (production book)
 
-Vertical 9:16, 1080×1920, 24 fps, 3,618 frames (150.75 s). Blender for every model, set, animation and render; Remotion for edit, titles, captions and mix.
+Vertical 9:16, 1080×1920, 24 fps, 3,654 frames (152.25 s, including a 1.75 s closing card). Blender for every model, set, animation and render; Remotion for edit, source tags, closing card and mix. No captions and no title card, as requested.
 
 ## Pipeline
 | Step | File | Command |
 |---|---|---|
 | Models | `blender/aircraft.py`, `blender/sets.py`, `blender/core.py` | imported by the shots |
 | Textures, radar screens, explosions | `blender/cards.py`, `screens.py`, `fxgen.py` | written to the texture folder |
-| Shots | `blender/shots.py` | `python shots.py C3 --out frames` (add `--still 3 --pct 50` for a preview) |
+| Clouds | `blender/cloudgen.py` | `python cloudgen.py TEXDIR 0 8` |
+| People | `blender/humans.py`, `human_prep.py`, `assets/human/` | MakeHuman bodies and clothes (CC0) |
+| Shots | `blender/shots2.py` (over `shots.py`, sets in `sets2.py`) | `python shots2.py C3 --out frames` (add `--still 3 --pct 50` for a preview) |
+| Full render, resumable | `render_film.sh` | `FILM_TEX=TEXDIR render_film.sh FRAMES PYTHON 4` |
 | Timing | `post/edl.py` → `edl.json` | single source of timing |
 | Score and effects | `audio/sound.py` | `python sound.py music` / `sfx` |
-| Captions | `post/captions.py` | reads `audio/script.json` + `durs.json` |
 | Grade, voice treatment | `post/post.py`, `post/finish.sh` | `finish.sh FRAMES PYTHON` |
 | Edit and export | `remotion/` | `npx remotion render src/index.ts OperationSindoor` |
 
@@ -54,20 +56,23 @@ The decoy is deliberately generic: reports do not give a confirmed type.
 - **C4** 52.25–55.75 s: Nose to wing detail. Camera: slide along fuselage.
 - **C5** 55.75–59.00 s: Radar sites light up on the map. Camera: pull back.
 - **C6** 59.00–62.25 s: Room realises. Camera: crane back.
-- **D1** 62.25–65.25 s: IAF base at dawn. Camera: aerial push.
-- **D2** 65.25–67.75 s: Rafale nose and canopy. Camera: low arc.
-- **D3** 67.75–70.25 s: Pilots walk to the Su-30MKI. Camera: follow from behind.
-- **D4** 70.25–72.25 s: Engine start. Camera: behind nozzles.
-- **D5** 72.25–74.75 s: Su-30MKI taxi. Camera: low three-quarter.
-- **D6** 74.75–76.00 s: Rafale wheels at speed. Camera: gear-level tracking.
-- **D7** 76.00–79.75 s: Rafale rotates and lifts. Camera: side track.
-- **D8** 79.75–82.75 s: Su-30MKI climbs overhead, gear up. Camera: low pass, vertical follow.
+- **D1** 62.25–65.00 s: IAF base at dawn. Camera: aerial push.
+- **D2** 65.00–67.00 s: Rafale nose and canopy. Camera: low arc.
+- **D3** 67.00–69.00 s: Pilots walk to the Su-30MKI. Camera: follow from behind.
+- **D3b** 69.00–71.00 s: Pilot in the cockpit, canopy closes and latches. Camera: slow three-quarter push.
+- **D4** 71.00–72.75 s: Engine start. Camera: behind nozzles.
+- **D5** 72.75–75.25 s: Su-30MKI taxi. Camera: low three-quarter.
+- **D5b** 75.25–76.50 s: Rafale and Su-30MKI taxi head-on in line. Camera: long lens, low.
+- **D6** 76.50–77.75 s: Rafale wheels at speed. Camera: gear-level tracking.
+- **D7** 77.75–80.50 s: Rafale rotates and lifts. Camera: side track.
+- **D8** 80.50–82.75 s: Su-30MKI climbs overhead, gear up. Camera: low pass, vertical follow.
 - **E1** 82.75–86.25 s: Rafale and Su-30MKI above cloud. Camera: front quarter to side.
 - **E2** 86.25–89.75 s: BrahMos release and ignition. Camera: below, pan with missile.
 - **E3** 89.75–92.75 s: BrahMos in flight. Camera: nose to tail.
-- **E4** 92.75–95.25 s: Low over terrain. Camera: chase.
-- **E5** 95.25–98.75 s: Strike. Camera: locked with shake.
-- **E6** 98.75–101.50 s: Aftermath. Camera: aerial pull.
+- **E4** 92.75–94.50 s: Low over terrain. Camera: chase.
+- **E4b** 94.50–96.75 s: Fictional people run and vehicles leave the compound; no injuries shown. Camera: low, pulling back.
+- **E5** 96.75–99.50 s: Strike. Camera: locked with shake.
+- **E6** 99.50–101.50 s: Aftermath. Camera: aerial pull.
 - **F1** 101.50–104.50 s: Drones over the mountains. Camera: head-on.
 - **F2** 104.50–107.50 s: Indian post, soldiers run. Camera: side.
 - **F3** 107.50–110.25 s: Indian command room. Camera: dolly in.
