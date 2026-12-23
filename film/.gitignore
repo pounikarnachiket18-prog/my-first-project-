@@ -1,0 +1,7 @@
+remotion/node_modules/
+remotion/public/shots/
+remotion/public/*.wav
+remotion/public/narration/
+remotion/public/edl.json
+audio/*.wav
+__pycache__/

@@ -1,0 +1,4 @@
+#!/bin/bash
+# Narration: vidIQ voiceover 7742a6af (voice "Raju", Hindi). One file per script line.
+cd "$(dirname "$0")/narration"; B=https://assets.vidiq.com/voiceovers/106679d2-93d6-468c-bd2d-06c9e25daee8; i=1
+for u in a859d8ec-eb84-48aa-9cf5-afe5c19a6af0 0622279d-31db-464c-bbd5-6087c7ffe1e8 a5193bcb-7478-4408-813d-984190ef4e3a 82e20585-1f41-4d7d-9c52-c211f9246651 a4d8eecf-c83a-4252-9cf9-b6a1b75b1ebd ab72d0bb-0fcc-44cb-b5c1-10adce8d57ea 0c4d8dfa-120c-4d7b-ba68-83e32ce11689 d7781e66-7947-49fc-8ba8-aa151520f3f2 a846e04e-2fa4-4e33-98f9-03a9b5707639 43a31edf-8715-4959-9a34-2252e861efb0 8ffa50bb-707c-407e-8642-c4a5b955e892 92526d3d-dd65-415c-ad40-f366e35baf36 db4ba635-6eab-4fe1-b6ab-c4979809f1a8 943ecfc8-29f9-477d-b4fa-78b0b1f3db22 5a4505c7-4a6b-4e38-a0ca-744477acb2b4 326107fa-7421-4207-b571-21e675d29a76 ebb8c48a-964c-4470-9f85-d09e29be260c; do curl -fsS -m 40 -o $(printf %02d $i).mp3 $B/$u.mp3; i=$((i+1)); done
