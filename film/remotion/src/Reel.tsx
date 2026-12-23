@@ -51,7 +51,7 @@ const Picture = () => {
 };
 const Flash = () => <AbsoluteFill style={{background: '#fff', opacity: interpolate(useCurrentFrame(), [0, 1, 6], [0.6, 0.32, 0], clamp)}} />;
 
-// Small source labels only: no titles, no captions.
+// Small source labels: no big titles, no captions.
 const Label: React.FC<{text: string; dur: number}> = ({text, dur}) => (
   <div style={{position: 'absolute', left: 60, right: 60, top: 236, textAlign: 'center', opacity: interpolate(useCurrentFrame(), [0, 4, dur - 5, dur], [0, 1, 1, 0], clamp)}}>
     <span style={{display: 'inline-block', background: 'rgba(0,0,0,.5)', padding: '5px 16px', fontFamily: 'Deva, Lat', fontWeight: 500, fontSize: 29, lineHeight: 1.4, color: '#eef0f4'}}>{text}</span>
@@ -65,6 +65,48 @@ const LABELS: [number, number, string][] = [
   [at('E2') + 26, 66, 'स्रोत: मीडिया रिपोर्ट्स'],
   [at('I1') + 6, 62, 'हमले की बात पाकिस्तान के PM ने भी मानी'],
 ];
+
+// Nameplates: English name, Hindi place or type. Sits left, above the Shorts/Reels button area.
+const PLATES: [string, number, string, number, string, string][] = [
+  // from shot, offset, to shot (end of it), trim, name, detail
+  ['A2', 4, 'A5', 0, 'AIR DEFENCE CONTROL ROOM', 'पाकिस्तान'],
+  ['B3', 6, 'B5', 0, 'UNIDENTIFIED AIRCRAFT', 'रडार पर अज्ञात विमान'],
+  ['B6', 4, 'B6', 0, 'HQ-9 LAUNCHER', 'एयर डिफ़ेंस सिस्टम · पाकिस्तान'],
+  ['C3', 26, 'C4', 0, 'DECOY DRONE', 'बिना पायलट का नकली विमान'],
+  ['C5', 2, 'C5', 0, 'AIR DEFENCE SITES', 'पाकिस्तान'],
+  ['D4', 4, 'D4', 0, 'SU-30MKI', 'भारतीय वायुसेना'],
+  ['D2', 2, 'D3', 0, 'INDIAN AIR FORCE BASE', 'भारत'],
+  ['D5', 2, 'D5', 0, 'SU-30MKI', 'भारतीय वायुसेना'],
+  ['D6', 2, 'D7', 0, 'RAFALE', 'भारतीय वायुसेना'],
+  ['D8', 3, 'D8', 0, 'SU-30MKI', 'भारतीय वायुसेना'],
+  ['E1', 3, 'E1', 0, 'RAFALE + SU-30MKI', 'भारतीय वायुसेना'],
+  ['E5', 3, 'E4b', 0, 'TERROR CAMP', 'पाकिस्तान और PoK · 7 मई 2025'],
+  ['F1', 4, 'F1', 0, 'INCOMING DRONES', 'पाकिस्तान की ओर से'],
+  ['F2', 3, 'F2', 0, 'INDIAN ARMY', 'कश्मीर, भारत'],
+  ['F3', 1, 'F3', 0, 'AIR DEFENCE CONTROL ROOM', 'भारत'],
+  ['F4', 3, 'F4', 0, 'KASHMIR VALLEY', 'भारत'],
+  ['G1', 3, 'G3', 0, 'S-400', 'एयर डिफ़ेंस सिस्टम · भारत'],
+  ['G4', 2, 'G5', 0, 'AKASH MISSILE', 'एयर डिफ़ेंस सिस्टम · भारत'],
+  ['G6', 4, 'G6', 0, 'AIR INTERCEPTION', 'भारतीय वायुक्षेत्र'],
+  ['H1', 2, 'H3', 0, 'AIR DEFENCE SITE', 'लाहौर, पाकिस्तान'],
+  ['E2', 3, 'E2', 26, 'SU-30MKI', 'भारतीय वायुसेना'],
+  ['E2', 25, 'E4', 0, 'BRAHMOS', 'सुपरसोनिक क्रूज़ मिसाइल · भारत'],
+  ['I1', 2, 'I2', 0, 'NUR KHAN AIRBASE', 'रावलपिंडी, पाकिस्तान'],
+];
+const Plate: React.FC<{name: string; detail: string; dur: number}> = ({name, detail, dur}) => {
+  const f = useCurrentFrame();
+  const open = interpolate(f, [0, 5], [0, 1], {...clamp, easing: Easing.out(Easing.cubic)});
+  const out = interpolate(f, [dur - 3, dur], [1, 0], clamp);
+  return (
+    <div style={{position: 'absolute', left: 60, top: 1270, display: 'flex', opacity: out, clipPath: `inset(0 ${(1 - open) * 100}% 0 0)`}}>
+      <div style={{width: 9, background: RED}} />
+      <div style={{background: 'linear-gradient(to right, rgba(6,8,12,.82), rgba(6,8,12,.6))', padding: '13px 30px 12px 22px', transform: `translateX(${(1 - open) * -40}px)`}}>
+        <div style={{fontFamily: 'Lat', fontWeight: 700, fontSize: 48, lineHeight: 1.15, letterSpacing: 1.5, color: '#fff', whiteSpace: 'nowrap'}}>{name}</div>
+        <div style={{fontFamily: 'Deva, Lat', fontWeight: 500, fontSize: 35, lineHeight: 1.4, color: '#dfe4ea', whiteSpace: 'nowrap'}}>{detail}</div>
+      </div>
+    </div>
+  );
+};
 
 const Notice: React.FC<{dur: number}> = ({dur}) => (
   <div style={{position: 'absolute', left: 0, right: 0, top: 236, textAlign: 'center', fontFamily: 'Deva, Lat', fontWeight: 500, fontSize: 29, color: '#f0f0f0', textShadow: SHADOW, opacity: interpolate(useCurrentFrame(), [0, 4, dur - 6, dur], [0, 1, 1, 0], clamp)}}>सिनेमाई पुनर्निर्माण · वास्तविक फ़ुटेज नहीं</div>
@@ -101,6 +143,11 @@ export const Reel: React.FC<{narration: boolean}> = ({narration}) => {
       <AbsoluteFill style={{background: 'linear-gradient(to bottom, rgba(0,0,0,.42) 0%, rgba(0,0,0,0) 27%)'}} />
       <AbsoluteFill style={{background: '#000', opacity: interpolate(f, [total - 6, total - 1], [0, 1], clamp)}} />
       {LABELS.map(([t, d, a]) => <Sequence key={t} from={t} durationInFrames={d}><Label text={a} dur={d} /></Sequence>)}
+      {PLATES.map(([a, o, b, trim, name, detail]) => {
+        const from = at(a) + o;
+        const dur = at(b) + S(b).frames - trim - from;
+        return <Sequence key={from} from={from} durationInFrames={dur}><Plate name={name} detail={detail} dur={dur} /></Sequence>;
+      })}
       <Sequence from={0} durationInFrames={60}><Notice dur={60} /></Sequence>
       <Sequence from={at('I3') + 10}><EndCard /></Sequence>
       <Sequence from={at('I3')} durationInFrames={total - at('I3')}><Notice dur={total - at('I3')} /></Sequence>
