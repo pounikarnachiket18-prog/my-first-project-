@@ -1,3 +1,8 @@
+> **Current deliverable: the 62 s action cut** (`out/operation-sindoor-action-reel.mp4`, 1,480 frames, 24 fps).
+> Built with `reel/render.sh` then `reel/finish.sh`; edit in `reel/edl.py`, cameras in `blender/action_cams.py`.
+> It is delivered with music and effects only. Set `narration: true` on the `ActionReel` composition to add the voice lines and dip the music under them.
+> The rest of this page describes the longer 152 s version, which was not finished.
+
 # Operation Sindoor: The Art of Deception (production book)
 
 Vertical 9:16, 1080×1920, 24 fps, 3,654 frames (152.25 s, including a 1.75 s closing card). Blender for every model, set, animation and render; Remotion for edit, source tags, closing card and mix. No captions and no title card, as requested.
