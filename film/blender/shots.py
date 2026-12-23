@@ -59,7 +59,7 @@ def formation(D,f,base=(0,0,0),yaw=0,amp=1.,spread=1.):
         o=Y@(Vector(FORM[i])*spread); place(d,o+Vector(base)+Vector((amp*.7*math.sin(f*.021+i*1.3),amp*.9*math.sin(f*.027+i*2.1),amp*.8*math.sin(f*.033+i))),yaw,1.2*math.sin(f*.025+i),3.5*math.sin(f*.027+i*2.1+.6)); key(d,f)
 @shot('B1',4.)
 def _(c,n):
-    s=Sky(speed=170,mrot=(74,0,180),md=(.05,1,.16),msize=3400,wspan=(-150,900),wy=(-20,420)); D=sil(); c.data.lens=70; done(d=6500)
+    s=Sky(speed=42,mrot=(74,0,180),md=(.05,1,.16),msize=3400,wspan=(-150,900),wy=(-20,420)); D=sil(); c.data.lens=70; done(d=6500)
     def u(f): t=f/n; s.upd(f); formation(D,f,(-32+52*t,230,21),0,1.2); look(c,(0,0,-14),(4*t-4,230,14-3*t)); key(c,f)
     return u
 @shot('B2',3.)

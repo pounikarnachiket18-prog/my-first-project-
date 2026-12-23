@@ -49,8 +49,8 @@ const Tag: React.FC<{a: string; b?: string; dur: number}> = ({a, b, dur}) => {
     <div style={{position: 'absolute', left: 72, top: 250, opacity: o, display: 'flex', gap: 20}}>
       <div style={{width: 6, background: '#d3222a', transform: `scaleY(${w})`, transformOrigin: 'top'}} />
       <div style={{textShadow: SHADOW}}>
-        <div style={{fontFamily: 'Deva', fontWeight: 700, fontSize: 42, color: '#fff', lineHeight: 1.35}}>{a}</div>
-        {b ? <div style={{fontFamily: 'Deva', fontWeight: 500, fontSize: 29, color: '#d9dce2', lineHeight: 1.4}}>{b}</div> : null}
+        <div style={{fontFamily: 'Deva, Lat', fontWeight: 700, fontSize: 42, color: '#fff', lineHeight: 1.35}}>{a}</div>
+        {b ? <div style={{fontFamily: 'Deva, Lat', fontWeight: 500, fontSize: 29, color: '#d9dce2', lineHeight: 1.4}}>{b}</div> : null}
       </div>
     </div>
   );
@@ -73,13 +73,13 @@ const Caption: React.FC<{text: string; dur: number}> = ({text, dur}) => {
   const f = useCurrentFrame();
   const o = interpolate(f, [0, 3, dur - 2, dur], [0, 1, 1, 0.0], clamp);
   return (
-    <div style={{position: 'absolute', left: 90, right: 150, bottom: 455, textAlign: 'center', opacity: o, fontFamily: 'Deva', fontWeight: 700, fontSize: 56, lineHeight: 1.36, color: '#fff', textShadow: SHADOW, WebkitTextStroke: '1px rgba(0,0,0,.35)'}}>{text}</div>
+    <div style={{position: 'absolute', left: 90, right: 150, bottom: 455, textAlign: 'center', opacity: o, fontFamily: 'Deva, Lat', fontWeight: 700, fontSize: 56, lineHeight: 1.36, color: '#fff', textShadow: SHADOW, WebkitTextStroke: '1px rgba(0,0,0,.35)'}}>{text}</div>
   );
 };
 const Notice: React.FC<{dur: number}> = ({dur}) => {
   const f = useCurrentFrame();
   return (
-    <div style={{position: 'absolute', left: 0, right: 0, top: 165, textAlign: 'center', fontFamily: 'Deva', fontWeight: 500, fontSize: 27, color: '#e6e6e6', textShadow: SHADOW, opacity: interpolate(f, [0, 8, dur - 10, dur], [0, 0.92, 0.92, 0], clamp)}}>सिनेमाई पुनर्निर्माण — वास्तविक फ़ुटेज नहीं</div>
+    <div style={{position: 'absolute', left: 0, right: 0, top: 165, textAlign: 'center', fontFamily: 'Deva, Lat', fontWeight: 500, fontSize: 27, color: '#e6e6e6', textShadow: SHADOW, opacity: interpolate(f, [0, 8, dur - 10, dur], [0, 0.92, 0.92, 0], clamp)}}>सिनेमाई पुनर्निर्माण — वास्तविक फ़ुटेज नहीं</div>
   );
 };
 
@@ -112,9 +112,9 @@ export const Film: React.FC<{narration: boolean}> = ({narration}) => {
       <Sequence from={0} durationInFrames={sec(4)}><Notice dur={sec(4)} /></Sequence>
       <Sequence from={at('I3')} durationInFrames={total - at('I3')}><Notice dur={total - at('I3')} /></Sequence>
       <Sequence from={at('B1') + sec(5)} durationInFrames={76}><Title /></Sequence>
-      <Audio src={staticFile('music.wav')} volume={(x) => duck(x, 0.36, 0.72)} />
-      <Audio src={staticFile('sfx.wav')} volume={(x) => duck(x, 0.62, 1)} />
-      {narration ? data.lines.map((l) => <Sequence key={l.n} from={sec(l.at)}><Audio src={staticFile(`narration/${String(l.n).padStart(2, '0')}.wav`)} volume={1} /></Sequence>) : null}
+      <Audio src={staticFile('music.wav')} volume={(x) => duck(x, 0.3, 0.72)} />
+      <Audio src={staticFile('sfx.wav')} volume={(x) => duck(x, 0.42, 1)} />
+      {narration ? data.lines.map((l) => <Sequence key={l.n} from={sec(l.at)}><Audio src={staticFile(`narration/${String(l.n).padStart(2, '0')}.wav`)} volume={1.15} /></Sequence>) : null}
     </AbsoluteFill>
   );
 };

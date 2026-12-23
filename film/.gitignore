@@ -5,3 +5,4 @@ remotion/public/narration/
 remotion/public/edl.json
 audio/*.wav
 __pycache__/
+out/
