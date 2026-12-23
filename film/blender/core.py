@@ -227,7 +227,7 @@ def key(o,f,scale=False):
 def render_setup(res=(720,1280),samples=5,mblur=True,pct=100):
     s=bpy.context.scene; r=s.render; r.engine='CYCLES'; r.resolution_x,r.resolution_y=res; r.resolution_percentage=pct
     c=s.cycles; c.samples=samples; c.use_adaptive_sampling=False; c.use_denoising=True; c.denoiser='OPENIMAGEDENOISE'; c.denoising_quality='FAST'; c.denoising_prefilter='FAST'
-    c.max_bounces=3; c.diffuse_bounces=1; c.glossy_bounces=2; c.transmission_bounces=3; c.transparent_max_bounces=96; c.volume_bounces=0
+    c.max_bounces=3; c.diffuse_bounces=1; c.glossy_bounces=2; c.transmission_bounces=3; c.transparent_max_bounces=128; c.min_transparent_bounces=128; c.volume_bounces=0
     c.caustics_reflective=False; c.caustics_refractive=False; c.sample_clamp_indirect=3; c.sample_clamp_direct=0; c.seed=1
     r.use_persistent_data=True; r.use_motion_blur=mblur; r.motion_blur_shutter=.5
     s.view_settings.view_transform='AgX'; s.view_settings.look='AgX - Medium High Contrast'

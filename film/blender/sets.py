@@ -348,10 +348,10 @@ def trees(P,kind,seed=0,z=None,smin=.75,smax=1.35):
     for i,p in enumerate(P):
         x,y=p[:2]; zz=p[2] if len(p)>2 else 0; e=instance(TREE[kind],'t',(x,y,zz-.1),(0,0,r.uniform(0,6.28)),r.uniform(smin,smax))
 # ------------------------------------------------------------- terrain
-def mountains(size=16000,n=560,seed=3,hmax=2000,valley=900,snow=1250,name='mtn',floor=0.,night=False,green=(.045,.06,.022),axis=0.):
+def mountains(size=16000,n=900,seed=3,hmax=2000,valley=900,snow=1250,name='mtn',floor=0.,night=False,green=(.045,.06,.022),axis=0.):
     """Kashmir-type valley along X: ridged Himalayan terrain, conifer/rock/snow by altitude+slope."""
     u=np.linspace(-1,1,n); X,Y=np.meshgrid(u*size/2,u*size/2); k=1/3600.
-    w=fbm(X*k*.7,Y*k*.7,seed+5,4)*.5; R=fbm(X*k+w,Y*k+w,seed,9,ridged=True); R=(R-R.min())/(R.max()-R.min())
+    w=fbm(X*k*.7,Y*k*.7,seed+5,4)*.5; R=fbm(X*k+w,Y*k+w,seed,10,ridged=True,gain=.53); R=(R-R.min())/(R.max()-R.min())
     yc=axis+350*np.sin(X/2300.)+160*np.sin(X/900.+1); d=np.abs(Y-yc); t=np.clip((d-valley*.45)/(valley*2.6),0,1); ex=np.clip((np.abs(X)-3600)/3200,0,1); t=np.maximum(t,.85*ex); t=t*t*(3-2*t); Z=(t*(.16+.95*R)*hmax + np.clip(1-t*6,0,1)*8*fbm(X/160,Y/160,seed+9,4)); Z+=floor
     if name in MATS: m=MATS[name]
     else:

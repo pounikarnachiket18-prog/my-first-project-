@@ -430,7 +430,7 @@ def _(c,n):
     def u(f): t=f/n; look(c,ez((-190,-60,46),(-270,-230,165),smooth(0,1,t)*.0+t),ez((0,215,48),(10,190,40),t)); key(c,f)
     return u
 
-if __name__=='__main__':
+def main():
     ap=argparse.ArgumentParser(); ap.add_argument('id'); ap.add_argument('--still',type=int,default=0); ap.add_argument('--frames',type=int,nargs=2); ap.add_argument('--out',required=True); ap.add_argument('--pct',type=int,default=100); ap.add_argument('--samples',type=int,default=5); ap.add_argument('--threads',type=int,default=0); ap.add_argument('--edl'); a=ap.parse_args()
     if a.id=='list':
         t=0
@@ -464,3 +464,4 @@ if __name__=='__main__':
         p=f'{a.out}/{a.id}_{(k if a.still else f):04d}.png'
         if not a.still and os.path.exists(p): continue
         t=time.time(); sc.frame_set(f); update_seq(f); sc.render.filepath=p+'.tmp.png'; bpy.ops.render.render(write_still=True); os.replace(p+'.tmp.png',p); print('FR',a.id,f,round(time.time()-t,2),flush=True)
+if __name__=='__main__': main()
