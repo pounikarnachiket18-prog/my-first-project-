@@ -154,8 +154,8 @@ export const Reel: React.FC<{narration: boolean}> = ({narration}) => {
       <Sequence from={0} durationInFrames={60}><Notice dur={60} /></Sequence>
       <Sequence from={at('I3') + 10}><EndCard /></Sequence>
       <Sequence from={at('I3')} durationInFrames={total - at('I3')}><Notice dur={total - at('I3')} /></Sequence>
-      <Audio src={R('music.wav')} volume={(x) => (narration ? duck(x, 0.4, 0.82) : 0.82)} />
-      <Audio src={R('sfx.wav')} volume={(x) => (narration ? duck(x, 0.58, 1) : 1)} />
+      <Audio src={R('music.wav')} volume={(x) => (narration ? duck(x, 0.36, 0.82) : 0.82)} />
+      <Audio src={R('sfx.wav')} volume={(x) => (narration ? duck(x, 0.36, 1) : 1)} />
       {narration && data.lines.map((l) => <Sequence key={l.n} from={sec(l.at)}><Audio src={R(`vo/${String(l.n).padStart(2, '0')}.wav`)} volume={1.2} /></Sequence>)}
     </AbsoluteFill>
   );
