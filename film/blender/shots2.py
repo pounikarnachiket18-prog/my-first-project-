@@ -486,4 +486,5 @@ def _(c,n):
     fin(3000)
     def u(f): t=f/n; look(c,E3((-190,-60,46),(-270,-230,150),t),E3((0,215,44),(10,190,36),t)); key(c,f)
     return u
+SH['F3b']=SH['F3']   # second view of the Indian control room, for the action cut
 if __name__=='__main__': S1.main()

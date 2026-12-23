@@ -3,10 +3,10 @@ import sys,json,os,subprocess,numpy as np,cv2
 cv2.setNumThreads(2)
 H=os.path.dirname(os.path.abspath(__file__)); E={s['id']:s for s in json.load(open(os.environ.get('EDL',H+'/../edl.json')))['shots']}
 W,HH=1080,1920
-GAIN={**{k:1.22 for k in('A1','A2','A3','A4','A5','B2','B4','C5')},**{k:1.35 for k in('C1','C6','F3')},**dict(B1=.92,B5=.90,B7=.88,B6=1.05,E4=1.05,E4b=1.1,E5=1.15,E6=1.2,E3=.86,E2=.92,E1=.94,G1=1.08,G2=1.08)}
+GAIN={**{k:1.22 for k in('A1','A2','A3','A4','A5','B2','B4','C5')},**{k:1.35 for k in('C1','C6','F3','F3b')},**dict(B1=.92,B5=.90,B7=.88,B6=1.05,E4=1.05,E4b=1.1,E5=1.15,E6=1.2,E3=.86,E2=.92,E1=.94,G1=1.08,G2=1.08)}
 def _look(k):
     if k in('A1','A2','A3','A4','A5','B2','B4','C5'): return 'green'
-    if k in('C1','C2','C6','F3'): return 'red'
+    if k in('C1','C2','C6','F3','F3b'): return 'red'
     if k[0] in 'FG': return 'day'
     if k in('C3','C4','E1','E2','E3') or k[0] in 'DHI': return 'dawn'
     return 'night'

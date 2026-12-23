@@ -59,9 +59,10 @@ const Label: React.FC<{text: string; dur: number}> = ({text, dur}) => (
 );
 const LABELS: [number, number, string][] = [
   [at('C4') - 14, 62, 'स्रोत: मीडिया रिपोर्ट्स · आधिकारिक पुष्टि नहीं'],
+  [at('C6') + 2, at('F3b') + S('F3b').frames - at('C6') - 4, 'स्रोत: मीडिया रिपोर्ट्स · आधिकारिक पुष्टि नहीं'],
   [at('E1') + 4, 72, 'स्रोत: भारत सरकार'],
   [at('E4b'), 30, 'नाट्य रूपांतरण'],
-  [at('H1') + 2, 72, 'स्रोत: भारत सरकार · नाट्य रूपांतरण'],
+  [at('H1') + 2, 96, 'स्रोत: भारत सरकार · नाट्य रूपांतरण'],
   [at('E2') + 26, 66, 'स्रोत: मीडिया रिपोर्ट्स'],
   [at('I1') + 6, 62, 'हमले की बात पाकिस्तान के PM ने भी मानी'],
 ];
@@ -73,7 +74,9 @@ const PLATES: [string, number, string, number, string, string][] = [
   ['B3', 6, 'B5', 0, 'UNIDENTIFIED AIRCRAFT', 'रडार पर अज्ञात विमान'],
   ['B6', 4, 'B6', 0, 'HQ-9 LAUNCHER', 'एयर डिफ़ेंस सिस्टम · पाकिस्तान'],
   ['C3', 26, 'C4', 0, 'DECOY DRONE', 'बिना पायलट का नकली विमान'],
+  ['A3', 4, 'A3', 0, 'AIR DEFENCE CONTROL ROOM', 'पाकिस्तान'],
   ['C5', 2, 'C5', 0, 'AIR DEFENCE SITES', 'पाकिस्तान'],
+  ['F3b', 3, 'F3b', 0, 'AIR DEFENCE CONTROL ROOM', 'भारत'],
   ['D4', 4, 'D4', 0, 'SU-30MKI', 'भारतीय वायुसेना'],
   ['D2', 2, 'D3', 0, 'INDIAN AIR FORCE BASE', 'भारत'],
   ['D5', 2, 'D5', 0, 'SU-30MKI', 'भारतीय वायुसेना'],
@@ -127,7 +130,7 @@ const EndCard = () => {
 
 const duck = (f: number, low: number, high: number) => {
   let g = high;
-  for (const l of data.lines) g = Math.min(g, interpolate(f, [l.at * FPS - 3, l.at * FPS, (l.at + l.dur) * FPS, (l.at + l.dur) * FPS + 6], [high, low, low, high], clamp));
+  for (const [a, b] of data.duck) g = Math.min(g, interpolate(f, [a * FPS - 3, a * FPS, b * FPS, b * FPS + 6], [high, low, low, high], clamp));
   return g;
 };
 
@@ -151,8 +154,8 @@ export const Reel: React.FC<{narration: boolean}> = ({narration}) => {
       <Sequence from={0} durationInFrames={60}><Notice dur={60} /></Sequence>
       <Sequence from={at('I3') + 10}><EndCard /></Sequence>
       <Sequence from={at('I3')} durationInFrames={total - at('I3')}><Notice dur={total - at('I3')} /></Sequence>
-      <Audio src={R('music.wav')} volume={(x) => (narration ? duck(x, 0.34, 0.82) : 0.82)} />
-      <Audio src={R('sfx.wav')} volume={(x) => (narration ? duck(x, 0.5, 1) : 1)} />
+      <Audio src={R('music.wav')} volume={(x) => (narration ? duck(x, 0.4, 0.82) : 0.82)} />
+      <Audio src={R('sfx.wav')} volume={(x) => (narration ? duck(x, 0.58, 1) : 1)} />
       {narration && data.lines.map((l) => <Sequence key={l.n} from={sec(l.at)}><Audio src={R(`vo/${String(l.n).padStart(2, '0')}.wav`)} volume={1.2} /></Sequence>)}
     </AbsoluteFill>
   );

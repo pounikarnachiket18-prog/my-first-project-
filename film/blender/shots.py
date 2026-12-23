@@ -450,7 +450,7 @@ def main():
             fw=c.matrix_basis.to_3x3()@Vector((0,0,-1)); p=c.location.copy() if p is None else p; look(c,p,tg if tg is not None else p+fw*50,roll=ro); key(c,f)
     render_setup(pct=a.pct,samples=a.samples,mblur=mb and not a.still)
     if a.edl:  # action cut: render each output frame at its own (fractional) source time
-        import json; S_=next(x for x in json.load(open(a.edl))['shots'] if x['id']==a.id)['src']; sc.render.use_motion_blur=not(a.id[0]=='A' or a.id in('B2','B4','C1','C2','C5','C6','F3')); os.makedirs(a.out,exist_ok=True)
+        import json; S_=next(x for x in json.load(open(a.edl))['shots'] if x['id']==a.id)['src']; sc.render.use_motion_blur=not(a.id[0]=='A' or a.id in('B2','B4','C1','C2','C5','C6','F3','F3b')); os.makedirs(a.out,exist_ok=True)
         if a.threads: sc.render.threads_mode='FIXED'; sc.render.threads=a.threads
         ks=range(0,len(S_),a.still) if a.still else range(len(S_))
         if os.environ.get('REV'): ks=list(ks)[::-1]

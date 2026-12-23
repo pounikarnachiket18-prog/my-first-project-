@@ -39,7 +39,7 @@ def music():
     R0=b(T['BLACK']); V=b(T['C3']); W=b(T['D4']); X=b(T['E5']); Fz=b(T['F1']); G=b(T['G1']); H=b(T['H2']); Z=b(T['E2']); I=b(T['I2']); O=b(T['I3']); END=E['total']//10
     groove(4,R0,'build'); riff(4,R0,.30,220,900); a(braam(),0,.8); a(boom(3,110,28),0,.8); a(braam(),T['B3'],.6); a(boom(3,90,28),T['B3'],.6); a(braam(),T['B6'],.45); a(riser(4*B*3),T['BLACK']-12*B,.55)
     for i in range(12): a(snare(),T['BLACK']-3*B+i*B/4,.15+.04*i)
-    a(down(3.),T['C3'],1.1); a(boom(5,120,25,2.6),T['C3'],1.); a(braam(36.7,5),T['C3'],.8); groove(V+4,W-1,'half',.85); riff(V+4,W-1,.26,500,900); a(riser(4*B),T['D4']-4*B,.55)
+    a(down(3.),T['C3'],1.1); a(boom(5,120,25,2.6),T['C3'],1.); a(braam(36.7,5),T['C3'],.8); groove(V+4,W-1,'half',.85); riff(V+4,W-1,.28,500,1500); a(riser(4*B),T['D4']-4*B,.55)
     groove(W,X,'full'); riff(W,X,.42,900,2000); a(boom(3,120,27),T['D4'],.9); a(braam(),T['D4'],.7)
     a(down(2.4),at('D7',26)-.05,.6); a(boom(4,120,26),at('D8',26),.8)
     groove(X,Fz-1,'half'); riff(X,Fz-1,.36,1500,1100); groove(Fz,G,'full',.9); riff(Fz,G,.40,1000,2000); a(braam(),T['F1'],.7)
@@ -57,7 +57,7 @@ def sfx():
     X=np.zeros((N,2)); a=lambda x,t,g=1.,p=0.:add(X,x,max(0,t),g,p)
     for k in SH:  # whoosh into cuts
         if k not in('B2','BLACK','C3','G2'): a(whoosh(.3),T[k]-.16,.26,rng.uniform(-.5,.5))
-    for t0 in(0,.83,1.7,2.5,6.7,18.4): a(ping(),t0,.45)
+    for t0 in(0,.83,T['A2'],T['A5'],T['A1'],T['A1']+1.25,T['A4'],T['B4'],T['A3'],T['A3']+1.25,T['C5'],T['C5']+.83,T['C5']+1.67,T['F3b'],T['F3b']+1.25): a(ping(),t0,.4)
     a(alarm(L['C1']),T['C1'],.25); a(alarm(L['B6'],430,560,.6),T['B6'],.14); a(alarm(L['C2']),T['C2'],.3); a(alarm(L['F2']+L['F3']),T['F2'],.22)
     a(flyby(1.6,.75,2600,1.2,.2),at('B5',81)-.75,.9); a(flyby(1.2,.5,1500,.8),T['B3']+.5,.4); a(jet(L['B7'],500),T['B7'],.18)
     a(wind(L['C3']+L['C4']),T['C3'],.2); a(whoosh(.9),T['C3']+.5,.5)
