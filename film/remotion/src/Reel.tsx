@@ -51,31 +51,18 @@ const Picture = () => {
 };
 const Flash = () => <AbsoluteFill style={{background: '#fff', opacity: interpolate(useCurrentFrame(), [0, 1, 6], [0.6, 0.32, 0], clamp)}} />;
 
-// Big word that slams down from oversize onto the beat.
-const Slam: React.FC<{a: string; b?: string; dur: number; size?: number; y?: number; deva?: boolean}> = ({a, b, dur, size = 170, y = 300, deva}) => {
-  const f = useCurrentFrame();
-  const s = interpolate(f, [0, 4, 6, dur], [2.3, 0.96, 1, 1.05], {...clamp, easing: Easing.out(Easing.quad)});
-  const o = interpolate(f, [0, 2, dur - 4, dur], [0, 1, 1, 0], clamp);
-  return (
-    <div style={{position: 'absolute', left: 60, right: 60, top: y, textAlign: 'center', opacity: o, transform: `scale(${s})`}}>
-      <div style={{fontFamily: deva ? 'DevaSerif, Lat' : 'Lat, Deva', fontWeight: deva ? 900 : 700, fontSize: size, lineHeight: 1.2, letterSpacing: deva ? 0 : '-0.02em', color: '#fff', textShadow: SHADOW}}>{a}</div>
-      {b ? <div style={{display: 'inline-block', marginTop: 8, background: 'rgba(0,0,0,.6)', borderLeft: `6px solid ${RED}`, padding: '6px 18px', fontFamily: 'Deva, Lat', fontWeight: 500, fontSize: 30, lineHeight: 1.4, color: '#eef0f4'}}>{b}</div> : null}
-    </div>
-  );
-};
-type SlamT = [number, number, string, string?, {size?: number; deva?: boolean; y?: number}?];
-const SLAMS: SlamT[] = [
-  [6, 38, 'ऑपरेशन सिंदूर', 'THE ART OF DECEPTION', {deva: true, size: 132, y: 330}],
-  [at('C4') - 14, 62, 'डिकॉय!', 'स्रोत: मीडिया रिपोर्ट्स · आधिकारिक पुष्टि नहीं', {deva: true, size: 190}],
-  [at('D7') + 10, 48, 'RAFALE', 'राफ़ेल'],
-  [at('D8') + 12, 46, 'Su-30MKI', 'सुखोई', {size: 160}],
-  [at('E1') + 4, 50, 'भारत सरकार का दावा', undefined, {size: 66}],
-  [at('F1') + 4, 40, 'जवाबी हमला', undefined, {deva: true, size: 132}],
-  [at('G1') + 2, 72, 'S-400', undefined, {size: 210}],
-  [at('G4') + 2, 56, 'आकाश', 'स्वदेशी मिसाइल प्रणाली', {deva: true, size: 190}],
-  [at('H1') + 2, 60, 'लाहौर', 'चीन में बना सिस्टम, पाकिस्तान के पास · नाट्य रूपांतरण', {deva: true, size: 170}],
-  [at('E2') + 26, 66, 'BRAHMOS', 'स्रोत: मीडिया रिपोर्ट्स', {size: 172}],
-  [at('I1') + 6, 62, 'नूर ख़ान एयर बेस', 'हमले की बात पाकिस्तान के PM ने भी मानी', {deva: true, size: 108}],
+// Small source labels only: no titles, no captions.
+const Label: React.FC<{text: string; dur: number}> = ({text, dur}) => (
+  <div style={{position: 'absolute', left: 60, right: 60, top: 236, textAlign: 'center', opacity: interpolate(useCurrentFrame(), [0, 4, dur - 5, dur], [0, 1, 1, 0], clamp)}}>
+    <span style={{display: 'inline-block', background: 'rgba(0,0,0,.5)', padding: '5px 16px', fontFamily: 'Deva, Lat', fontWeight: 500, fontSize: 29, lineHeight: 1.4, color: '#eef0f4'}}>{text}</span>
+  </div>
+);
+const LABELS: [number, number, string][] = [
+  [at('C4') - 14, 62, 'स्रोत: मीडिया रिपोर्ट्स · आधिकारिक पुष्टि नहीं'],
+  [at('E1') + 4, 72, 'स्रोत: भारत सरकार'],
+  [at('H1') + 2, 72, 'स्रोत: भारत सरकार · नाट्य रूपांतरण'],
+  [at('E2') + 26, 66, 'स्रोत: मीडिया रिपोर्ट्स'],
+  [at('I1') + 6, 62, 'हमले की बात पाकिस्तान के PM ने भी मानी'],
 ];
 
 const Notice: React.FC<{dur: number}> = ({dur}) => (
@@ -112,7 +99,7 @@ export const Reel = () => {
       {FLASH.map((t) => <Sequence key={t} from={t} durationInFrames={7}><Flash /></Sequence>)}
       <AbsoluteFill style={{background: 'linear-gradient(to bottom, rgba(0,0,0,.42) 0%, rgba(0,0,0,0) 27%)'}} />
       <AbsoluteFill style={{background: '#000', opacity: interpolate(f, [total - 6, total - 1], [0, 1], clamp)}} />
-      {SLAMS.map(([t, d, a, b, o]) => <Sequence key={t} from={t} durationInFrames={d}><Slam a={a} b={b} dur={d} {...o} /></Sequence>)}
+      {LABELS.map(([t, d, a]) => <Sequence key={t} from={t} durationInFrames={d}><Label text={a} dur={d} /></Sequence>)}
       <Sequence from={0} durationInFrames={60}><Notice dur={60} /></Sequence>
       <Sequence from={at('I3') + 10}><EndCard /></Sequence>
       <Sequence from={at('I3')} durationInFrames={total - at('I3')}><Notice dur={total - at('I3')} /></Sequence>
