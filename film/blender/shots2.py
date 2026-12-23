@@ -265,7 +265,7 @@ def _(c,n):
     return u
 @re_('E4',1.75,True)
 def _(c,n):
-    h=pok2('night',1.7,33); mist(-500,900,-260,260,60,16,260,.45,4); m=brahmos(); bm_burn(1.3); L=light('POINT',(0,0,0),5200,(1,.5,.18),.5); glow((-6.4,0,0),3.4,(1,.62,.28),1.1,m); K=light('AREA',(0,0,0),5200,(.75,.86,1),8); c.data.lens=30; fin(3600)
+    h=pok2('night',1.7,33); mist(-500,900,-260,260,60,16,260,.45,4); m=brahmos(); SUBJ['m']=m; bm_burn(1.3); L=light('POINT',(0,0,0),5200,(1,.5,.18),.5); glow((-6.4,0,0),3.4,(1,.62,.28),1.1,m); K=light('AREA',(0,0,0),5200,(.75,.86,1),8); c.data.lens=30; fin(3600)
     def u(f): t=f/24; x=-420+300*t; z=float(max(h(x+40,0)[0],h(x,0)[0],h(x+90,0)[0]))+44; z=66-3*t if z<66 else z; place(m,(x,0,z),0,-1.5,5*math.sin(t*3)); key(m,f); L.location=(x-7,0,z); key(L,f); K.location=(x-4,-13,z+8); K.rotation_euler=(math.radians(58),0,0); key(K,f); look(c,Vector((x-15+3*t,-5.0,z+3.4))+shake(f,.03,1.9),(x+7,1.2,z+.2),4*math.sin(t*3)); key(c,f)
     return u
 def comp(lit=1.,k=1.5,vehicles=True):

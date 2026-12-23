@@ -17,8 +17,8 @@ const RED = '#e5202b';
 const SHADOW = '0 3px 8px rgba(0,0,0,.95), 0 0 30px rgba(0,0,0,.7)';
 
 const IMPACTS: [number, number][] = [
-  [0, 0.7], [at('B3'), 0.5], [at('C3'), 1], [at('D4'), 0.8], [hit('D7', 42), 0.7], [hit('D8', 41), 1],
-  [hit('E5', 20), 1], [hit('E5', 37), 0.8], [hit('E5', 50), 0.8], [at('F1'), 0.6], [at('G1'), 0.6],
+  [0, 0.7], [at('B3'), 0.5], [at('C3'), 1], [at('D4'), 0.8], [hit('D7', 26), 0.7], [hit('D8', 26), 1],
+  [hit('E5', 14), 1], [hit('E5', 29), 0.8], [hit('E5', 41), 0.8], [at('F1'), 0.6], [at('G1'), 0.6],
   [hit('G3', 28), 1], [hit('G5', 10), 1], [hit('G6', 20), 0.5], [hit('G6', 44), 0.6],
   [hit('H2', 16), 1.1], [hit('H2', 34), 0.9], [hit('H2', 46), 0.8], [hit('E2', 42), 0.8],
   [hit('I2', 14), 1.1], [hit('I2', 30), 0.9], [hit('I2', 44), 1.1], [hit('I2', 56), 0.8], [at('I3'), 0.9],
@@ -26,7 +26,7 @@ const IMPACTS: [number, number][] = [
 const shake = (f: number) => IMPACTS.reduce((a, [t, g]) => (f >= t && f < t + 16 ? Math.max(a, g * Math.exp(-(f - t) / 5)) : a), 0);
 const GROOVE: [number, number][] = [[at('D4'), at('D7')], [at('F1'), at('H2')], [at('E2'), at('I3')]];
 const beat = (f: number) => (GROOVE.some(([a, b]) => f >= a && f < b) ? Math.exp(-(f % 10) / 2.6) : 0);
-const FLASH = ['B3', 'C3', 'D4', 'F1', 'G1', 'I3'].map(at).concat([hit('E5', 20), hit('G3', 28), hit('G5', 10), hit('H2', 16), hit('I2', 14)]);
+const FLASH = ['B3', 'C3', 'D4', 'F1', 'G1', 'I3'].map(at).concat([hit('E5', 14), hit('G3', 28), hit('G5', 10), hit('H2', 16), hit('I2', 14)]);
 // Whip into these cuts: a fast blurred slide.
 const WHIP: Record<string, 1 | -1> = {A5: 1, B6: -1, C5: 1, D3: -1, D6: 1, E1: -1, F2: 1, G2: -1, G4: 1, H1: -1, E3: 1, E4: -1, I1: 1};
 
@@ -60,6 +60,7 @@ const Label: React.FC<{text: string; dur: number}> = ({text, dur}) => (
 const LABELS: [number, number, string][] = [
   [at('C4') - 14, 62, 'स्रोत: मीडिया रिपोर्ट्स · आधिकारिक पुष्टि नहीं'],
   [at('E1') + 4, 72, 'स्रोत: भारत सरकार'],
+  [at('E4b'), 30, 'नाट्य रूपांतरण'],
   [at('H1') + 2, 72, 'स्रोत: भारत सरकार · नाट्य रूपांतरण'],
   [at('E2') + 26, 66, 'स्रोत: मीडिया रिपोर्ट्स'],
   [at('I1') + 6, 62, 'हमले की बात पाकिस्तान के PM ने भी मानी'],
@@ -103,7 +104,6 @@ export const Reel = () => {
       <Sequence from={0} durationInFrames={60}><Notice dur={60} /></Sequence>
       <Sequence from={at('I3') + 10}><EndCard /></Sequence>
       <Sequence from={at('I3')} durationInFrames={total - at('I3')}><Notice dur={total - at('I3')} /></Sequence>
-      <Sequence from={0} durationInFrames={at('I3') + 10}><Img src={R('brand/wordmark.png')} style={{position: 'absolute', right: 64, top: 176, width: 190, opacity: f >= at('BLACK') && f < at('C3') ? 0 : 0.8, filter: 'drop-shadow(0 2px 5px rgba(0,0,0,.8))'}} /></Sequence>
       <Audio src={R('music.wav')} volume={(x) => duck(x, 0.34, 0.82)} />
       <Audio src={R('sfx.wav')} volume={(x) => duck(x, 0.5, 1)} />
       {data.lines.map((l) => <Sequence key={l.n} from={sec(l.at)}><Audio src={R(`vo/${String(l.n).padStart(2, '0')}.wav`)} volume={1.2} /></Sequence>)}

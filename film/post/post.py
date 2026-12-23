@@ -14,6 +14,7 @@ LOOK={k:_look(k) for k in E}
 CON=dict(night=.62,dawn=.52,day=.50,green=.38,red=.38); BLK=dict(night=.035,dawn=.03,day=.025,green=.0,red=.0)
 # engine heat shimmer: (centre x, y, radius x, y, strength px) in frame fractions
 HAZE=dict(D4=(.16,.45,.26,.09,3.5),D5=(-.04,.56,.13,.05,3),D5b=(.5,.485,.45,.035,2.5),D7=(-.05,.60,.17,.05,4))
+if 'EDL' in os.environ: HAZE={}   # regions are framed for the long cut only
 _hz=np.random.default_rng(3).standard_normal((2,240,96)).astype(np.float32); _hz=np.stack([cv2.GaussianBlur(np.tile(q,(3,1)),(0,0),1.6)[240:480]*4.2 for q in _hz])
 def shimmer(im,k,f):
     cx,cy,rx,ry,a=HAZE[k]; m=np.exp(-(((xx/W-cx)/rx)**2+((yy/HH-cy)/ry)**2)*1.4)*a; d=[]
