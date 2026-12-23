@@ -366,7 +366,7 @@ def mountains(size=16000,n=560,seed=3,hmax=2000,valley=900,snow=1250,name='mtn',
             return x.outputs[2]
         gz=ma('ADD',p.outputs[2],ma('MULTIPLY',ma('SUBTRACT',no.outputs[0],.5),900.)); veg=mixc(ramp(.35,.65,nn.outputs[0]),green,tuple(c*.45 for c in green)); rock=mixc(ramp(.35,.65,nn.outputs[0]),(.11,.10,.09),(.055,.052,.05))
         c1=mixc(ramp(snow*.55,snow*.85,gz),veg,rock); c1=mixc(ma('SUBTRACT',1.,ramp(.50,.72,q.outputs[2])),c1,rock); sn=ma('MULTIPLY',ramp(snow*.85,snow*1.15,gz),ramp(.42,.66,q.outputs[2])); L(mixc(sn,c1,(.80,.84,.90)),b.inputs['Base Color'])
-        bp=N('ShaderNodeBump'); bp.inputs['Strength'].default_value=.6; bp.inputs['Distance'].default_value=14; L(nn.outputs[0],bp.inputs['Height']); L(bp.outputs[0],b.inputs['Normal']); MATS[name]=m
+        bp=N('ShaderNodeBump'); bp.inputs['Strength'].default_value=.22; bp.inputs['Distance'].default_value=10; b.inputs['Specular IOR Level'].default_value=0; L(nn.outputs[0],bp.inputs['Height']); L(bp.outputs[0],b.inputs['Normal']); MATS[name]=m
     o=grid(name,X,Y,Z,m)
     def h(x,y):
         i=(np.asarray(x)/size+.5)*(n-1); j=(np.asarray(y)/size+.5)*(n-1); from scipy.ndimage import map_coordinates; return map_coordinates(Z,[np.atleast_1d(j),np.atleast_1d(i)],order=1,mode='nearest')

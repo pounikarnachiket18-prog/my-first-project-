@@ -1,7 +1,7 @@
 """All shots. Usage: shots.py ID [--still n | --frames a b] --out DIR --pct 100 --samples 5"""
 import sys,argparse,time
 from sets import *
-SH={}; ORDER=[]
+SH={}; ORDER=[]; SUBJ={}
 def shot(id,dur,mb=False):
     def d(fn): SH[id]=(dur,fn,mb); ORDER.append(id); return fn
     return d
@@ -325,7 +325,7 @@ def do_trail(T,path,f,f0,per=1.,grow=.05,s0=.35):
         o.keyframe_insert('location',frame=f); o.keyframe_insert('scale',frame=f)
 @shot('G3',3.5,True)
 def _(c,n):
-    plains(); L,R,tu=s400_site(1); light('AREA',(16,-20,8),4200,(1,.84,.62),5,(0,0,4)); c.data.lens=25; m=s400_missile(); rocket_flame(m,-3.75,.34,7,'48'); FP=MATS['flame_48'].node_tree.nodes['POWER'].inputs[1]; G=light('POINT',(0,0,0),0,(1,.55,.22),1.2); bpy.context.view_layer.update(); mu=L[0][1].matrix_world@Vector((4,.55,.55)); base=Vector((mu.x,mu.y,4.6)); fx('launch',(base.x,base.y-2,9),9,8,1.6,3.); T=trail(135,'a',7.5); 
+    plains(); L,R,tu=s400_site(1); light('AREA',(16,-20,8),4200,(1,.84,.62),5,(0,0,4)); c.data.lens=25; m=s400_missile(); SUBJ['m']=m; rocket_flame(m,-3.75,.34,7,'48'); FP=MATS['flame_48'].node_tree.nodes['POWER'].inputs[1]; G=light('POINT',(0,0,0),0,(1,.55,.22),1.2); bpy.context.view_layer.update(); mu=L[0][1].matrix_world@Vector((4,.55,.55)); base=Vector((mu.x,mu.y,4.6)); fx('launch',(base.x,base.y-2,9),9,8,1.6,3.); T=trail(135,'a',7.5); 
     def pth(f):
         t=max(0,f-8)/24; h=26*(1-math.exp(-t*2.4)) if t<.85 else 26*(1-math.exp(-.85*2.4))+22*(t-.85)+62*(t-.85)**2; return base+Vector((0,.0,h))+Vector((0,1,0))*(12*max(0,t-1.0)**2)
     ig=8+.85*24; done(HZN,1500)
@@ -339,7 +339,7 @@ def akash_site(h,r):
     return z,A
 @shot('G4',3.)
 def _(c,n):
-    h,r=kash_base(3,2.1,(56,0,215)); z,A=akash_site(h,r); S=[soldier_in(f'j{i}') for i in range(3)]; [J['root'].__setattr__('location',(x,y,z)) for J,(x,y) in zip(S,((5.2,-4.6),(7.2,.4),(-6,-5)))]; [J['root'].__setattr__('rotation_euler',(0,0,a)) for J,a in zip(S,(2.0,.6,2.6))]; light('AREA',(12,-15,z+7),3400,(1,.84,.62),4,(0,0,z+2)); c.data.lens=28; done(HZN,4200)
+    h,r=kash_base(3,2.1,(56,0,215)); z,A=akash_site(h,r); S=[soldier_in(f'j{i}') for i in range(3)]; [J['root'].__setattr__('location',(x,y,z)) for J,(x,y) in zip(S,((3.2,-5.2),(-9,2),(-6,-5)))]; [J['root'].__setattr__('rotation_euler',(0,0,a)) for J,a in zip(S,(2.0,.6,2.6))]; light('AREA',(12,-15,z+7),3400,(1,.84,.62),4,(0,0,z+2)); c.data.lens=28; done(HZN,4200)
     def u(f):
         t=f/n; 
         for a in A: a[1].rotation_euler=(0,0,-.5+.62*smooth(0,.8,t)); a[2].rotation_euler=(0,-.12-.62*smooth(.1,.95,t),0); a[1].keyframe_insert('rotation_euler',frame=f); a[2].keyframe_insert('rotation_euler',frame=f)
@@ -349,7 +349,7 @@ def _(c,n):
 def _(c,n):
     h,r=kash_base(3,2.1,(56,0,215)); z,A=akash_site(h,r); a=A[0]; a[1].rotation_euler=(0,0,.12); a[2].rotation_euler=(0,-.74,0); bpy.context.view_layer.update(); M=a[3][1]; W=M.matrix_world.copy(); d=(W.to_3x3()@Vector((1,0,0))).normalized(); M.hide_render=True
     for q in group_children(M): q.hide_render=True
-    m=akash_missile(None,'AkF'); m.rotation_mode='QUATERNION'; m.rotation_quaternion=W.to_quaternion(); rocket_flame(m,-2.9,.26,6,'ak'); FP=MATS['flame_ak'].node_tree.nodes['POWER'].inputs[1]; G=light('POINT',(0,0,0),0,(1,.55,.22),.8); T=trail(110,'b',6.); p0=W.translation.copy(); fx('launch',p0-d*6+Vector((0,-1,-3.4)),11,10,1.7,3.2); light('AREA',(-12,-9,z+8),2400,(1,.84,.62),4,(0,0,z+2)); c.data.lens=24; done(HZN,4200)
+    m=akash_missile(None,'AkF'); SUBJ['m']=m; m.rotation_mode='QUATERNION'; m.rotation_quaternion=W.to_quaternion(); rocket_flame(m,-2.9,.26,6,'ak'); FP=MATS['flame_ak'].node_tree.nodes['POWER'].inputs[1]; G=light('POINT',(0,0,0),0,(1,.55,.22),.8); T=trail(110,'b',6.); p0=W.translation.copy(); fx('launch',p0-d*6+Vector((0,-1,-3.4)),11,10,1.7,3.2); light('AREA',(-12,-9,z+8),2400,(1,.84,.62),4,(0,0,z+2)); c.data.lens=24; done(HZN,4200)
     def pth(f): t=max(0,f-10)/24; return p0+d*(16*t+75*t*t)+Vector((0,0,-1.5*t*t))
     def u(f):
         p=pth(f); m.location=p; key(m,f); k=smooth(9,11,f); FP.default_value=60*k; FP.keyframe_insert('default_value',frame=f); G.location=p-d*5; G.data.energy=150000*k; key(G,f); G.data.keyframe_insert('energy',frame=f); do_trail(T,lambda b:pth(b)-d*4,f,11,2.3); look(c,Vector((-12,-13,z+1.5))+shake(f,.01+.09*k*math.exp(-(f-10)/20),2.),Vector((0,0,z+4.0)).lerp(p,smooth(12,40,f)*.85)); key(c,f)
@@ -431,14 +431,33 @@ def _(c,n):
     return u
 
 if __name__=='__main__':
-    ap=argparse.ArgumentParser(); ap.add_argument('id'); ap.add_argument('--still',type=int,default=0); ap.add_argument('--frames',type=int,nargs=2); ap.add_argument('--out',required=True); ap.add_argument('--pct',type=int,default=100); ap.add_argument('--samples',type=int,default=5); ap.add_argument('--threads',type=int,default=0); a=ap.parse_args()
+    ap=argparse.ArgumentParser(); ap.add_argument('id'); ap.add_argument('--still',type=int,default=0); ap.add_argument('--frames',type=int,nargs=2); ap.add_argument('--out',required=True); ap.add_argument('--pct',type=int,default=100); ap.add_argument('--samples',type=int,default=5); ap.add_argument('--threads',type=int,default=0); ap.add_argument('--edl'); a=ap.parse_args()
     if a.id=='list':
         t=0
         for i in ORDER: print(i,round(t,2),SH[i][0]); t+=SH[i][0]
         print('total',t); sys.exit()
     sc=reset(); dur,fn,mb=SH[a.id]; n=int(round(dur*24)); c=camera(35); T0=time.time(); up=fn(c,n)
-    for f in range(-1,n+1): up(f)
+    act=None
+    if a.edl:
+        import json,action_cams; act=action_cams.A.get(a.id)
+        S_=next(x for x in json.load(open(a.edl))['shots'] if x['id']==a.id)['src']; s0,s1=min(S_),max(S_); up(0); z0=c.location.z
+        if act: c.data.dof.use_dof=a.id=='A4'
+    for f in range(-1,n+1):
+        up(f)
+        if act:
+            t=(f-s0)/(s1-s0); t=f/n if a.id=='B5' else min(1.,max(0.,t)); ln,p,tg,ro=act(f,t,{'z0':z0,'m':SUBJ['m'].location.copy() if 'm' in SUBJ else None})
+            if ln: c.data.lens=ln
+            fw=c.matrix_basis.to_3x3()@Vector((0,0,-1)); p=c.location.copy() if p is None else p; look(c,p,tg if tg is not None else p+fw*50,roll=ro); key(c,f)
     render_setup(pct=a.pct,samples=a.samples,mblur=mb and not a.still)
+    if a.edl:  # action cut: render each output frame at its own (fractional) source time
+        import json; S_=next(x for x in json.load(open(a.edl))['shots'] if x['id']==a.id)['src']; sc.render.use_motion_blur=not(a.id[0]=='A' or a.id in('B2','B4','C1','C2','C5','C6','F3')); os.makedirs(a.out,exist_ok=True)
+        if a.threads: sc.render.threads_mode='FIXED'; sc.render.threads=a.threads
+        ks=range(0,len(S_),a.still) if a.still else range(len(S_))
+        for k in ks:
+            p=f'{a.out}/{a.id}_{k:04d}.png'
+            if os.path.exists(p): continue
+            v=S_[min(k+1,len(S_)-1)]-S_[max(k-1,0)]; sc.render.motion_blur_shutter=max(.15,min(1.6,.5*v/2)); f=S_[k]; t=time.time(); sc.frame_set(int(f),subframe=f-int(f)); update_seq(f); sc.render.filepath=p+'.tmp.png'; bpy.ops.render.render(write_still=True); os.replace(p+'.tmp.png',p); print('FR',a.id,k,round(time.time()-t,2),flush=True)
+        sys.exit()
     if a.threads: sc.render.threads_mode='FIXED'; sc.render.threads=a.threads
     fr=[int((k+.5)*n/a.still) for k in range(a.still)] if a.still else range((a.frames or (0,n))[0],min(n,(a.frames or (0,n))[1])); os.makedirs(a.out,exist_ok=True); print('BUILD',a.id,round(time.time()-T0,1),flush=True)
     for k,f in enumerate(fr):

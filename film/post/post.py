@@ -1,7 +1,7 @@
 """Grade + finish one shot: post.py ID framesdir out.mp4 [--test n out.jpg]. Upscale, bloom, contrast/colour, vignette, grain."""
 import sys,json,os,subprocess,numpy as np,cv2
 cv2.setNumThreads(2)
-H=os.path.dirname(os.path.abspath(__file__)); E={s['id']:s for s in json.load(open(H+'/../edl.json'))['shots']}
+H=os.path.dirname(os.path.abspath(__file__)); E={s['id']:s for s in json.load(open(os.environ.get('EDL',H+'/../edl.json')))['shots']}
 W,HH=1080,1920
 GAIN=dict(A2=1.35,A4=1.5,B4=1.35,E4=1.7,E5=1.35,E6=1.3,F1=1.6,F2=1.6,F4=1.6,G6=1.5,H1=1.55,H2=1.2,G5=1.25,I1=1.35,I2=1.15,B5=1.15,D1=1.12,D6=1.3,G4=1.2,G2=1.15)
 LOOK={**{k:'night' for k in E},**{k:'dawn' for k in E if k[0] in 'DI'},**{k:'green' for k in('A1','A2','A3','A4','A5','B2','B4','C5')},**{k:'red' for k in('C1','C2','C6','F3')}}

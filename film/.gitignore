@@ -6,3 +6,8 @@ remotion/public/edl.json
 audio/*.wav
 __pycache__/
 out/
+remotion/public/reel/shots/
+remotion/public/reel/*.wav
+remotion/public/reel/vo/
+remotion/public/reel/brand/
+reel/*.wav
