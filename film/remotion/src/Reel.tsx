@@ -134,7 +134,7 @@ const duck = (f: number, low: number, high: number) => {
   return g;
 };
 
-export const Reel: React.FC<{narration: boolean}> = ({narration}) => {
+export const Reel: React.FC<{narration: boolean; labels: boolean}> = ({narration, labels}) => {
   const f = useCurrentFrame();
   const total = data.edl.total;
   return (
@@ -145,8 +145,8 @@ export const Reel: React.FC<{narration: boolean}> = ({narration}) => {
       {FLASH.map((t) => <Sequence key={t} from={t} durationInFrames={7}><Flash /></Sequence>)}
       <AbsoluteFill style={{background: 'linear-gradient(to bottom, rgba(0,0,0,.42) 0%, rgba(0,0,0,0) 27%)'}} />
       <AbsoluteFill style={{background: '#000', opacity: interpolate(f, [total - 6, total - 1], [0, 1], clamp)}} />
-      {LABELS.map(([t, d, a]) => <Sequence key={t} from={t} durationInFrames={d}><Label text={a} dur={d} /></Sequence>)}
-      {PLATES.map(([a, o, b, trim, name, detail]) => {
+      {labels && LABELS.map(([t, d, a]) => <Sequence key={t} from={t} durationInFrames={d}><Label text={a} dur={d} /></Sequence>)}
+      {labels && PLATES.map(([a, o, b, trim, name, detail]) => {
         const from = at(a) + o;
         const dur = at(b) + S(b).frames - trim - from;
         return <Sequence key={from} from={from} durationInFrames={dur}><Plate name={name} detail={detail} dur={dur} /></Sequence>;
