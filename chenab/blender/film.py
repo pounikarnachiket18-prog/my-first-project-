@@ -1,7 +1,8 @@
 """20 shots, 80 s @ 24 fps.  python film.py SHOT OUTDIR [step] [width] [samples] [f0 f1]"""
 import sys, time; from extras import *; from explain import *
-SH=[('S01',96),('S02',96),('S03',96),('S04',84),('S05',60),('S06',84),('S07',96),('S08',108),('S09',156),('S10',60),('S11',108),('S12',60),('S13',108),('S14',72),('S15',108),('S16',84),('S17',108),('S18',72),('S19',120),('S20',144)]
-XS=[('A1',72),('A2',72),('A3',72),('A4',96),('A5',72),('A6',108),('T1',204),('T0',60)]   # explaining scenes + title
+SH=[('S01',96),('S02',96),('S03',96),('S04',108),('S05',72),('S06',72),('S07',124),('S08',66),('S09',78),('S10',44),('S11',108),('S12',36),('S13',60),('S14',72),('S15',112),('S16',78),('S17',62),('S18',72),('S19',124),('S20',144)]
+XS=[('A1',104),('A2',66),('A3',124),('A4',168),('A5',96),('A6',200),('T1',204),('T0',60)]   # explaining scenes + title
+SRC=dict(S05=60,S06=84,S07=96,S12=60)   # shots animated at another length, retimed with sub-frames
 EX=dict(S20=.35,T1=.35,S15=.25,S12=.05); E=lambda t:t*t*(3-2*t); mx=lambda a,b,t:a+(b-a)*t
 def path(P,t):
     """Catmull-Rom through points"""
@@ -228,8 +229,8 @@ def A6(n):
     """road winds for hours, the railway goes almost straight through the mountains"""
     rail,road,h=relief(); c=camera(26); W.haze_=dict(col=(.50,.64,.84),d0=45,d1=170,mx=.6); a=tube(rail.P,.11,glow('rl',(1.,.15,.01),4.)); b=tube(road.P,.07,glow('rd',(.70,.82,1.),1.0)); hd=bead(.30,glow('hd',(1.,.55,.18),12.)); cr=bead(.17,glow('cr',(.9,.95,1.),7.)); top=glow('pa',(1.,.03,.02),1.6); q0=rail.at(0); q1=rail.at(1); pin((q0.x+.8,q0.y,h(q0.x+.8,q0.y)),top); pin((q1.x+.8,q1.y,float(h(q1.x+.8,q1.y))),top)
     def fn(f,t):
-        k=E(min(1,max(0,(f-6)/82))); reveal(a,f,0,k); hd.location=rail.at(k); key(hd,f); r_=k*.47+max(0,t-.82)*.2; reveal(b,f,0,r_); cr.location=road.at(r_); key(cr,f); y=mx(-20,38,k)
-        look(c,path([(2,-30,9),(3,-24,17),(3,-10,27),(2,-2,33)],E(t)),path([(-.5,-15,1),(-1,-7,1),(-1,8,0),(-1,17,0)],E(t)),mx(-4,3,t))
+        tt=t**1.6; k=E(min(1,max(0,(f-98)/90))); reveal(a,f,0,k); hd.location=rail.at(k); key(hd,f); r_=.50*min(1,max(0,(f-4)/190))**.9; reveal(b,f,0,r_); cr.location=road.at(r_); key(cr,f); y=mx(-20,38,k)
+        look(c,path([(2,-30,9),(3,-24,17),(3,-10,27),(2,-2,33)],E(tt)),path([(-.5,-15,1),(-1,-7,1),(-1,8,0),(-1,17,0)],E(tt)),mx(-4,3,t))
     return c,fn
 def T0(n):
     """opening: the title stands behind the bridge while the train shoots past"""
@@ -241,18 +242,18 @@ def T0(n):
     return c,fn
 def T1(n):
     """sunset; the name of the bridge rises behind it"""
-    c,g=S20(n); O=title((4.5,9,DECK+1.8),-math.atan2(21.5,65),1.22,.6)
+    c,g=S20(n); O=title((4.5,9,DECK+1.8),-math.atan2(21.5,65),1.10,.6)
     def fn(f,t):
         g(f,min(1,f/150)+max(0,f-150)*0)
-        for i,o in enumerate(O): k=min(1,max(0,(f-62-i*2.2)/26)); k=1-(1-k)**3; o.location.z=o['z']-30*(1-k); vis(o,f,k>0); key(o,f)
+        for i,o in enumerate(O): k=min(1,max(0,(f-50-i*2.2)/26)); k=1-(1-k)**3; o.location.z=o['z']-30*(1-k); vis(o,f,k>0); key(o,f)
         p=path([(5,-16,38.5),(-4,-30,41),(-13,-45,46),(-17,-56,49)],E(min(1,f/165))); p+=V((-.5,-2.5,.3))*max(0,(f-120)/84); look(c,p,path([(-2,0,35),(0,0,33),(2,3,35),(3,4,38.5)],E(min(1,f/165))),mx(-3,0,min(1,t*1.2)))
     return c,fn
 if __name__=='__main__':
-    a=sys.argv; id=a[1]; out=a[2]; step=int(a[3]) if len(a)>3 else 1; w=int(a[4]) if len(a)>4 else 720; sp=int(a[5]) if len(a)>5 else 8; n=dict(SH+XS)[id]; f0,f1=(int(a[6]),int(a[7])) if len(a)>7 else (0,n-1)
+    a=sys.argv; id=a[1]; out=a[2]; step=int(a[3]) if len(a)>3 else 1; w=int(a[4]) if len(a)>4 else 720; sp=int(a[5]) if len(a)>5 else 8; N=dict(SH+XS)[id]; n=SRC.get(id,N); f0,f1=(int(a[6]),int(a[7])) if len(a)>7 else (0,N-1)
     W.haze_={}; t0=time.time(); c,fn=globals()[id](n); c.data.clip_start=.05
-    for f in range(max(0,f0)-1,f1+2): fn(f,f/(n-1)); key(c,f)
-    haze(**W.haze_); render_setup((w,w*16//9),sp,True); s=bpy.context.scene; s.view_settings.exposure=.08+EX.get(id,0); s.cycles.sample_clamp_indirect=2; s.cycles.use_light_tree=False; s.render.motion_blur_shutter=dict(S17=.2,T0=.3).get(id,.5); print('READY',id,round(time.time()-t0,1),flush=True)
+    for f in (range(-1,n+1) if id in SRC else range(max(0,f0)-1,f1+2)): fn(f,f/(n-1)); key(c,f)
+    haze(**W.haze_); render_setup((w,w*16//9),sp,True); s=bpy.context.scene; s.view_settings.exposure=.08+EX.get(id,0); s.cycles.sample_clamp_indirect=2; s.cycles.use_light_tree=False; s.render.motion_blur_shutter=dict(S17=.12,T0=.3).get(id,.5); print('READY',id,round(time.time()-t0,1),flush=True)
     for f in range(f0,f1+1,step):
         p=f'{out}/{id}_{f:04d}.png'
         if os.path.exists(p): continue
-        t=time.time(); s.frame_set(f); s.cycles.seed=f; s.render.filepath=p; bpy.ops.render.render(write_still=True); print('FR',id,f,round(time.time()-t,2),flush=True)
+        t=time.time(); q=f*(n-1)/(N-1); s.frame_set(int(q),subframe=q-int(q)); s.cycles.seed=f; s.render.filepath=p; bpy.ops.render.render(write_still=True); print('FR',id,f,round(time.time()-t,2),flush=True)
