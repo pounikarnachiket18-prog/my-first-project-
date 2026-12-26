@@ -77,7 +77,7 @@ def halves(A,f,nL,nR):
 def staysets(ns):
     S={(s,k):stays(k,s) for s in(-1,1) for k in ns}; return S
 def S08(n):
-    ground(); P=piers(); hide(spand(P)); crane(); T=trolley(); A=arch(); stays(12,1); stays(12,-1); L=arch_segment(12,1); H=V(L['home']); c=camera(24); g_=plate((0,-.46,.24),1.15,0,0); g_.parent=T[1]; [bpy.data.objects.remove(o) for o in list(g_.children) if o.name.startswith('lg')]
+    ground(); P=piers(); hide(spand(P)); crane(); T=trolley(); A=arch(); stays(12,1); stays(12,-1); L=arch_segment(12,1); H=V(L['home']); c=camera(24)
     for (s,i),o in A.items(): o.hide_render=i>=12
     a=arch_pt(1-12/NS,True,0); q=arch_pt((a.x+.5)/SPAN,True,-1); worker((q.x,q.y,q.z+.1),2.8,1.9); q=arch_pt((a.x+1.4)/SPAN,True,1); worker((q.x,q.y,q.z+.1),3.3,.5)
     def fn(f,t):
@@ -139,7 +139,7 @@ def S15(n):
         e=sum(math.exp(-max(0,f-a)/2.6)*(f>=a) for a in(26,30,74)); fl.data.energy=9*e; fl.data.keyframe_insert('energy',frame=f); nt.default_value=.16+.9*e; nt.keyframe_insert('default_value',frame=f)
     return c,fn
 def S16(n):
-    W.CUT[:]=[4.6,9.5]; ground(); portal(-64.4,-1); [o.__setattr__('rotation_euler',(math.radians(50),0,math.radians(52))) for o in bpy.data.objects if o.type=='LIGHT']; piers(); deck(); arch(); T=train(); plate((-60.8,2.7,DECK-.45),2.4,.95,.35); flag((-63.0,-3.0,DECK-.4),3.4,1.5); c=camera(26); mesh('yard',[(-66.5,-2.6,DECK-.36),(-34,-2.0,DECK-.36),(-34,2.0,DECK-.36),(-66.5,2.6,DECK-.36)],[(0,1,2,3)],mat('ballast'),None,False)
+    W.CUT[:]=[4.6,9.5]; ground(); portal(-64.4,-1); [o.__setattr__('rotation_euler',(math.radians(50),0,math.radians(52))) for o in bpy.data.objects if o.type=='LIGHT']; piers(); deck(); arch(); T=train(); flag((-63.0,-3.0,DECK-.4),3.4,1.5); c=camera(26); mesh('yard',[(-66.5,-2.6,DECK-.36),(-34,-2.0,DECK-.36),(-34,2.0,DECK-.36),(-66.5,2.6,DECK-.36)],[(0,1,2,3)],mat('ballast'),None,False)
     r=np.random.default_rng(8); tc_=[bpy.data.collections[f'tr{i}'] for i in range(4)]; rk=[bpy.data.collections[f'rk{i}'] for i in range(6)]
     for _ in range(46): s_=r.choice([-1,1]); instance(rk[r.integers(6)],'r',(r.uniform(-65.5,-46),s_*r.uniform(2.9,4.6),DECK-.45),(0,0,r.uniform(0,6)),r.uniform(.12,.55))
     for _ in range(26): s_=r.choice([-1,1]); instance(tc_[r.integers(4)],'t',(r.uniform(-64.5,-44),s_*r.uniform(4.0,6.5),DECK-.5),(0,0,r.uniform(0,6)),r.uniform(.5,.95))
