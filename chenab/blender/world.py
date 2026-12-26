@@ -11,16 +11,16 @@ DECK=35.9; X0,X1=-37.,94.5; SPAN=23.35; PYL=45.75
 def rc(y): return 7*np.sin(np.asarray(y,float)/38)*np.minimum(1,np.abs(y)/30.)
 LP=([0,3.4,4.6,7,23,31,37,60,100,200,500],[-1.2,-.7,.25,4,20.2,30,35.3,41,52,75,110])
 RP=([0,3.4,4.6,7,23,31,50,75,95,125,200,500],[-1.2,-.7,.25,4,20.2,25.5,29.5,33,35.3,43,66,105])
-_n={}
+CUT=[1.6,5.]
 def height(x,y):
     x=np.asarray(x,float); y=np.asarray(y,float); d=x-rc(y); a=np.abs(d)
     n=fbm(x/26,y/26,3,6,True)-.45; n2=fbm(x/7,y/7,5,5)
     w=np.interp(a,[0,4.5,9,30],[0,.05,.55,1]); near=np.interp(np.abs(y),[4,22],[.22,1])
     ax=a+(fbm(x/14,y/14,9,4)*7)*np.interp(a,[4,12,60],[0,.6,1])*near
     z=np.where(d<0,np.interp(ax,*LP),np.interp(ax,*RP))+(n*9*near+n2*1.5)*w
-    far=np.interp(np.abs(y),[60,260],[0,1]); z=z+far*np.interp(a,[10,70],[0,1])*(26+95*np.maximum(0,fbm(x/110,y/110,21,5,True)-.35))
-    z=z+np.interp(z,[48,85],[0,1])*(9*(fbm(x/34,y/34,41,7,True)-.5)+5*(fbm(x/9,y/9,43,5,True)-.5))
-    k=np.interp(np.abs(y),[1.6,5.],[1,0])*np.where(x<X0+1,np.interp(-x,[-(X0+1),-(X0-1)],[0,1]),np.interp(x,[X1-1,X1+1],[0,1]))
+    far=np.interp(np.abs(y),[60,260],[0,1]); z=z+far*np.interp(a,[10,70],[0,1])*(24+80*np.maximum(0,fbm(x/150,y/150,21,3,True)-.30))
+    z=z+np.interp(z,[48,85],[0,1])*(15*(fbm(x/52,y/52,41,7,True)-.5)+2.2*(fbm(x/9,y/9,43,5,True)-.5))
+    k=np.interp(np.abs(y),CUT,[1,0])*np.where(x<X0+1,np.interp(-x,[-(X0+1),-(X0-1)],[0,1]),np.interp(x,[X1-1,X1+1],[0,1]))
     k=np.where((x<-66)|(x>124),k*0,k)
     return z*(1-k)+k*(DECK-.42)
 def nodes(name,rough=.9,spec=.2):
@@ -68,7 +68,7 @@ def terrain():
     rock=mix(N,L,.75,rock,ramp(N,L,fine,[(.3,(.35,.35,.35)),(.7,(1.25,1.22,1.18))]),'MULTIPLY')
     grass=ramp(N,L,big,[(.32,(.045,.085,.016)),(.5,(.085,.135,.024)),(.68,(.17,.175,.045))]); grass=mix(N,L,.6,grass,ramp(N,L,fine,[(.3,(.5,.5,.5)),(.7,(1.35,1.35,1.3))]),'MULTIPLY')
     f=math_(N,L,'ADD',up,math_(N,L,'MULTIPLY',math_(N,L,'SUBTRACT',big,.5),.55)); mr=N('ShaderNodeMapRange'); mr.inputs[1].default_value=.60; mr.inputs[2].default_value=.76; L(f,mr.inputs[0])
-    lo=N('ShaderNodeMapRange'); lo.inputs[1].default_value=2.; lo.inputs[2].default_value=5.; L(ps.outputs[2],lo.inputs[0]); c=mix(N,L,math_(N,L,'MULTIPLY',mr.outputs[0],lo.outputs[0]),rock,grass); sn=N('ShaderNodeMapRange'); sn.inputs[1].default_value=112.; sn.inputs[2].default_value=122.; L(math_(N,L,'ADD',ps.outputs[2],math_(N,L,'MULTIPLY',math_(N,L,'ADD',up,math_(N,L,'MULTIPLY',strat,.6)),46.)),sn.inputs[0]); c=mix(N,L,sn.outputs[0],c,(.50,.57,.70)); L(c,b.inputs['Base Color'])
+    lo=N('ShaderNodeMapRange'); lo.inputs[1].default_value=2.; lo.inputs[2].default_value=5.; L(ps.outputs[2],lo.inputs[0]); c=mix(N,L,math_(N,L,'MULTIPLY',mr.outputs[0],lo.outputs[0]),rock,grass); sn=N('ShaderNodeMapRange'); sn.inputs[1].default_value=118.; sn.inputs[2].default_value=126.; L(math_(N,L,'ADD',ps.outputs[2],math_(N,L,'MULTIPLY',math_(N,L,'ADD',up,math_(N,L,'MULTIPLY',strat,.6)),46.)),sn.inputs[0]); c=mix(N,L,sn.outputs[0],c,(.40,.47,.60)); L(c,b.inputs['Base Color'])
     bp=N('ShaderNodeBump'); bp.inputs['Strength'].default_value=.9; bp.inputs['Distance'].default_value=.35; L(math_(N,L,'ADD',strat,math_(N,L,'MULTIPLY',fine,.6)),bp.inputs['Height']); L(bp.outputs[0],b.inputs['Normal'])
     return grid('ground',X,Y,Z,m,None,True)
 def water():
