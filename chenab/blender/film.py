@@ -1,5 +1,5 @@
 """20 shots, 80 s @ 24 fps.  python film.py SHOT OUTDIR [step] [width] [samples] [f0 f1]"""
-import sys, time; from extras import *; from explain import *
+import sys, time, json, os; from extras import *; from explain import *
 SH=[('S01',96),('S02',96),('S03',96),('S04',108),('S05',72),('S06',72),('S07',124),('S08',66),('S09',78),('S10',44),('S11',108),('S12',36),('S13',60),('S14',72),('S15',112),('S16',78),('S17',62),('S18',72),('S19',124),('S20',144)]
 XS=[('A1',104),('A2',66),('A3',124),('A4',168),('A5',96),('A6',200),('T1',204),('T0',60)]   # explaining scenes + title
 SRC=dict(S05=60,S06=84,S07=96,S12=60)   # shots animated at another length, retimed with sub-frames
@@ -252,7 +252,8 @@ if __name__=='__main__':
     W.haze_={}; t0=time.time(); c,fn=globals()[id](n); c.data.clip_start=.05
     for f in (range(-1,n+1) if id in SRC else range(max(0,f0)-1,f1+2)): fn(f,f/(n-1)); key(c,f)
     haze(**W.haze_); render_setup((w,w*16//9),sp,True); s=bpy.context.scene; s.view_settings.exposure=.08+EX.get(id,0); s.cycles.sample_clamp_indirect=2; s.cycles.use_light_tree=False; s.render.motion_blur_shutter=dict(S17=.12,T0=.3).get(id,.5); print('READY',id,round(time.time()-t0,1),flush=True)
-    for f in range(f0,f1+1,step):
+    FL=json.load(open(os.environ['FRAMES']))[id] if os.environ.get('FRAMES') else range(f0,f1+1,step)   # optional explicit frame list
+    for f in FL:
         p=f'{out}/{id}_{f:04d}.png'
         if os.path.exists(p): continue
         t=time.time(); q=f*(n-1)/(N-1); s.frame_set(int(q),subframe=q-int(q)); s.cycles.seed=f; s.render.filepath=p; bpy.ops.render.render(write_still=True); print('FR',id,f,round(time.time()-t,2),flush=True)
