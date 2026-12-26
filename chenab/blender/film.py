@@ -229,7 +229,7 @@ def A6(n):
     """road winds for hours, the railway goes almost straight through the mountains"""
     rail,road,h=relief(); c=camera(26); W.haze_=dict(col=(.50,.64,.84),d0=45,d1=170,mx=.6); a=tube(rail.P,.11,glow('rl',(1.,.15,.01),4.)); b=tube(road.P,.07,glow('rd',(.70,.82,1.),1.0)); hd=bead(.30,glow('hd',(1.,.55,.18),12.)); cr=bead(.17,glow('cr',(.9,.95,1.),7.)); top=glow('pa',(1.,.03,.02),1.6); q0=rail.at(0); q1=rail.at(1); pin((q0.x+.8,q0.y,h(q0.x+.8,q0.y)),top); pin((q1.x+.8,q1.y,float(h(q1.x+.8,q1.y))),top)
     def fn(f,t):
-        tt=t**1.6; k=E(min(1,max(0,(f-98)/90))); reveal(a,f,0,k); hd.location=rail.at(k); key(hd,f); r_=.50*min(1,max(0,(f-4)/190))**.9; reveal(b,f,0,r_); cr.location=road.at(r_); key(cr,f); y=mx(-20,38,k)
+        tt=max(0,t)**1.6; k=E(min(1,max(0,(f-98)/90))); reveal(a,f,0,k); hd.location=rail.at(k); key(hd,f); r_=.50*min(1,max(0,(f-4)/190))**.9; reveal(b,f,0,r_); cr.location=road.at(r_); key(cr,f); y=mx(-20,38,k)
         look(c,path([(2,-30,9),(3,-24,17),(3,-10,27),(2,-2,33)],E(tt)),path([(-.5,-15,1),(-1,-7,1),(-1,8,0),(-1,17,0)],E(tt)),mx(-4,3,t))
     return c,fn
 def T0(n):
@@ -242,7 +242,7 @@ def T0(n):
     return c,fn
 def T1(n):
     """sunset; the name of the bridge rises behind it"""
-    c,g=S20(n); O=title((4.5,9,DECK+1.8),-math.atan2(21.5,65),1.10,.6)
+    c,g=S20(n); O=title((4.5,9,DECK+1.8),-math.atan2(21.5,65),1.0,.10,(.80,.20,.015))
     def fn(f,t):
         g(f,min(1,f/150)+max(0,f-150)*0)
         for i,o in enumerate(O): k=min(1,max(0,(f-50-i*2.2)/26)); k=1-(1-k)**3; o.location.z=o['z']-30*(1-k); vis(o,f,k>0); key(o,f)

@@ -63,9 +63,9 @@ def relief():
     return Line(rail),Line(road),h
 def pin(loc,m,h=2.6):
     e=empty('pin',None,loc); cyl('pn',(0,0,0),(0,0,h),.07,.07,mat('pinw',(.85,.85,.85),.3),e,10); o=bead(.52,m); o.parent=e; o.location=(0,0,h); return e
-def title(at,yaw,scale=1.,em=.55):
+def title(at,yaw,scale=1.,em=.55,col=(1.,.52,.12)):
     """THE / CHENAB / BRIDGE as giant standing letters; returns the letters with their rest position"""
-    fo=bpy.data.fonts.load('/usr/share/fonts/truetype/crosextra/Carlito-Bold.ttf'); m=mat('gold',(1.,.52,.12),.26,.7,(1.,.42,.07),em); m['hz']=1; R=empty('title',None,at); R.rotation_euler=(0,0,yaw); R.scale=(scale,)*3; O=[]
+    fo=bpy.data.fonts.load('/usr/share/fonts/truetype/crosextra/Carlito-Bold.ttf'); m=mat('gold',col,.26,.7,(1.,.42,.07),em); m['hz']=1; R=empty('title',None,at); R.rotation_euler=(0,0,yaw); R.scale=(scale,)*3; O=[]
     for tx,sz,z,sp in(('THE',4.6,18.6,1.25),('CHENAB',12.4,9.4,1.03),('BRIDGE',12.4,0,1.03)):
         L=[]; x=0
         for ch in tx:
