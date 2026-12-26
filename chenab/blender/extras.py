@@ -24,6 +24,11 @@ def plate(loc,w=1.6,rz=0,legs=.5):
     mesh('pl',[(-w/2,0,legs),(w/2,0,legs),(w/2,0,legs+h),(-w/2,0,legs+h)],[(0,1,2,3)],m,e,False,uv=[(0,0),(1,0),(1,1),(0,1)]); d=mat('frame',(.06,.065,.07),.5,.4); box('fr',(0,.04,legs+h/2),(w+.08,.07,h+.08),d,e,.01)
     for s in(-1,1): box('lg',(s*w*.38,.05,legs/2-.3),(.07,.07,legs+.6),d,e)
     return e
+def banner(loc,w):
+    """big Just KnowIt banner hung on ropes; origin at the hanging point"""
+    e=plate(loc,w,0,0); h=w*429/900; k=.9
+    for o in list(e.children): bpy.data.objects.remove(o) if o.name.startswith('lg') else o.__setattr__('location',(o.location.x,o.location.y,o.location.z-h-k))
+    b=MB(); [b.beam((s*w*q,0,-k),(s*w*q,0,.7),.07) for s in(-1,1) for q in(.15,.45)]; b.done('rp',mat('cable',(.10,.10,.11),.4,.6),e); return e
 def worker(loc,rz=0,arm=0.,vest=(.95,.30,.02),helm=(.95,.62,.03),k=.27):
     """miniature site worker, 1.7 m = .17"""
     e=empty('wk',None,loc); e.rotation_euler=(0,0,rz); e.scale=(k,)*3; sk=mat('skin',(.33,.17,.09),.6); pt=mat('pants',(.03,.045,.10),.8); v=mat('vest%d'%int(vest[0]*9+vest[1]*99),vest,.7); hm=mat('helm%d'%int(helm[1]*99),helm,.3); bt=mat('boot',(.02,.018,.015),.8); rf=mat('refl',(.8,.82,.6),.3)

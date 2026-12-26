@@ -77,7 +77,7 @@ def halves(A,f,nL,nR):
 def staysets(ns):
     S={(s,k):stays(k,s) for s in(-1,1) for k in ns}; return S
 def S08(n):
-    ground(); P=piers(); hide(spand(P)); crane(); T=trolley(); A=arch(); stays(12,1); stays(12,-1); L=arch_segment(12,1); H=V(L['home']); c=camera(24)
+    ground(); P=piers(); hide(spand(P)); crane(); T=trolley(); A=arch(); stays(12,1); stays(12,-1); L=arch_segment(12,1); H=V(L['home']); c=camera(24); g_=plate((0,-.46,.24),1.15,0,0); g_.parent=T[1]; [bpy.data.objects.remove(o) for o in list(g_.children) if o.name.startswith('lg')]
     for (s,i),o in A.items(): o.hide_render=i>=12
     a=arch_pt(1-12/NS,True,0); q=arch_pt((a.x+.5)/SPAN,True,-1); worker((q.x,q.y,q.z+.1),2.8,1.9); q=arch_pt((a.x+1.4)/SPAN,True,1); worker((q.x,q.y,q.z+.1),3.3,.5)
     def fn(f,t):
@@ -233,12 +233,11 @@ def A6(n):
         look(c,path([(2,-30,9),(3,-24,17),(3,-10,27),(2,-2,33)],E(tt)),path([(-.5,-15,1),(-1,-7,1),(-1,8,0),(-1,17,0)],E(tt)),mx(-4,3,t))
     return c,fn
 def T0(n):
-    """opening: the title stands behind the bridge while the train shoots past"""
-    ground(); piers(); deck(); arch(); portal(-66,-1); portal(123,1); T=train(); gorge_mist(.35); O=title((3.5,9,DECK+1.8),-math.atan2(12,60),1.04,.45); c=camera(24)
+    """opening: the train shoots over the bridge, a Just KnowIt banner hangs from the arch"""
+    ground(); piers(); deck(); arch(); portal(-66,-1); portal(123,1); T=train(); gorge_mist(.35); H=banner((0,-1.05,32.9),13.5); c=camera(24)
     def fn(f,t):
-        T.location.x=-14+44*t; key(T,f)
-        for i,o in enumerate(O): k=min(1,max(0,(f+15-i*1.1)/13)); k=1-(1-k)**3; o.location.z=o['z']-24*(1-k); key(o,f)
-        look(c,path([(-15,-61,47),(-9,-52,44),(-5,-45,42)],1-(1-t)**2)+shake(f,.05*max(0,1-f/16)),path([(3,3,40),(3,3,39.5),(3,3,39)],t),mx(-4,2,t))
+        T.location.x=-14+44*t; key(T,f); H.rotation_euler=(.05*math.sin(f*.12),0,.012*math.sin(f*.09)); key(H,f)
+        look(c,path([(-13,-50,37),(-8,-42,34.5),(-4,-35,32.5)],1-(1-t)**2),path([(1,2,32),(.5,1,31),(0,0,30.6)],t),mx(-4,2,t))
     return c,fn
 def T1(n):
     """sunset; the name of the bridge rises behind it"""

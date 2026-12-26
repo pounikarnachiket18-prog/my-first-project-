@@ -70,7 +70,7 @@ def thunder(d=3.5): t=ax(d); return fade(np.tanh(2.*filt(noise(d),'low',240)*(np
 def sfx():
     X=np.zeros((N,2)); a=lambda x,t,g=1.,p=0.:add(X,x,max(0,t),g,p)
     for k,*_ in SH[1:]: a(whoosh(.45),T[k]-.25,.28,rng.uniform(-.5,.5))
-    q=T['S01']; a(rush(2.4,.4,2.4),0,.5); a(boom(3,110,27),.05,.8); [a(clank(),i*.05,.2,rng.uniform(-.5,.5)) for i in range(8)]; a(rush(3.2,.38,2.8),q,.75); a(horn2(1.2),q+.15,.10); a(whoosh(1.4),q+1.1,.55); a(water(1.6),T['S02']-1.6,.18)
+    q=T['S01']; a(rush(2.4,.4,2.4),0,.5); a(boom(3,110,27),.05,.8); a(rush(3.2,.38,2.8),q,.75); a(horn2(1.2),q+.15,.10); a(whoosh(1.4),q+1.1,.55); a(water(1.6),T['S02']-1.6,.18)
     a(wind(L['S02']),T['S02'],.12); a(rush(L['S02'],.5,1.2),T['S02'],.12); a(boom(2.6,80,26),T['S03']+.2,.6); a(filt(noise(L['S03']*.62),'low',160)*np.linspace(.4,1,len(ax(L['S03']*.62))),T['S03'],.5); a(bell(48),T['S03']+.66*L['S03'],.12)
     a(wind(L['S04']),T['S04'],.24); a(water(L['S04']),T['S04'],.10); a(water(L['S05']),T['S05'],.26); a(servo(.8),T['S05'],.30); a(expl(2.4,.5),T['S05']+62/24,.45); a(whoosh(.8),T['S05']+46/24,.4)
     for i in range(12): a(clank(),T['S06']+(18+i*4.2+20)*.857/24,.22,rng.uniform(-.5,.5)); a(filt(expl(1.5),'low',700),T['S06']+(8+i*.9)/24,.12,rng.uniform(-.4,.4))
