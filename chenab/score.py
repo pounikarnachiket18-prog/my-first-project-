@@ -21,7 +21,7 @@ def pluck(s,d=.42): t=ax(d); return fade((signal.sawtooth(2*np.pi*f(s)*t,.5)+.35
 def bell(s): t=ax(2.2); return fade((np.sin(2*np.pi*f(s)*t)+.45*np.sin(2*np.pi*f(s)*2.76*t)*np.exp(-t*4))*np.exp(-t*2.1),.001,.2)
 CH={'D':(0,4,7),'Bm':(-3,0,4),'G':(-7,-3,0),'A':(-5,-1,2),'Em':(-10,-7,-3)}
 PRG=['D','A','Bm','G']; DARK=['Bm','G','Em','A']
-SEC=[('S01','open'),('S04','quest'),('S06','build1'),('S08','build2'),('S09','build3'),('S11','close'),('S12','triumph'),('S15','storm'),('S16','drive'),('S20','final')]
+SEC=[('T0','open'),('S04','quest'),('S06','build1'),('S08','build2'),('S09','build3'),('S11','close'),('S12','triumph'),('S15','storm'),('S16','drive'),('T1','final')]
 MEL=[(0,7),(1.5,9),(2,11),(3,12),(4,14),(5.5,12),(6,11),(7,9),(8,12),(9.5,11),(10,9),(11,7),(12,9),(13.5,7),(14,4),(15,2)]
 def music():
     M=np.zeros((N,2)); W=np.zeros((N,2)); a=lambda x,t,g,p=0.:add(M,x,max(0,t),g,p); w=lambda x,t,g,p=0.:add(W,x,max(0,t),g,p); hit=T['S11']+.71*L['S11']
@@ -54,8 +54,8 @@ def music():
                     if r+b0<n-.5: x=t0+(r+b0)*B; w(horn(s+24,(b1-b0)*B+.35),x,.13*lv,-.15); (w(horn(s+36,(b1-b0)*B+.35),x,.06*lv,.25) if mode in('triumph','final') else None)
         if mode=='quest':
             for b in range(0,n,3): w(bell((55,52,48,50)[(b//3)%4]),t0+b*B,.10,(-.4,.4)[b%2])
-    for t0,g in((0,.7),(hit,1.),(T['S12'],.5),(T['S15'],.8),(T['S16'],.7),(T['S20'],.95)): a(boom(4.5,105,27,2.2),t0,g)
-    for t1,d,g in((T['S06'],2.,.22),(hit-.25,3.,.5),(T['S16'],2.,.4),(T['S20'],3.,.45)): a(riser(d),t1-d,g)
+    for t0,g in((0,.7),(hit,1.),(T['S12'],.5),(T['S15'],.8),(T['S16'],.7),(T['T1'],.95)): a(boom(4.5,105,27,2.2),t0,g)
+    for t1,d,g in((T['S06'],2.,.22),(hit-.25,3.,.5),(T['S16'],2.,.4),(T['T1'],3.,.45)): a(riser(d),t1-d,g)
     for s in(12,24,31,36,40,43,48): w(strings(s,3.6,2600,.02,2.6),DUR-3.6,.09,(s%5-2)*.2)
     a(boom(3.5,95,28,2.),DUR-3.55,.9)
     y=rev(M,1.4,.13)+rev(W,2.6,.34); return y*np.interp(np.arange(N)/SR,[0,DUR-.8,DUR-.02,DUR+1],[1,1,0,0])[:,None]
@@ -70,7 +70,7 @@ def thunder(d=3.5): t=ax(d); return fade(np.tanh(2.*filt(noise(d),'low',240)*(np
 def sfx():
     X=np.zeros((N,2)); a=lambda x,t,g=1.,p=0.:add(X,x,max(0,t),g,p)
     for k,_ in SH[1:]: a(whoosh(.45),T[k]-.25,.28,rng.uniform(-.5,.5))
-    a(rush(3.2,.38,2.8),0,.75); a(horn2(1.2),.15,.10); a(whoosh(1.4),1.1,.55); a(water(1.6),T['S02']-1.6,.18)
+    q=T['S01']; a(rush(2.4,.4,2.4),0,.5); a(boom(3,110,27),.05,.8); [a(clank(),i*.05,.2,rng.uniform(-.5,.5)) for i in range(8)]; a(rush(3.2,.38,2.8),q,.75); a(horn2(1.2),q+.15,.10); a(whoosh(1.4),q+1.1,.55); a(water(1.6),T['S02']-1.6,.18)
     a(wind(L['S02']),T['S02'],.12); a(rush(L['S02'],.5,1.2),T['S02'],.12); a(boom(2.6,80,26),T['S03']+.2,.6); a(filt(noise(L['S03']*.62),'low',160)*np.linspace(.4,1,len(ax(L['S03']*.62))),T['S03'],.5); a(bell(48),T['S03']+.66*L['S03'],.12)
     a(wind(L['S04']),T['S04'],.24); a(water(L['S04']),T['S04'],.10); a(water(L['S05']),T['S05'],.26); a(servo(.8),T['S05'],.30); a(expl(2.4,.5),T['S05']+52/24,.45); a(whoosh(.8),T['S05']+38/24,.4)
     for i in range(12): a(clank(),T['S06']+(18+i*4.2+20)/24,.22,rng.uniform(-.5,.5)); a(filt(expl(1.5),'low',700),T['S06']+(8+i*.9)/24,.12,rng.uniform(-.4,.4))
@@ -85,7 +85,14 @@ def sfx():
     a(servo(.9),T['S14'],.25); a(clank(),T['S14']+.52*L['S14'],1.); a(boom(2,95,28),T['S14']+.52*L['S14'],.6)
     a(wind(L['S15']),T['S15'],.75); a(filt(noise(L['S15']),'high',2500),T['S15'],.085); a(rush(L['S15'],.6,1.6),T['S15'],.25)
     for fr,g in((26,.95),(74,.8)): a(thunder(),T['S15']+fr/24+.04,g)
-    a(rush(L['S16']+.4,.42,2.6),T['S16'],1.05); a(horn2(1.),T['S16']+.18,.17); a(rush(L['S17'],.35,1.3),T['S17'],.6); a(wind(L['S18']),T['S18'],.55); a(rush(L['S18'],.5,1.),T['S18'],.55); a(rush(L['S19'],.35,1.6),T['S19'],.6); a(rush(L['S20'],.3,1.6),T['S20'],.22); a(wind(L['S20']),T['S20'],.10)
+    a(rush(L['S16']+.4,.42,2.6),T['S16'],1.05); a(horn2(1.),T['S16']+.18,.17); a(rush(L['S17'],.35,1.3),T['S17'],.6); a(wind(L['S18']),T['S18'],.55); a(rush(L['S18'],.5,1.),T['S18'],.55); a(rush(L['S19'],.35,1.6),T['S19'],.6); a(rush(L['T1'],.3,1.6),T['T1'],.22); a(wind(L['T1']),T['T1'],.10)
+    for i in range(6): a(servo(.8),T['A1']+(8+i*5)/24,.16,rng.uniform(-.4,.4)); a(filt(noise(.8),'band',[300,1800])*(1+signal.square(2*np.pi*26*ax(.8)))*.5,T['A1']+(8+i*5)/24,.16); a(clank(),T['A1']+(28+i*5)/24,.4)
+    for i in range(18): a(clank(),T['A2']+(3+i*1.9+15)/24,.24,rng.uniform(-.5,.5)); a(filt(noise(.28),'high',3500)*(rng.random(int(.28*SR))<.25),T['A2']+(17+i*1.9)/24,.16,rng.uniform(-.4,.4))
+    a(filt(servo(2.6),'low',500),T['A3']+.2,.5); a(wind(L['A3']),T['A3'],.15); [a(pluck(12+i*3,.9),T['A3']+(6+i*4)/24,.22,(-.4,.4)[i%2]) for i in range(5)]
+    for i in range(7): a(boom(.9,70,34),T['A4']+.6+i*.45,.26)
+    a(rush(L['A4'],.4,1.4),T['A4'],.22); a(wind(L['A5']),T['A5'],.8); a(whoosh(1.6),T['A5']+.6,.5,-.5); a(whoosh(1.6),T['A5']+1.5,.5,.5)
+    a(whoosh(1.5),T['A6']+.2,.35); a(rush(L['A6'],.5,1.2),T['A6'],.25); a(bell(48),T['A6'],.16); a(bell(55),T['A6']+88/24,.30)
+    for i in range(3): a(whoosh(.8),T['T1']+(62+i*10)/24,.35,(-.4,0,.4)[i]); a(boom(3,100,27),T['T1']+(84+i*8)/24,.35)
     return rev(X,1.8,.16,3)*np.interp(np.arange(N)/SR,[0,DUR-.8,DUR-.02,DUR+1],[1,1,0,0])[:,None]
 def out(x,n,gl=.85):
     x=x[:int(DUR*SR)]; s=signal.butter(2,30,'high',fs=SR,output='sos'); x=signal.sosfilt(s,x,axis=0); x=x/np.percentile(np.abs(x),99.7)*.72; x=np.tanh(x/.92)*.92; wavfile.write(n,SR,(x*32767).astype(np.int16)); return x

@@ -1,7 +1,8 @@
 """20 shots, 80 s @ 24 fps.  python film.py SHOT OUTDIR [step] [width] [samples] [f0 f1]"""
-import sys, time; from extras import *
+import sys, time; from extras import *; from explain import *
 SH=[('S01',96),('S02',96),('S03',96),('S04',84),('S05',60),('S06',84),('S07',96),('S08',108),('S09',156),('S10',60),('S11',108),('S12',60),('S13',108),('S14',72),('S15',108),('S16',84),('S17',108),('S18',72),('S19',120),('S20',144)]
-EX=dict(S20=.35,S15=.25,S12=.05); E=lambda t:t*t*(3-2*t); mx=lambda a,b,t:a+(b-a)*t
+XS=[('A1',72),('A2',72),('A3',72),('A4',96),('A5',72),('A6',108),('T1',204),('T0',60)]   # explaining scenes + title
+EX=dict(S20=.35,T1=.35,S15=.25,S12=.05); E=lambda t:t*t*(3-2*t); mx=lambda a,b,t:a+(b-a)*t
 def path(P,t):
     """Catmull-Rom through points"""
     n=len(P)-1; u=min(max(t,0),1)*n; i=min(int(u),n-1); u-=i; p=[V(P[min(max(i+k,0),n)]) for k in(-1,0,1,2)]
@@ -68,7 +69,7 @@ def S07(n):
         for o in T: vis(o,f,f>=64)
         for h in T[0].children_recursive: vis(h,f,f>=64)
         x=mx(-40,6,E(min(1,max(0,(f-64)/40)))); set_trolley(T,x,44); [key(o,f,True) for o in T]
-        look(c,path([(-60,-20,48.5),(-58,-26,53),(-50,-34,60)],E(t)),path([(-43,0,45),(-28,0,45),(0,2,35)],E(t)),mx(-5,2,t))
+        look(c,path([(-52,-15,47),(-54,-20,51),(-44,-33,57)],E(t)),path([(-45,0,48),(-38,0,49),(-6,2,40)],E(t)),mx(-5,2,t))
     return c,fn
 def halves(A,f,nL,nR):
     for (s,i),o in A.items(): vis(o,f,i<(nL if s<0 else nR))
@@ -141,7 +142,8 @@ def S16(n):
     r=np.random.default_rng(8); tc_=[bpy.data.collections[f'tr{i}'] for i in range(4)]; rk=[bpy.data.collections[f'rk{i}'] for i in range(6)]
     for _ in range(46): s_=r.choice([-1,1]); instance(rk[r.integers(6)],'r',(r.uniform(-65.5,-46),s_*r.uniform(2.9,4.6),DECK-.45),(0,0,r.uniform(0,6)),r.uniform(.12,.55))
     for _ in range(26): s_=r.choice([-1,1]); instance(tc_[r.integers(4)],'t',(r.uniform(-64.5,-44),s_*r.uniform(4.0,6.5),DECK-.5),(0,0,r.uniform(0,6)),r.uniform(.5,.95))
-    l=light('POINT',(-68,0,DECK+.8),60,(1,.85,.6),.3)
+    A_=np.linspace(0,math.pi,24); mesh('dark',[(-64.75,math.cos(q)*.97,DECK-.10+math.sin(q)*1.27) for q in A_]+[(-64.75,-.97,DECK-.5),(-64.75,.97,DECK-.5)],[tuple(range(26))],mat('void2',(.004,.004,.005),1.),None,False)
+    l=light('POINT',(-68,0,DECK+.8),3,(1,.85,.6),.3)
     def fn(f,t):
         x=-68+34*max(0,t-.06)**1.25; T.location.x=x; key(T,f); l.location.x=max(-69,min(-65,x)); key(l,f); look(c,path([(-58.2,-1.15,DECK+.45),(-57.0,-1.45,DECK+.55),(-53.0,-2.5,DECK+1.1)],t)+shake(f,.05*math.exp(-((t-.45)/.2)**2)),path([(-64.4,.1,DECK+.75),(-63.5,.1,DECK+.6),(-57.5,.1,DECK+.4)],E(t)),mx(-5,3,t))
     return c,fn
@@ -162,11 +164,94 @@ def S20(n):
     ground(); piers(); deck(); arch(); portal(-66,-1); portal(123,1); dusk(); W.haze_=dict(col=(.86,.50,.32),d0=60,d1=760,mx=.66); T=train(); flag((-39.5,-2.4,DECK-.4),5,2.4); mist([((-3,26,8),46,12),((8,60,16),80,20),((-14,95,24),110,26),((3,-8,5),26,6)],.6,(1,.72,.52)); c=camera(24)
     def fn(f,t): T.location.x=-18+48*t; key(T,f); look(c,path([(5,-16,38.5),(-4,-30,41),(-13,-45,46),(-17,-56,51)],E(t)),path([(-2,0,35),(0,0,32),(2,3,30),(3,4,31)],E(t)),mx(-3,0,t))
     return c,fn
+def A1(n):
+    """why it stands: steel bolts drilled deep into both mountains"""
+    ground(); P=piers(); hide(spand(P)); cutaway(); A=anchors(); W_=arch(); hide([o for (s,i),o in W_.items() if i>=5]); c=camera(24); B=[(bead(.26,glow('tip',(1,.45,.10),9.)),a) for a in A]
+    def fn(f,t):
+        for b_,(o,p,d,L,s,i) in B: k=min(1,max(0,(f-8-i*5)/20)); k=1-(1-k)**2; reveal(o,f,0,k); b_.location=p+d*L*k; vis(b_,f,0<k<1); key(b_,f)
+        look(c,path([(10,-19,22),(15,-23,20),(17,-29,21)],E(t)),path([(24,0,21),(26.5,0,18),(25,0,19)],E(t)),mx(-3,2,t))
+    return c,fn
+def A2(n):
+    """one steel piece put together from its parts"""
+    ground(); P=piers(); hide(spand(P)); o=arch_segment(17,1); o.location=(0,0,30); o.scale=(1.5,)*3; q=explode(o); r=np.random.default_rng(6); c=camera(28); D=[]
+    for i,p in enumerate(q): h=V(p['h']); d=V((h.x*2.2+r.normal()*.5,h.y*3.0+r.normal()*.5,(h.z)*2.4+r.normal()*.5)); D.append((p,h,d,r.uniform(-1.6,1.6,3),i*1.9))
+    K=[bead(.055,glow('weld',(1.,.72,.35),40.)) for _ in q]; l=light('POINT',(0,-1,30),0,(1,.7,.35),.2)
+    def fn(f,t):
+        e=0
+        for (p,h,d,ro,f0),k_ in zip(D,K):
+            k=min(1,max(0,(f-3-f0)/17)); k=1-(1-k)**3; p.location=h+d*(1-k); p.rotation_euler=tuple(ro*(1-k)); key(p,f); a=f-3-f0-13; on=0<=a<7; vis(k_,f,on); k_.location=V((0,0,30))+h*1.5+V((0,-.16,.16)); s_=.055*(1+.8*math.sin(f*2.6)); k_.scale=(s_,)*3; key(k_,f,True); e+=on
+        l.data.energy=60*min(2,e)*(.6+.4*math.sin(f*2.3)); l.data.keyframe_insert('energy',frame=f); look(c,path([(-3.6,-5.6,31.6),(-.8,-6.4,30.9),(2.6,-5.6,30.5)],E(t)),(0,0,30),mx(-5,4,t))
+    return c,fn
+def A3(n):
+    """the half arch hangs from cables: the pull runs up to the tower and down into the mountain"""
+    ground(); P=piers(); hide(spand(P)); crane(); A=arch(); stays(20,1); stays(20,-1); c=camera(23); g=glow('pull',(1.,.50,.08),9.); B=[]
+    for (s,i),o in A.items(): o.hide_render=i>=20
+    for i in range(2,20,4):
+        for yy in(-.6,.6):
+            p=arch_pt(1-(i+1)/NS,True,1 if yy>0 else -1); x=SPAN+17-i*.3; T_=(SPAN,yy*.8,DECK+6.5-.12*(i/4)); ln=Line([tuple(p),T_,(x,yy*2.5,float(height(x,yy*2.5)))]); o=tube(ln.P,.055,glow('pullc',(1.,.13,.01),2.6)); B.append((o,ln,i,[bead(.17,g) for _ in range(5)]))
+    def fn(f,t):
+        for o,ln,i,K in B:
+            k=min(1,max(0,(f-6-i*.8)/26)); reveal(o,f,0,k)
+            for j,b_ in enumerate(K): u=((f-6-i*.8)/52+j/5)%1 if f>30 else -1; vis(b_,f,0<u<k); b_.location=ln.at(u); key(b_,f)
+        look(c,path([(-2,-24,31),(3,-29,38),(9,-33,42)],E(t)),path([(15,0,33),(20,0,33),(22,0,32)],E(t)),mx(-4,3,t))
+    return c,fn
+def A4(n):
+    """load path: train -> deck -> columns -> arch -> both mountains"""
+    ground(); piers(); deck(); arch(); cutaway(); T=train(); c=camera(18); g=glow('load',(1.,.14,.01),3.4); R=[]; ya=CUTY-.55
+    ap=lambda u:(SPAN*u,ya,32.95-12.9*u*u+.5)
+    for s in(-1,1):
+        for k in range(1,5):
+            u0=s*(k-.5)/5 if False else s*k/5; P_=[(SPAN*u0,ya,DECK-.2),(SPAN*u0,ya,arch_pt(u0,True,0).z)]+[ap(u) for u in np.linspace(u0,s*1.0,16)[1:]]+[(s*(SPAN+2.5),ya,18.6),(s*(SPAN+7),ya,14.0),(s*(SPAN+12.0),ya,9.0)]; R.append((Line(P_),s,k,[cone(g,.62,1.75) for _ in range(9)]))
+    def fn(f,t):
+        T.location.x=-18+34*t; key(T,f)
+        for ln,s,k,K in R:
+            for j,o in enumerate(K):
+                d=(f-14)*.62-j*4.2-(k-1)*1.0; u=d/ln.L; on=d>0
+                if on: u=((d)%(9*4.2))/ln.L
+                on=on and 0<u<.985; vis(o,f,on)
+                if on: p=ln.at(u); q=ln.at(min(1,u+.012)); o.location=p; aim(o,(q-p) if (q-p).length>1e-4 else V((0,0,-1))); z=min(1,u*12,(1-u)*9); o.scale=(z,)*3; key(o,f,True)
+        look(c,path([(-15,-38,34),(-4,-54,30),(1,-63,28)],E(t)),path([(-3,0,31),(0,0,27),(0,0,24.5)],E(t)),mx(-3,2,t))
+    return c,fn
+def A5(n):
+    """wind slips through the open lattice"""
+    ground(); piers(); deck(); arch(); T=train(); gorge_mist(.25); c=camera(24); r=np.random.default_rng(9); g=glow('wind',(.42,.80,1.),1.5); B=[]
+    for i in range(64):
+        x0=r.uniform(-20,24); z0=r.uniform(24,41); y=np.linspace(-26,26,90); near=np.exp(-(y/5.)**2)
+        if x0<-2 or True: y=np.linspace(-13 if x0<4 else -22,26,90); near=np.exp(-(y/5.)**2)
+        ph=r.uniform(0,6); x=x0+1.1*np.sin(y*.22+ph)*(.4+near)+y*.12; z=z0+.7*np.sin(y*.30+ph*1.7)+near*(1.3 if z0>36 else -.9 if z0<30 else .2); B.append((tube(np.c_[x,y,z],r.uniform(.014,.032),g,'wind'),r.uniform(0,1),r.uniform(.022,.034)))
+    def fn(f,t):
+        T.location.x=-22+30*t; key(T,f)
+        for o,p,v in B: u=(p+f*v)%1.35; reveal(o,f,u-.35,u)
+        look(c,path([(-23,-15,39),(-19,-20,37.5),(-12,-24,36)],E(t))+shake(f,.03),path([(-2,1,32),(1,1,31.5),(3,1,31)],E(t)),mx(-6,4,t))
+    return c,fn
+def A6(n):
+    """road winds for hours, the railway goes almost straight through the mountains"""
+    rail,road,h=relief(); c=camera(26); W.haze_=dict(col=(.50,.64,.84),d0=45,d1=170,mx=.6); a=tube(rail.P,.11,glow('rl',(1.,.15,.01),4.)); b=tube(road.P,.07,glow('rd',(.70,.82,1.),1.0)); hd=bead(.30,glow('hd',(1.,.55,.18),12.)); cr=bead(.17,glow('cr',(.9,.95,1.),7.)); top=glow('pa',(1.,.03,.02),1.6); q0=rail.at(0); q1=rail.at(1); pin((q0.x+.8,q0.y,h(q0.x+.8,q0.y)),top); pin((q1.x+.8,q1.y,float(h(q1.x+.8,q1.y))),top)
+    def fn(f,t):
+        k=E(min(1,max(0,(f-6)/82))); reveal(a,f,0,k); hd.location=rail.at(k); key(hd,f); r_=k*.47+max(0,t-.82)*.2; reveal(b,f,0,r_); cr.location=road.at(r_); key(cr,f); y=mx(-20,38,k)
+        look(c,path([(2,-30,9),(3,-24,17),(3,-10,27),(2,-2,33)],E(t)),path([(-.5,-15,1),(-1,-7,1),(-1,8,0),(-1,17,0)],E(t)),mx(-4,3,t))
+    return c,fn
+def T0(n):
+    """opening: the title stands behind the bridge while the train shoots past"""
+    ground(); piers(); deck(); arch(); portal(-66,-1); portal(123,1); T=train(); gorge_mist(.35); O=title((3.5,9,DECK+1.8),-math.atan2(12,60),1.04,.45); c=camera(24)
+    def fn(f,t):
+        T.location.x=-14+44*t; key(T,f)
+        for i,o in enumerate(O): k=min(1,max(0,(f+15-i*1.1)/13)); k=1-(1-k)**3; o.location.z=o['z']-24*(1-k); key(o,f)
+        look(c,path([(-15,-61,47),(-9,-52,44),(-5,-45,42)],1-(1-t)**2)+shake(f,.05*max(0,1-f/16)),path([(3,3,40),(3,3,39.5),(3,3,39)],t),mx(-4,2,t))
+    return c,fn
+def T1(n):
+    """sunset; the name of the bridge rises behind it"""
+    c,g=S20(n); O=title((4.5,9,DECK+1.8),-math.atan2(21.5,65),1.22,.6)
+    def fn(f,t):
+        g(f,min(1,f/150)+max(0,f-150)*0)
+        for i,o in enumerate(O): k=min(1,max(0,(f-62-i*2.2)/26)); k=1-(1-k)**3; o.location.z=o['z']-30*(1-k); vis(o,f,k>0); key(o,f)
+        p=path([(5,-16,38.5),(-4,-30,41),(-13,-45,46),(-17,-56,49)],E(min(1,f/165))); p+=V((-.5,-2.5,.3))*max(0,(f-120)/84); look(c,p,path([(-2,0,35),(0,0,33),(2,3,35),(3,4,38.5)],E(min(1,f/165))),mx(-3,0,min(1,t*1.2)))
+    return c,fn
 if __name__=='__main__':
-    a=sys.argv; id=a[1]; out=a[2]; step=int(a[3]) if len(a)>3 else 1; w=int(a[4]) if len(a)>4 else 720; sp=int(a[5]) if len(a)>5 else 8; n=dict(SH)[id]; f0,f1=(int(a[6]),int(a[7])) if len(a)>7 else (0,n-1)
+    a=sys.argv; id=a[1]; out=a[2]; step=int(a[3]) if len(a)>3 else 1; w=int(a[4]) if len(a)>4 else 720; sp=int(a[5]) if len(a)>5 else 8; n=dict(SH+XS)[id]; f0,f1=(int(a[6]),int(a[7])) if len(a)>7 else (0,n-1)
     W.haze_={}; t0=time.time(); c,fn=globals()[id](n); c.data.clip_start=.05
     for f in range(max(0,f0)-1,f1+2): fn(f,f/(n-1)); key(c,f)
-    haze(**W.haze_); render_setup((w,w*16//9),sp,True); s=bpy.context.scene; s.view_settings.exposure=.08+EX.get(id,0); s.cycles.sample_clamp_indirect=2; s.cycles.use_light_tree=False; print('READY',id,round(time.time()-t0,1),flush=True)
+    haze(**W.haze_); render_setup((w,w*16//9),sp,True); s=bpy.context.scene; s.view_settings.exposure=.08+EX.get(id,0); s.cycles.sample_clamp_indirect=2; s.cycles.use_light_tree=False; s.render.motion_blur_shutter=dict(S17=.2,T0=.3).get(id,.5); print('READY',id,round(time.time()-t0,1),flush=True)
     for f in range(f0,f1+1,step):
         p=f'{out}/{id}_{f:04d}.png'
         if os.path.exists(p): continue
