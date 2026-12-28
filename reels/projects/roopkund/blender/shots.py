@@ -131,7 +131,7 @@ def S4(t):
     for x,y,a_,b_ in((.30,-19.35,-1.25,.12),(1.22,-18.9,-1.95,-.15),(-.35,-18.3,-1.5,.1)): put(S_[0].data,(x,y,hz(x,y)+.10),(b_,-.12,a_),1.)
     [bpy.data.objects.remove(o) for o in S_]; haze((.55,.72,.94),60,1400,.5,.9); c['ev']=.05; OB.update(locals()); return c
 def S5A(t):
-    sd=(.70,.10,.62); sky(SKYDAY,cloud=.95,seed=2.2,strength=.85); suncard(sd,4.8,(1,.93,.82)); big_range(); H=HE.heli(refl=.0); y0=float(VAL(0)); fly(H,(0,y0,900),0,3,2); P,K=board(H,(0,14,-10),(0,20,10)); CR.rot(P,chest=(0,6,-4),neck=(-3,8,8)); SX=CR.expression(P,'shock',dict(jaw=16,brow=1.1,lids=1.15,gaze=(-14,10))); CR.set_expr(SX,1.)
+    sd=(.70,.10,.62); sky(SKYDAY,cloud=.95,seed=2.2,strength=.85); suncard(sd,4.8,(1,.93,.82)); big_range(); H=HE.heli(refl=.0); y0=float(VAL(0)); fly(H,(0,y0,900),0,3,2); P,K=board(H,(0,14,-10),(0,20,10)); CR.rot(P,chest=(0,6,-4),neck=(-3,8,8)); SX=CR.expression(P,'shock',dict(jaw=11,brow=.75,lids=.28,gaze=(-9,8))); CR.set_expr(SX,1.)
     R=H['root']; light('AREA',(2.5,.2,2.05),13,(1,.95,.88),.8,(1.2,-.45,1.6),R); c=cam(38); c.parent=R; look(c,(1.76,-.22,1.52),(1.13,-.485,1.665),-7); c.data.clip_start=.05; c.data.dof.use_dof=True; c.data.dof.focus_distance=.56; c.data.dof.aperture_fstop=5.0; haze((.46,.65,.93),900,9500,.62,.95,(120,620,(.90,.95,1.),.8)); OB.update(locals()); return c
 def S5B(t):
     lake(True,430,.80,1.18); H=HE.heli(rpm=130); board(H,(0,20,0),(0,20,0)); fly(H,(1.2,-6.,15.),118,4,-5); c=cam(36); look(c,(0,-17.,68.),(0,-9.6,0),11); haze((.55,.72,.94),90,1500,.45,.9); c['ev']=-.05

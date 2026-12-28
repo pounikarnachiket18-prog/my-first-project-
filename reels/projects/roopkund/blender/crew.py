@@ -40,7 +40,8 @@ def set_expr(x,v,frame=None):
         x['lt'].rotation_euler=(0,x['jaw']*v,0)
         if frame is not None: x['lt'].keyframe_insert('rotation_euler',frame=frame)
 def crew(who='pilot',headset=True):
-    pil=who=='pilot'; HU._n[0]=1 if pil else 3; before=set(bpy.data.objects)
+    import real; real.sculpt()
+    pil=who=='pilot'; HU._n[0]=1 if pil else 2; before=set(bpy.data.objects)
     J=HU.person(color=(.115,.145,.066) if pil else (.10,.12,.062),head='none',outfit='outfit_male_casualsuit01',name=who); new=[o for o in bpy.data.objects if o not in before]
     k,bo,ids,i=J['_i']; _,Y,W,P,TR,dz,cx=HU.build(k); J['_px']={'eyebrows_eyebrow001' if i%2 else 'eyebrows_eyebrow006':next(o for o in new if o.name.startswith('eyebro')),'eyes_high-poly':next(o for o in new if o.name.startswith('eyes_h'))}
     em=J['_px']['eyes_high-poly'].data.materials[0]; em.node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value=.10; em.node_tree.nodes['Principled BSDF'].inputs['Specular IOR Level'].default_value=.35
@@ -58,7 +59,7 @@ def crew(who='pilot',headset=True):
         if o.name.startswith('alsuit'):   # open the shirt collar under the scarf
             bm=bmesh.new(); bm.from_mesh(o.data); bmesh.ops.delete(bm,geom=[f for f in bm.faces if (q_:=f.calc_center_median()).z>Pn[2]-.062 and math.hypot(q_.x-Pn[0]+.0,q_.y)<.118],context='FACES'); bm.to_mesh(o.data); bm.free()
     # cap: tall six-panel crown plus long curved brim
-    a,b,h=rx+.018,ry+.018,.106; N=60;R=16; pr=lambda t:(1-t**2.7)**(1/2.7); V2=[];F2=[]
+    a,b,h=rx+.0125,ry+.0125,.092; N=60;R=16; pr=lambda t:(1-t**2.7)**(1/2.7); V2=[];F2=[]
     pt=lambda t,an,o=0.:(cxh-.004+(a+o)*pr(t)*math.cos(an)+.010*t*math.cos(an),(b+o)*pr(t)*math.sin(an),hb+(h+o)*t+.012*math.cos(an)*t*(1-t))
     for r in range(R+1):
         for j in range(N): V2.append(pt(r/R,2*math.pi*j/N))
@@ -67,15 +68,15 @@ def crew(who='pilot',headset=True):
     tube('band',[pt(.035,t,.001) for t in np.linspace(0,2*math.pi,50,endpoint=False)],.0016,seam,nk,5,True); V2=[];n=28;m_=9
     for i_ in range(n+1):
         an=(i_/n-.5)*2*1.12
-        for j in range(m_+1): q=j/m_; L=.082*max(0,math.cos(an*1.25))**.62; x,y,z=pt(0.0,an); V2.append((x+L*q*math.cos(an*.35),y+L*q*math.sin(an*.35)*.55,z+.004-.020*q*q*(1-.2*abs(an))-.026*(an/1.12)**2*(.35+.65*q)))
+        for j in range(m_+1): q=j/m_; L=.078*max(0,math.cos(an*1.40))**.55; x,y,z=pt(0.0,an); V2.append((x+L*q*math.cos(an*.35),y+L*q*math.sin(an*.35)*.55,z+.004-.020*q*q*(1-.2*abs(an))-.026*(an/1.12)**2*(.35+.65*q)))
     o=mesh('brim',V2,[(i_*(m_+1)+j,(i_+1)*(m_+1)+j,(i_+1)*(m_+1)+j+1,i_*(m_+1)+j+1) for i_ in range(n) for j in range(m_)],tan,nk); s=o.modifiers.new('s','SOLIDIFY'); s.thickness=.004
     # -------- headset (separable: shot 1 carries it by hand first)
     hs=empty('headset',nk); J['headset']=hs; gr=mat('cupg',(.055,.115,.060),.28,coat=.5); bl=mat('hsblk',(.012,.012,.013),.42); ez=cz-.140; ex=cxh-.010; ey=ry+.010
     for sg in(1,-1):
-        for r_,d,mt in((.046,.020,bl),(.040,.036,gr)):
+        for r_,d,mt in((.040,.018,bl),(.035,.032,gr)):
             bpy.ops.mesh.primitive_uv_sphere_add(segments=32,ring_count=16,radius=1); o=bpy.context.object; o.name='cup'; o.data.materials.append(mt); o.data.polygons.foreach_set('use_smooth',[True]*len(o.data.polygons)); o.parent=hs; o.location=(ex,sg*(ey+(.006 if mt is bl else .018)),ez); o.scale=(r_*.86,d*.75,r_*1.12)
         for dx in(-.012,.012): cyl('wire',(ex+dx,sg*(ey+.028),ez+.02),(ex+dx*.6,sg*(ey+.020),ez+.105),.0018,.0018,mat('steel',(.42,.42,.40),.35,.9),hs,6)
-    arc=[(ex,(ey+.020)*math.cos(t),ez+.095+(cz-ez-.095+.054)*math.sin(t)**.85) for t in np.linspace(.0,math.pi,26)]; tube('hband',arc,.0085,bl,hs,10); tube('hband2',[(p[0]+.008,p[1],p[2]) for p in arc],.007,bl,hs,10)
+    arc=[(ex,(ey+.014)*math.cos(t),ez+.095+(cz-ez-.095+.030)*math.sin(t)**.85) for t in np.linspace(.0,math.pi,26)]; tube('hband',arc,.0070,bl,hs,10); tube('hband2',[(p[0]+.008,p[1],p[2]) for p in arc],.007,bl,hs,10)
     mx=x1+.030; tube('boom',[(ex+.01,ey+.036,ez-.022),(ex+.035,ey+.038,ez-.040),(ex+.070,ey+.022,ez-.058),(mx-.03,.055,ez-.070),(mx-.012,.036,ez-.073)],.0032,bl,hs,8)
     bpy.ops.mesh.primitive_uv_sphere_add(segments=20,ring_count=12,radius=1); o=bpy.context.object; o.data.materials.append(mat('foam',(.010,.010,.011),.95)); o.parent=hs; o.location=(mx-.005,.026,ez-.073); o.scale=(.011,.015,.011)
     # -------- teeth
@@ -94,7 +95,7 @@ def crew(who='pilot',headset=True):
     for i_ in range(n):
         an=2*math.pi*i_/n; f=math.cos(an)
         for j in range(m_+1):
-            q=j/m_; rr=.066+.034*q+.012*math.sin(q*math.pi*2.2+phs[0]+.7*math.sin(an*2))+.006*math.sin(an*5+q*7+phs[1]); z=zt-.022-.066*q-.030*max(0,f)*q-.012*max(0,f)+.006*math.sin(an*3+phs[2]+q*4); V2.append((nx+.012+rr*f*1.06,rr*math.sin(an)*(1.04+.18*q),z))
+            q=j/m_; rr=.066+.052*q+.012*math.sin(q*math.pi*2.2+phs[0]+.7*math.sin(an*2))+.006*math.sin(an*5+q*7+phs[1]); z=zt-.014-.070*q-.030*max(0,f)*q-.012*max(0,f)+.006*math.sin(an*3+phs[2]+q*4); V2.append((nx+.012+rr*f*1.06,rr*math.sin(an)*(1.04+.18*q),z))
     F2=[(i_*(m_+1)+j,((i_+1)%n)*(m_+1)+j,((i_+1)%n)*(m_+1)+j+1,i_*(m_+1)+j+1) for i_ in range(n) for j in range(m_)]; o=mesh('scarf',np.array(V2)-Pc,F2,sc,ch); s=o.modifiers.new('s','SOLIDIFY'); s.thickness=.007; s=o.modifiers.new('u','SUBSURF'); s.levels=s.render_levels=1
     # -------- ribbons laid on the jacket
     def front(y,z,off=.004): h=T.ray_cast(Vector((.6,y,z)),Vector((-1,0,0))); return (h[0]+Vector((off,0,0))) if h[0] else None

@@ -30,7 +30,7 @@ def shake(t,a,s=0): return np.array((noise(t,s,1.3),noise(t,s+1,1.1),noise(t,s+2
 # ---------------------------------------------------------------- 1
 def A1(n):
     P,H,c,h,rd,L_=[OB[k] for k in('P','H','c','h','rd','L_')]; drum=cyl('drum',(-.34,1.02,0),(-.34,1.02,.90),.29,.29,mat('drum'),None,28); h.parent=None; h.rotation_mode='QUATERNION'
-    rest=Matrix.Translation((-.36,.93,1.02))@Euler((math.radians(4),math.radians(90),math.radians(70))).to_matrix().to_4x4(); hold=Matrix.Translation((.02,-.02,-.17))@Euler((math.radians(100),.3,.4)).to_matrix().to_4x4()
+    rest=Matrix.Translation((-.36,.93,1.02))@Euler((math.radians(4),math.radians(90),math.radians(70))).to_matrix().to_4x4(); hr=Euler((math.radians(172),.25,.5)).to_matrix().to_4x4(); hbo=next(o for o in h.children if o.name.startswith('hband') and not o.name.startswith('hband2')); tp=max((v.co for v in hbo.data.vertices),key=lambda q:q.z); hold=Matrix.Translation(Vector((.012,0,-.085))-hr.to_3x3()@tp)@hr
     px=cur((0,2.1,2.5,3.2,4.4,6.),(-.42,-.42,-.55,-1.7,-4.4,-7.3)); py=cur((0,2.1,3.0,6.),(.42,.42,.55,1.35)); yaw=cur((0,1.0,1.95,2.55,6.),(38,78,84,178,175)); run=cur((0,2.15,2.75,5.6,6.),(0,0,1,1,.8))
     P['root'].location=(px(1.6),py(1.6),0); P['root'].rotation_euler=(0,0,math.radians(82)); CR.rot(P,chest=(0,16,0),hip=(0,0,0)); g=reach(P,'R',(-.32,.80,1.02),None,(-6,-42,-30,0)); rest0=(-6,6,-14,0); print('grab',g)
     ph=[0.]
