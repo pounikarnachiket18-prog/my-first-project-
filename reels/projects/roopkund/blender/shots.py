@@ -80,17 +80,17 @@ def S3(t):
     EX=[CR.expression(J,'look',e) for J,e in((P,dict(jaw=3,brow=.5,lids=.6,gaze=(16,8))),(K,dict(jaw=9,brow=.9,lids=.8,gaze=(24,14))))]; [CR.set_expr(x,1.) for x in EX]
     R=H['root']; light('AREA',(2.9,-.5,2.3),26,(1,.95,.88),1.4,(1.1,0,1.5),R); H['near'].hide_render=True; c=cam(22); c.parent=R; look(c,(2.05,-1.02,1.62),(1.10,.62,1.52),-6); c.data.clip_start=.10; c['ev']=.35
     haze((.46,.65,.93),900,9500,.62,.95,(120,620,(.90,.95,1.),.8)); OB.update(locals()); return c
-def point_hand(J,s):
+def point_hand(J,s,grip=False):
     """index finger out, others curled: stretch the hand vertices of one side into a pointing shape through a shape key"""
     import humans as HU
     k,bo,ids,i=J['_i']; B=HU.Z('base'); X,Y,W,P,TR,dz,cx=HU.build(k); bones=[str(b) for b in B['bones']]; vi=np.repeat(np.arange(len(X)),np.diff(B['wOff'])); bw=B['wBone'][:len(vi)]; wv=B['wVal'][:len(vi)]; hd=dict(zip(bones,HU.ax(B['heads'][0 if k=='a' else 1].astype(float)))); R,t=TR['wr'+s]; V=Y.copy(); f=lambda p:R@p+t-np.array((cx,0,dz)); sg=1 if s=='L' else -1
     H={b:f(hd[b]) for b in bones if b.startswith(('finger','wrist')) and b.endswith(s)}; lat=H[f'finger5-1.{s}']-H[f'finger2-1.{s}']; lat/=np.linalg.norm(lat)
     def bend(fi,sj,ang):
         ids_=[j for j,b in enumerate(bones) if b.startswith(f'finger{fi}-') and b.endswith(s) and int(b[8])>=sj]; w=np.zeros(len(V)); m=np.isin(bw,ids_); np.add.at(w,vi[m],wv[m]); piv=V[np.argsort(np.linalg.norm(Y-H[f'finger{fi}-{sj}.{s}'],axis=1))[:14]].mean(0); Q=np.array(Matrix.Rotation(math.radians(ang),3,Vector(lat))); V[:]=V+np.clip(w,0,1)[:,None]*((V-piv)@Q.T+piv-V)
-    for a in(1,2,3): bend(2,a,-20*sg if a<3 else -10*sg)
-    for fi in(3,4,5): [bend(fi,a,52*sg) for a in(1,2,3)]
+    for a in(1,2,3): bend(2,a,(44*sg if grip else -20*sg if a<3 else -10*sg))
+    for fi in(3,4,5): [bend(fi,a,(46 if grip else 52)*sg) for a in(1,2,3)]
     if not bo.data.shape_keys: bo.shape_key_add(name='Basis')
-    kb=bo.shape_key_add(name='point'); kb.data.foreach_set('co',V[ids].ravel()); kb.value=1; return kb
+    kb=bo.shape_key_add(name='grip' if grip else 'point'); kb.data.foreach_set('co',V[ids].ravel()); kb.value=1; return kb
 # ================================================================ Roopkund
 def lake(far=False,skel=300,full_share=.45,scale=1.):
     """the bowl, the half-frozen lake, scree, snow and the dead. far=True: light version for the high view"""

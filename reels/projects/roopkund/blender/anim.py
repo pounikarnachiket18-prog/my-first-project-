@@ -59,7 +59,7 @@ def A2(n):
 def hands(P,R,both=True):
     """pilot: right hand on the cyclic, left hand low beside the seat"""
     x=reach(P,'R',GRIP(P),R,(-2,-30,-48,6)); print('stick',x.round(1)); return x
-def GRIP(P): y=P['root'].location.y; return (GX,y-.02,GZ)
+def GRIP(P): y=P['root'].location.y; return (GX+.125,y+.120,GZ-.135)
 def A3(n):
     H,P,K,c,KB,EX=[OB[k] for k in('H','P','K','c','KB','EX')]; R=H['root']; y0=float(VAL(0)); gp=hands(P,R); gk=reach(K,'R',GRIP(K),R,(-2,-30,-48,6)); TP=1.75; KBs=[KB]
     a0,a1=np.array((6,-30,-46,-8.)),np.array((38,-62,-14,0.))
