@@ -63,11 +63,11 @@ def crowd(P):
     r=np.random.default_rng(2); X=[]
     for y0,y1,g in((-14,70,.98),(70,190,1.25),(190,620,2.3)):
         w=26+.62*y1; x,y=np.meshgrid(np.arange(-w,w,g),np.arange(y0,y1,g)); x=x.ravel()+r.uniform(-.3,.3,x.size)*g; y=y.ravel()+r.uniform(-.3,.3,y.size)*g; k=np.abs(x)<24+.62*np.maximum(y,0); X.append(np.stack([x[k],y[k]],1))
-    X=np.concatenate(X); a=np.array(CAM0); d=np.array(CAM1)-a; t=np.clip(((X-a)@d)/(d@d),-1.2,1.35); q=np.linalg.norm(X-a-t[:,None]*d,axis=1); X=X[q>1.15]; ahead=(np.abs(X[:,0]-1.0)<.55+.10*(X[:,1]-.6))&(X[:,1]>.6)&(X[:,1]<4.6); X=X[~ahead]
+    X=np.concatenate(X); a=np.array(CAM0); d=np.array(CAM1)-a; t=np.clip(((X-a)@d)/(d@d),-1.2,1.35); q=np.linalg.norm(X-a-t[:,None]*d,axis=1); X=X[q>1.15]; ahead=((np.abs(X[:,0]-1.0)<.55+.10*(X[:,1]-.6))&(X[:,1]>.6)&(X[:,1]<4.7))|(np.hypot(X[:,0]-1.30,X[:,1]-5.0)<.62); X=X[~ahead]
     kid=[i for i,o in enumerate(P) if o['kind']=='kid']; pick=r.integers(0,len(P),len(X))
     for i,o in enumerate(P):
         p=X[pick==i]; 
-        if i==kid[1]: p=np.concatenate([p,[(1.12,2.75)]])
+        if i==kid[1]: p=np.concatenate([p,[(.42,3.0)]])
         me=bpy.data.meshes.new('pts'); me.vertices.add(len(p)); me.vertices.foreach_set('co',np.c_[p,np.zeros(len(p))].astype(np.float32).ravel()); me.update(); e=link(bpy.data.objects.new('ins',me)); e.instance_type='VERTS'; o.parent=e; e.show_instancer_for_render=False
     print('people',len(X),flush=True)
 def E(t): t=min(1,max(0,t)); return t*t*(3-2*t)
@@ -77,18 +77,43 @@ def pose(P):
         for f in range(-1,END+2):
             g=f-d; T=(g-UP)/(DN-UP); cr=E((g-CR)/8)*(1-E((g-UP+2)/4)); cr=max(cr,.9*E((g-DN+1)/3)*(1-E((g-DN-4)/14))); air=E((g-UP+2)/9)*(1-E((g-DN+9)/10)); up=4*T*(1-T)*o['h'] if 0<T<1 else 0
             for n,v in(('cr',cr),('air',air),('up',up)): K[n].value=v; K[n].keyframe_insert('value',frame=f)
+def stars(L=None,cheer=False,big=1.):
+    """four named people in the front row: stylised figures seen from behind, name tag above, same jump as everyone"""
+    m=bpy.data.materials['people']; wh=mat('tagtxt',(.95,.95,.95),.6); wh.node_tree.nodes['Principled BSDF'].inputs['Emission Color'].default_value=(1,1,1,1); wh.node_tree.nodes['Principled BSDF'].inputs['Emission Strength'].default_value=.9; rd=mat('tagred',(.80,.02,.02),.6); rd.node_tree.nodes['Principled BSDF'].inputs['Emission Color'].default_value=(.85,.02,.02,1); rd.node_tree.nodes['Principled BSDF'].inputs['Emission Strength'].default_value=.30
+    sk=(.36,.20,.115); bk=(.012,.01,.01); fnt=bpy.data.fonts.load(FONT); O=[]
+    def txt(s_,size,mt,loc,par=None):
+        c=bpy.data.curves.new('t','FONT'); c.body=s_; c.font=fnt; c.size=size; c.align_x='CENTER'; c.align_y='CENTER'; c.space_line=.86; c.extrude=.002; c.materials.append(mt); o=link(bpy.data.objects.new('t',c),par); o.location=loc; o.rotation_euler=(math.pi/2,0,0); return o
+    for name,x,y,kind,top,bot,hair,size,d,rr in (L or STARS):
+        X={q:person(kind,q,(sk,top,bot,hair),rr) for q in('st','cr','air')}; o=mesh('star',X['st'][0]*size,X['st'][1],m); at=o.data.color_attributes.new('col','FLOAT_COLOR','POINT'); at.data.foreach_set('color',X['st'][2].astype(np.float32).ravel()); o.location=(x,y,0); o.shape_key_add(name='st')
+        for q,v in(('cr',X['cr'][0]*size),('air',X['air'][0]*size),('up',X['st'][0]*size+(0,0,1))): k=o.shape_key_add(name=q); k.data.foreach_set('co',v.astype(np.float32).ravel()); k.value=0
+        o['d']=d; o['h']=.55; o['kind']=kind; O.append(o)
+        e=empty('tag',None,(x,y,0)); t=txt(name,.175,wh,(0,-.012,0),e); bpy.context.view_layer.update(); w,h=t.dimensions.x/2+.055,t.dimensions.y/2+.050; R_=.05; P=[]
+        for cx,cz,a0 in((w-R_,h-R_,0),(-w+R_,h-R_,90),(-w+R_,-h+R_,180),(w-R_,-h+R_,270)): P+=[(cx+R_*math.cos(math.radians(a0+q)),0,cz+R_*math.sin(math.radians(a0+q))) for q in range(0,91,15)]
+        mesh('pill',P,[tuple(range(len(P)))[::-1]],rd,e,False); mesh('pt',[(-.06,.001,-h+.01),(.06,.001,-h+.01),(0,.001,-h-.09)],[(0,1,2)],rd,e,False); num=txt('18',.27,wh,(0,-.135,1.20),empty('bk',None,(x,y,0))) if name=='KOHLI' else None
+        for f in range(-1,END+2):
+            g=f-d; T=(g-UP)/(DN-UP); up=4*T*(1-T)*.55 if 0<T<1 else 0; cr=max(E((g-CR)/8)*(1-E((g-UP+2)/4)),.9*E((g-DN+1)/3)*(1-E((g-DN-4)/14))); air=E((g-UP+2)/9)*(1-E((g-DN+9)/10)); s0=E((f-44)/9); e.location.z=2.0*size+h+.06+up-.2*cr+.27*air; e.scale=(max(.001,s0*(1+.25*math.sin(math.pi*s0))),)*3; 
+            if cheer: q=.10*max(0,math.sin(f*.5+x)); e.location.z=2.12*size+h*big+.1+q; e.scale=(big,)*3; K=o.data.shape_keys.key_blocks; K['air'].value=.8+.2*math.sin(f*.5+x); K['up'].value=q; K['air'].keyframe_insert('value',frame=f); K['up'].keyframe_insert('value',frame=f); up=q; cr=0
+            e.keyframe_insert('location',frame=f); e.keyframe_insert('scale',frame=f)
+            if num: num.parent.location.z=up-.24*cr; num.location.y=-.135-.10*cr; num.parent.keyframe_insert('location',frame=f); num.keyframe_insert('location',frame=f)
+    return O
+FONT=R+'/../../film/remotion/public/fonts/NotoSans-Bold.ttf'
+SAMAY=lambda x,y:('SAMAY\nRAINA',x,y,'shirt',(.035,.035,.045),(.05,.07,.13),(.012,.01,.01),1.0,0,.2)
+KOHLI=lambda x,y:('KOHLI',x,y,'shirt',(.02,.12,.50),(.02,.10,.42),(.012,.01,.01),1.03,0,.3)
+MODI=lambda x,y:('MODI',x,y,'kurta',(.86,.42,.10),(.72,.70,.66),(.80,.79,.77),1.0,0,.7)
+DEEPAK=lambda x,y:('DEEPAK\nKALAL',x,y,'shirt',(.90,.10,.38),(.62,.59,.53),(.012,.01,.01),.98,0,.25)
+STARS=[KOHLI(1.30,5.0)]
 def ground_():
     m,nt,b,N,L,tc=nodes('dirt',.95,.1); f=noise(N,L,tc,.6,8,None,.65); g=noise(N,L,tc,9,6,None,.7); c=ramp(N,L,f,[(.3,(.20,.125,.070)),(.5,(.33,.215,.125)),(.7,(.44,.31,.19))]); c=mix(N,L,.5,c,ramp(N,L,g,[(.3,(.6,)*3),(.7,(1.25,)*3)]),'MULTIPLY')
     v=N('ShaderNodeTexVoronoi'); v.inputs['Scale'].default_value=.42; L(tc.outputs['Object'],v.inputs['Vector']); sp=N('ShaderNodeSeparateXYZ'); L(tc.outputs['Object'],sp.inputs[0]); hs=N('ShaderNodeHueSaturation'); hs.inputs['Saturation'].default_value=.75; hs.inputs['Value'].default_value=.45; L(v.outputs['Color'],hs.inputs['Color']); mr=N('ShaderNodeMapRange'); mr.inputs[1].default_value=520; mr.inputs[2].default_value=620; L(sp.outputs[1],mr.inputs[0]); L(mix(N,L,mr.outputs[0],c,hs.outputs[0]),b.inputs['Base Color'])
     bp=N('ShaderNodeBump'); bp.inputs['Strength'].default_value=.5; bp.inputs['Distance'].default_value=.05; L(g,bp.inputs['Height']); L(bp.outputs[0],b.inputs['Normal']); mesh('g',[(-4000,-300,0),(4000,-300,0),(4000,7000,0),(-4000,7000,0)],[(0,1,2,3)],m)
-def city():
+def city(Y=1500,S=1.):
     r=np.random.default_rng(9); q=MB()
     for _ in range(150):
-        x=r.normal(0,520); h=r.uniform(40,120)*(1+1.6*math.exp(-(x/260)**2)*r.random()); w=r.uniform(16,38); q.box((x,r.uniform(1500,2100),h/2),(w,w,h))
+        x=r.normal(0,520); h=r.uniform(40,120)*(1+1.6*math.exp(-(x/260)**2)*r.random()); w=r.uniform(16,38); q.box((x*S,Y+r.uniform(0,600),h*S/2),(w*S,w*S,h*S))
     q.done('city',mat('tower',(.38,.36,.36),.6))
-def flags():
+def flags(P=((-13,34,17),(15,52,20),(-26,95,24),(34,120,24),(4,170,28),(-60,210,30),(70,240,30))):
     O=[]
-    for x,y,h in((-13,34,17),(15,52,20),(-26,95,24),(34,120,24),(4,170,28),(-60,210,30),(70,240,30)):
+    for x,y,h in P:
         cyl('pole',(x,y,0),(x,y,h),.12,.07,mat('pole',(.6,.6,.6),.3,.7),None,10); w=h*.36; hh=w*.66; nx,nz=30,18; U,Z=np.meshgrid(np.linspace(0,1,nx),np.linspace(0,1,nz)); 
         for k,cl in enumerate(((.02,.20,.05),(.80,.80,.78),(.90,.26,.03))):
             s=slice(k*6,k*6+6+(k<2)); u,z=U[s],Z[s]; rr=u.shape[0]; F=[(j*nx+i,j*nx+i+1,(j+1)*nx+i+1,(j+1)*nx+i) for j in range(rr-1) for i in range(nx-1)]; o=mesh('fl',np.stack([x+u*w,y+0*u,h-hh+z*hh],-1).reshape(-1,3),F,mat(f'fl{k}',cl,.8)); o['u']=1; O.append((o,u.ravel().copy(),y,w))
@@ -105,7 +130,7 @@ def dust():
         t=max(0,(f-DN)/24); g_=1-math.exp(-t*4.5)
         for o,x,y in O: s=o['s']*(.14+.62*g_+.16*t); o.location=(x+o['w']*g_,y,.05+s*.45+o['v']*.35*g_); o.scale=(s*1.35,1,s); o.color=(1,1,1,(0 if f<DN else .80*math.exp(-t*1.15))); o.hide_render=f<DN; [o.keyframe_insert(p,frame=f) for p in('location','scale','color','hide_render')]
 def clip():
-    reset(); ground_(); P=protos(); crowd(P); pose(P); city(); flags(); dust(); PB.sky2(15,68,5.2,.8,.14); c=camera(30); c.data.clip_start=.03
+    reset(); ground_(); P=protos(); crowd(P); pose(P+stars()); city(); dust(); PB.sky2(15,68,5.2,.8,.14); c=camera(30); c.data.clip_start=.03
     for f in range(-1,END+2):
         u=min(1,max(0,f/70)); k=1-(1-u)**2.6; t=max(0,f-70)/80
         x=mx(-9,CAM1[0]-.25,k)+.30*t; y=mx(-46,CAM1[1]-.75,k)+.55*t; z=mx(40,.62,k**.93)+.10*t; tz=mx(0,1.28,k)+.25*E((f-66)/20)-.12*E((f-DN)/8); ty=mx(58,8,k)
