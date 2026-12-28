@@ -52,7 +52,7 @@ def S1(t):
     rd=empty('radio',cr,(.02,.02,.87)); rd.rotation_euler=(0,0,-.10); body=mat('radb',(.055,.070,.045),.5,noise=.12,nscale=9); bk=mat('black',(.012,.012,.013),.6); box('b',(0,0,.13),(.26,.46,.25),body,rd,.014); box('f',(.128,0,.13),(.016,.43,.225),mat('radf',(.028,.031,.026),.5),rd,.006)
     [cyl('sp',(.137,-.115+.016*i,.055+.0155*j),(.139,-.115+.016*i,.055+.0155*j),.0048,.0048,bk,rd,8) for i in range(-4,5) for j in range(10) if (i/4.4)**2+((j-4.5)/5.0)**2<1]; box('disp',(.138,.115,.185),(.005,.15,.052),emis('disp',(.25,1.,.55),.9),rd,.002)
     for y in(.06,.115,.17): cyl('kn',(.136,y,.10),(.158,y,.10),.018,.016,mat('knob',(.02,.02,.02),.35),rd,24); box('kt',(.159,y,.108),(.002,.003,.012),wl,rd)
-    bulb=emis('redbulb',(1.,.035,.015),26.); 
+    bulb=emis('redbulb',(1.,.012,.006),3.2); 
     bpy.ops.mesh.primitive_uv_sphere_add(segments=24,ring_count=12,radius=.017); o=bpy.context.object; o.parent=rd; o.location=(.02,.17,.268); o.data.materials.append(bulb); cyl('bb',(.02,.17,.25),(.02,.17,.262),.022,.021,mat('steel',(.42,.42,.40),.35,.9),rd,20); L_=light('POINT',(.02,.17,.32),1.6,(1,.05,.02),.02,None,rd); HE.tube('ant',[(-.08,-.19,.25),(-.09,-.20,.62),(-.12,-.22,1.0)],.0028,bk,rd,6); HE.tube('hnd',[(0,-.13,.25),(0,-.13,.295),(0,.10,.295),(0,.10,.25)],.009,bk,rd,8)
     HE.tube('cord',[(.12,-.19,.05),(.20,-.24,.02),(.22,-.34,.005),(.12,-.40,.004),(.02,-.38,.004)],.004,bk,rd,6)
     # pilot running to the helicopter, headset in his hand
