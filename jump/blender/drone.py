@@ -9,7 +9,7 @@ def flight():
     y=-34.; L=[]
     while y<392:
         L.append(y); v=3.3
-        for s,_ in YS: q=s-y; v=min(v,3.3-2.85*E((q-2.5)/2.5)*E((12-q)/3.5))
+        for s,_ in YS: q=s-y; v=min(v,3.3-(3.175 if s==88 else 2.85)*E((q-2.5)/2.5)*E((12-q)/3.5))
         if y>200: v=3.3-1.7*E((y-250)/140)
         y+=v
     return L

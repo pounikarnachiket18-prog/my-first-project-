@@ -99,7 +99,7 @@ def stars(L=None,cheer=False,big=1.):
 FONT=R+'/../../film/remotion/public/fonts/NotoSans-Bold.ttf'
 SAMAY=lambda x,y:('SAMAY\nRAINA',x,y,'shirt',(.035,.035,.045),(.05,.07,.13),(.012,.01,.01),1.0,0,.2)
 KOHLI=lambda x,y:('KOHLI',x,y,'shirt',(.02,.12,.50),(.02,.10,.42),(.012,.01,.01),1.03,0,.3)
-MODI=lambda x,y:('MODI',x,y,'kurta',(.86,.42,.10),(.72,.70,.66),(.80,.79,.77),1.0,0,.7)
+MODI=lambda x,y:('MODI JI',x,y,'kurta',(.86,.42,.10),(.72,.70,.66),(.80,.79,.77),1.0,0,.7)
 DEEPAK=lambda x,y:('DEEPAK\nKALAL',x,y,'shirt',(.90,.10,.38),(.62,.59,.53),(.012,.01,.01),.98,0,.25)
 STARS=[KOHLI(1.30,5.0)]
 def ground_():
