@@ -26,14 +26,14 @@ def crowd2(P):
     # beyond the low flight the crowd thins smoothly with distance: no bands, no visible edge
     k=X[:,1]<215; X,pick=X[k],pick[k]; rows=[]; y=215.
     while y<2700:
-        g=1.25*(1+(y-215)/450); w=44+.68*(y-215); x=np.arange(-w,w,g); rows.append(np.stack([x+r.uniform(-.45,.45,len(x))*g,y+r.uniform(-.5,.5,len(x))*g],1)); y+=g
+        g=1.0*(1+(y-215)/400); w=40+.60*(y-215); x=np.arange(-w,w,g); rows.append(np.stack([x+r.uniform(-.45,.45,len(x))*g,y+r.uniform(-.5,.5,len(x))*g],1)); y+=g
     X2=np.concatenate(rows); X=np.concatenate([X,X2]); pick=np.concatenate([pick,r.integers(0,len(P),len(X2))])
     for i,o in enumerate(P):
         p=X[pick==i]; me=bpy.data.meshes.new('pts'); me.vertices.add(len(p)); me.vertices.foreach_set('co',np.c_[p,np.zeros(len(p))].astype(np.float32).ravel()); me.update(); e=link(bpy.data.objects.new('ins',me)); e.instance_type='VERTS'; o.parent=e; e.show_instancer_for_render=False
     print('people',len(X),flush=True)
 def far_ground():
     '''shade between people: far away the ground reads as a packed crowd, not bare earth'''
-    nt=bpy.data.materials['dirt'].node_tree; b=nt.nodes['Principled BSDF']; N=nt.nodes.new; L=nt.links.new; mxr=b.inputs['Base Color'].links[0].from_node; src=next(i for i in mxr.inputs if i.type=='RGBA' and i.links and i.links[0].from_node.type!='HUE_SAT').links[0].from_socket; g=N('ShaderNodeNewGeometry'); sp=N('ShaderNodeSeparateXYZ'); L(g.outputs['Position'],sp.inputs[0]); mr=N('ShaderNodeMapRange'); mr.inputs[1].default_value=210; mr.inputs[2].default_value=420; L(sp.outputs[1],mr.inputs[0]); L(mix(N,L,mr.outputs[0],src,(.15,.095,.08)),b.inputs['Base Color'])
+    nt=bpy.data.materials['dirt'].node_tree; b=nt.nodes['Principled BSDF']; N=nt.nodes.new; L=nt.links.new; mxr=b.inputs['Base Color'].links[0].from_node; src=next(i for i in mxr.inputs if i.type=='RGBA' and i.links and i.links[0].from_node.type!='HUE_SAT').links[0].from_socket; g=N('ShaderNodeNewGeometry'); sp=N('ShaderNodeSeparateXYZ'); L(g.outputs['Position'],sp.inputs[0]); mr=N('ShaderNodeMapRange'); mr.inputs[1].default_value=210; mr.inputs[2].default_value=420; L(sp.outputs[1],mr.inputs[0]); L(mix(N,L,mr.outputs[0],src,(.085,.055,.05)),b.inputs['Base Color'])
 def cheer(P):
     r=np.random.default_rng(3)
     for o in P:
