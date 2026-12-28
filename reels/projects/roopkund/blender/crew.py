@@ -83,7 +83,7 @@ def crew(who='pilot',headset=True):
     lip=HU.ax(B['heads'][0 if k=='a' else 1].astype(float))[[str(q) for q in B['bones']].index('oris05')]-np.array([cx,0,dz])-Pn
     for up,par,of in((True,nk,np.zeros(3)),(False,lt,jh)):
         for q in range(-5,6):
-            t=q*.21; x=lip[0]-.0165-.030*(1-math.cos(t)); y=.0285*math.sin(t); z=lip[2]-(.0178 if up else .0262); wd=.0062 if abs(q)>1 or not up else .0078
+            t=q*.21; x=lip[0]-.0165-.030*(1-math.cos(t)); y=.0285*math.sin(t); z=lip[2]-(.0150 if up else .0262); wd=.0062 if abs(q)>1 or not up else .0078
             box('tooth',tuple(np.array((x,y,z))-of),(.005,wd,.0095),tw,par,.0016,(0,0,t*.9))
     # -------- stubble / beard painted on the skin
     ca=bo.data.color_attributes['beard']; f=Y[ids]-Pn-lip; front_=(W[ids][:,2]>.55)*(Y[ids][:,0]-Pn[0]>cxh-.035); ay=np.abs(f[:,1]); zz=f[:,2]+.0185; mouth=np.exp(-((zz+.0)/.0095)**2-(ay/.030)**4)*(f[:,0]>-.035)

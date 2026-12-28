@@ -141,7 +141,7 @@ def heli(rpm=350,spin=True,f0=1,fps=30,interior=True,refl=.75):
         fl=mat('floor',(.05,.052,.05),.8); se=mat('seatc',(.115,.048,.022),.6,bump=.2,nscale=14); mesh('floor',[(.75,-.8,.70),(2.3,-.78,.70),(2.3,.78,.70),(.75,.8,.70)],[(0,1,2,3)],fl,root,False)
         for y in(.45,-.45):
             box('seat',(1.18,y,.93),(.50,.48,.13),se,root,.05); box('sback',(.93,y,1.28),(.12,.46,.62),se,root,.05,(0,-.14,0)); box('sbase',(1.15,y,.79),(.36,.34,.18),dk,root,.02); seats.append((1.12,y,1.00))
-            tube('cyc',[(1.78,y,.70),(1.80,y,.90),(1.68,y,1.10),(1.70,y,1.22)],.014,bk,root,8); box('grip',(1.70,y,1.27),(.04,.036,.12),bk,root,.012,(0,.1,0))
+            tube('cyc',[(1.78,y,.70),(1.79,y,.88),(1.60,y,1.08),(1.605,y,1.20)],.014,bk,root,8); box('grip',(1.605,y,1.25),(.04,.036,.12),bk,root,.012,(0,.1,0))
             for s in(.13,-.13): box('pedal',(2.22,y+s,.83),(.03,.09,.13),st,root,.008,(0,-.4,0))
         # slim instrument pedestal between the pilots
         box('ped',(2.12,0,.84),(.24,.26,.34),dk,root,.03); pn=empty('pn',root,(2.20,0,1.10)); pn.rotation_euler=(0,-.22,0); box('panel',(0,0,0),(.10,.66,.28),mat('panel',(.028,.03,.03),.7),pn,.03); box('hood',(-.02,0,.155),(.20,.70,.025),mat('hood',(.02,.02,.02),.9),pn,.012)

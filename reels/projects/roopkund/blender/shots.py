@@ -60,9 +60,10 @@ def S1(t):
     h=P['headset']; h.parent=P['wrR']; h.location=(.02,-.02,-.17); h.rotation_euler=(math.radians(100),.3,.4); h.scale=(1.,)*3
     haze((.80,.62,.60),900,9500,.50,.95,(-190,260,(1.,.80,.66),.70),skip=('redbulb',)); c=cam(21); look(c,(2.45,-.22,.44),(-3.,.36,1.62),5); c.data.dof.use_dof=True; c.data.dof.focus_distance=3.4; c.data.dof.aperture_fstop=5.6
     for i,(x,y,z,w,h_,op) in enumerate(((-420,-130,16,520,90,.75),(-520,190,22,560,110,.7),(-900,0,60,1300,210,.6))): mist((x,y,z),w,h_,c,(1.,.82,.70),op,i)
-    c['view']=(.0,1.02); return c
+    c['view']=(.0,1.02); OB.update(locals()); return c
 def tube_ring(p,r,m): n=26; [box('rs',(p[0]+r*math.cos(a),p[1]+r*math.sin(a),p[2]),(.34,.75,.13),m,None,.04,(0,0,a)) for a in np.linspace(0,2*math.pi,n,endpoint=False)]
 # ================================================================ 2: flight through the range
+OB={}
 VAL=lambda X:380*np.sin(np.asarray(X)/2000.)
 def peak_mesh(name,m,ny=None): x,y,z=peaks.make(name); X,Y=np.meshgrid(x,y); return grid(name,X,Y,z,m)
 def snowpeaks(): return ground_mat('himal',60.,(.40,.62),(.060,.056,.060),(.215,.185,.17),snowline=(150,1500),bump=.75)
@@ -71,14 +72,14 @@ def S2(t):
     sd=(.50,-.66,.58); sky(SKYDAY,cloud=.95,seed=1.3,strength=.85,scale=(1.3,1.3,4.)); suncard(sd,5.6,(1,.93,.82)); big_range(); H=HE.heli(); P,K=board(H,(0,3,6),(0,8,-12)); y0=float(VAL(0)); fly(H,(0,y0,600),-16,6,17); c=cam(27); look(c,(8.6,y0-6.4,601.0),(-.3,y0+.5,602.3),9)
     haze((.46,.65,.93),900,9500,.62,.95,(120,620,(.90,.95,1.),.85)); 
     for i,(x,y,z,w,h_,op) in enumerate(((-160,y0+120,570,210,50,.5),(-700,y0+330,560,900,200,.75),(-1500,y0+900,640,1700,340,.7),(-2700,y0+1500,820,2600,480,.6))): mist((x,y,z),w,h_,c,(.95,.98,1.),op,i)
-    return c
+    OB.update(locals()); return c
 # ================================================================ 3: cockpit
 def S3(t):
     sd=(.62,-.62,.50); sky(SKYDAY,cloud=.95,seed=2.2,strength=.95); suncard(sd,5.0,(1,.93,.82)); big_range(); H=HE.heli(refl=.05); y0=float(VAL(0)); fly(H,(0,y0,900),0,3,4); P,K=board(H)
-    CR.rot(P,chest=(2,7,8),neck=(-4,6,34)); CR.rot(K,chest=(4,10,6),neck=(4,12,10),shL=(38,-62,0),elL=(0,-16,0),wrL=(0,4,0)); point_hand(K,'L')
-    for J,e in((P,dict(jaw=3,brow=.5,lids=.6,gaze=(16,8))),(K,dict(jaw=9,brow=.9,lids=.8,gaze=(24,14)))): CR.set_expr(CR.expression(J,'look',e),1.)
+    CR.rot(P,chest=(2,7,8),neck=(-4,6,34)); CR.rot(K,chest=(4,10,6),neck=(4,12,10),shL=(38,-62,0),elL=(0,-16,0),wrL=(0,4,0)); KB=point_hand(K,'L')
+    EX=[CR.expression(J,'look',e) for J,e in((P,dict(jaw=3,brow=.5,lids=.6,gaze=(16,8))),(K,dict(jaw=9,brow=.9,lids=.8,gaze=(24,14))))]; [CR.set_expr(x,1.) for x in EX]
     R=H['root']; light('AREA',(2.9,-.5,2.3),26,(1,.95,.88),1.4,(1.1,0,1.5),R); H['near'].hide_render=True; c=cam(22); c.parent=R; look(c,(2.05,-1.02,1.62),(1.10,.62,1.52),-6); c.data.clip_start=.10; c['ev']=.35
-    haze((.46,.65,.93),900,9500,.62,.95,(120,620,(.90,.95,1.),.8)); return c
+    haze((.46,.65,.93),900,9500,.62,.95,(120,620,(.90,.95,1.),.8)); OB.update(locals()); return c
 def point_hand(J,s):
     """index finger out, others curled: stretch the hand vertices of one side into a pointing shape through a shape key"""
     import humans as HU
@@ -128,14 +129,14 @@ def S4(t):
     for i in range(20):
         x,y=rr.uniform(-2.9,3.1),rr.uniform(-18.6,-15.0); put(S_[0 if i%3 else 1].data,(x,y,hz(x,y)+.085+.02*rr.random()),(rr.uniform(-.7,.7),rr.uniform(-.7,.35),-math.pi/2+rr.uniform(-1.3,1.3)),1.)
     for x,y,a_,b_ in((.30,-19.35,-1.25,.12),(1.22,-18.9,-1.95,-.15),(-.35,-18.3,-1.5,.1)): put(S_[0].data,(x,y,hz(x,y)+.10),(b_,-.12,a_),1.)
-    [bpy.data.objects.remove(o) for o in S_]; haze((.55,.72,.94),60,1400,.5,.9); c['ev']=.05; return c
+    [bpy.data.objects.remove(o) for o in S_]; haze((.55,.72,.94),60,1400,.5,.9); c['ev']=.05; OB.update(locals()); return c
 def S5A(t):
-    sd=(.70,.10,.62); sky(SKYDAY,cloud=.95,seed=2.2,strength=.85); suncard(sd,4.8,(1,.93,.82)); big_range(); H=HE.heli(refl=.0); y0=float(VAL(0)); fly(H,(0,y0,900),0,3,2); P,K=board(H,(0,14,-10),(0,20,10)); CR.rot(P,chest=(0,6,-4),neck=(-3,8,8)); CR.set_expr(CR.expression(P,'shock',dict(jaw=17,brow=1.1,lids=1.15,gaze=(-14,10))),1.)
-    R=H['root']; light('AREA',(2.5,.2,2.05),13,(1,.95,.88),.8,(1.2,-.45,1.6),R); c=cam(38); c.parent=R; look(c,(1.76,-.22,1.52),(1.13,-.485,1.665),-7); c.data.clip_start=.05; c.data.dof.use_dof=True; c.data.dof.focus_distance=.56; c.data.dof.aperture_fstop=5.0; haze((.46,.65,.93),900,9500,.62,.95,(120,620,(.90,.95,1.),.8)); return c
+    sd=(.70,.10,.62); sky(SKYDAY,cloud=.95,seed=2.2,strength=.85); suncard(sd,4.8,(1,.93,.82)); big_range(); H=HE.heli(refl=.0); y0=float(VAL(0)); fly(H,(0,y0,900),0,3,2); P,K=board(H,(0,14,-10),(0,20,10)); CR.rot(P,chest=(0,6,-4),neck=(-3,8,8)); SX=CR.expression(P,'shock',dict(jaw=16,brow=1.1,lids=1.15,gaze=(-14,10))); CR.set_expr(SX,1.)
+    R=H['root']; light('AREA',(2.5,.2,2.05),13,(1,.95,.88),.8,(1.2,-.45,1.6),R); c=cam(38); c.parent=R; look(c,(1.76,-.22,1.52),(1.13,-.485,1.665),-7); c.data.clip_start=.05; c.data.dof.use_dof=True; c.data.dof.focus_distance=.56; c.data.dof.aperture_fstop=5.0; haze((.46,.65,.93),900,9500,.62,.95,(120,620,(.90,.95,1.),.8)); OB.update(locals()); return c
 def S5B(t):
     lake(True,430,.80,1.18); H=HE.heli(rpm=130); board(H,(0,20,0),(0,20,0)); fly(H,(1.2,-6.,15.),118,4,-5); c=cam(36); look(c,(0,-17.,68.),(0,-9.6,0),11); haze((.55,.72,.94),90,1500,.45,.9); c['ev']=-.05
     for i,(x,y,z,w,h_,op) in enumerate(((-19,17,24,30,12,.40),(18,-30,20,24,9,.28))): mist((x,y,z),w,h_,c,(.96,.98,1.),op,i)
-    return c
+    OB.update(locals()); return c
 SH=dict(HELI=HELI,CREW=CREW,S1=S1,S2=S2,S3=S3,S4=S4,S5A=S5A,S5B=S5B); STILL=dict(S4=5.)
 if __name__=='__main__':
     ap=argparse.ArgumentParser(); ap.add_argument('shot'); ap.add_argument('--out',default='.'); ap.add_argument('--t',type=float); ap.add_argument('--pct',type=int,default=50); ap.add_argument('--spp',type=int,default=16); ap.add_argument('--threads',type=int,default=0); a=ap.parse_args(); s=reset(); s.render.fps=FPS; t=a.t if a.t is not None else STILL.get(a.shot,0.); c=SH[a.shot](t)
