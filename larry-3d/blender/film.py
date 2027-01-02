@@ -110,7 +110,7 @@ def _(): cutaway(); hang(); c=camera(); return lambda t:cam(c,[(0,(-1.5,-7.0,2.2
 @shot('K1',4.85)
 def _():
     cutaway(); [bpy.data.objects.remove(o) for o in list(bpy.data.objects) if o.type=='MESH' and o.data.materials and o.data.materials[0] and o.data.materials[0].name=='blackf']; megastore(); sky((.75,.82,.95),.25); hang(); PP={n:cast(n) for n in('staff','shopA','shopB')}; c=camera(); Y=[(0,'staff','shopA'),(1.2,'shopA','shopB'),(2.4,'shopB','staff'),(3.6,None,'shopA')]; ct=group('cart',cart)
-    Q=[(cast(n),x,y,yw,v,ct(0,0)) for n,x,y,yw,v in(('friend',-4.3,-3.2,168,.75),('mother',3.75,3.4,-3,.7),('father',-6.75,4.4,2,.65))]
+    Q=[(cast(n),x,y,yw,v,ct(0,0)) for n,x,y,yw,v in(('friend',-4.05,-3.2,178,.75),('mother',3.75,3.4,-3,.7),('father',-6.75,4.4,2,.65))]
     for i,(P,x,y,yw) in enumerate(((Q[0][0],3.75,14,0),(Q[1][0],-6.75,13,180),(Q[2][0],7.25,7,0),(Q[0][0],-3.25,17,180),(Q[1][0],7.25,19,180),(Q[2][0],-1,23.1,90))): Q.append((None,x,y,yw,.6,(P,obj(None),ct(0,0))))
     cols={}
     for P,*_ in Q[:3]:
