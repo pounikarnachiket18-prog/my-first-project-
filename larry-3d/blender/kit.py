@@ -78,5 +78,7 @@ def aim(cam,p,t,lens=35,focus=None,f=2.0,roll=0):
     if focus is not None: d=cam.data.dof; d.use_dof=True; d.focus_distance=(V(focus)-V(p)).length; d.aperture_fstop=f
 def ss(a,b,x): t=min(max((x-a)/(b-a),0),1); return t*t*(3-2*t)
 def setup(res=(720,1280),samples=48,pct=100,exp=0):
-    s=bpy.context.scene; r=s.render; r.engine='CYCLES'; r.resolution_x,r.resolution_y=res; r.resolution_percentage=pct; r.use_persistent_data=True; c=s.cycles; c.samples=samples; c.use_adaptive_sampling=True; c.adaptive_threshold=.04; c.use_denoising=True; c.denoiser='OPENIMAGEDENOISE'; c.max_bounces=6; c.diffuse_bounces=3; c.glossy_bounces=3; c.transparent_max_bounces=10; c.sample_clamp_indirect=4; c.caustics_reflective=c.caustics_refractive=False
+    s=bpy.context.scene; r=s.render; r.engine='CYCLES';
+    if os.environ.get("THREADS"): r.threads_mode="FIXED"; r.threads=int(os.environ["THREADS"])
+    if 1: r.resolution_x,r.resolution_y=res; r.resolution_percentage=pct; r.use_persistent_data=True; c=s.cycles; c.samples=samples; c.use_adaptive_sampling=True; c.adaptive_threshold=.04; c.use_denoising=True; c.denoiser='OPENIMAGEDENOISE'; c.max_bounces=6; c.diffuse_bounces=3; c.glossy_bounces=3; c.transparent_max_bounces=10; c.sample_clamp_indirect=4; c.caustics_reflective=c.caustics_refractive=False
     s.view_settings.view_transform='AgX'; s.view_settings.look='AgX - Medium High Contrast'; s.view_settings.exposure=exp; r.image_settings.file_format='PNG'
