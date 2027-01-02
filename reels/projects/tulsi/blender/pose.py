@@ -1,0 +1,58 @@
+"""Posing helpers. Everything works in the armature's own space: +Z up, character faces -Y, .L is +X."""
+from chars import *
+def upd(): bpy.context.view_layer.update()
+def reset(ch):
+    for p in ch['rig'].pose.bones: p.rotation_mode='QUATERNION'; p.rotation_quaternion=(1,0,0,0); p.location=(0,0,0)
+def turn(ch, **deg):
+    """turn(a, head=(x,y,z), spine01=...) in degrees; '.' in bone names written as '__'."""
+    for b,(x,y,z) in deg.items(): rot(ch,b.replace('__','.'),x,y,z)
+def _set(pb,R,head):
+    pb.matrix=Matrix.Translation(head)@(R@pb.bone.matrix_local.to_3x3()).to_4x4(); upd()
+def basis(f,n):
+    f=f.normalized(); n=(n-f*n.dot(f)).normalized(); return Matrix((f,n,f.cross(n))).transposed()
+def hand_rest(ch,s):
+    B=ch['rig'].data.bones; w=B['wrist.'+s].head_local; f=B['finger3-1.'+s].head_local-w; a=B['finger2-1.'+s].head_local-B['finger5-1.'+s].head_local
+    n=f.cross(a) if s=='L' else a.cross(f)
+    return basis(f,n if n.dot(Vector((-1 if s=='L' else 1,0,-.4)))>0 else -n)
+def arm(ch,s,target,pole,fingers=None,palm=None):
+    """Two-bone IK: put the wrist on target with the elbow towards pole; fingers/palm orient the hand."""
+    r=ch['rig']; P=r.pose.bones; B=r.data.bones; upd(); target=Vector(target)
+    S=P['upperarm01.'+s].head.copy(); s0,e0,w0=(B[n+s].head_local for n in ('upperarm01.','lowerarm01.','wrist.')); u0=e0-s0; f0=w0-e0
+    d=target-S; L=min(d.length,(u0.length+f0.length)*.995); dn=d.normalized(); a=(u0.length**2-f0.length**2+L*L)/(2*L); hgt=max(u0.length**2-a*a,0)**.5
+    p=Vector(pole); p=(p-dn*p.dot(dn)).normalized(); E=S+dn*a+p*hgt; W=S+dn*L
+    R1=u0.rotation_difference(E-S).to_matrix(); _set(P['upperarm01.'+s],R1,S)
+    fd=R1@f0; R2=fd.rotation_difference(W-E).to_matrix()@R1; _set(P['lowerarm01.'+s],R2,P['lowerarm01.'+s].head.copy())
+    if fingers is not None:
+        RH=basis(Vector(fingers),Vector(palm))@hand_rest(ch,s).transposed(); ax=(W-E).normalized(); q=(RH@R2.transposed()).to_quaternion(); tw=2*math.atan2(Vector((q.x,q.y,q.z)).dot(ax),q.w); tw=(tw+math.pi)%(2*math.pi)-math.pi
+        _set(P['lowerarm02.'+s],Matrix.Rotation(tw*.55,3,ax)@R2,P['lowerarm02.'+s].head.copy()); _set(P['wrist.'+s],RH,P['wrist.'+s].head.copy())
+def curl(ch,s,amts,thumb=10):
+    """Bend fingers towards the palm; amts = degrees per joint for index..little."""
+    H=hand_rest(ch,s); f,n=H.col[0],H.col[1]; ax=f.cross(n)
+    for k in range(4):
+        for j in (1,2,3):
+            pb=ch['rig'].pose.bones[f'finger{k+2}-{j}.{s}']; rest=pb.bone.matrix_local.to_3x3(); pb.rotation_quaternion=(rest.inverted()@Matrix.Rotation(math.radians(amts[k]*(1.1 if j<3 else .8)),3,ax)@rest).to_quaternion()
+    for j in (2,3):
+        pb=ch['rig'].pose.bones[f'finger1-{j}.{s}']; rest=pb.bone.matrix_local.to_3x3(); pb.rotation_quaternion=(rest.inverted()@Matrix.Rotation(math.radians(thumb),3,ax)@rest).to_quaternion()
+def attach(ch,bone,ob,rest):
+    """Carry ob along with a bone, given ob's matrix in the rest pose."""
+    upd(); pb=ch['rig'].pose.bones[bone]; ob.matrix_world=ch['rig'].matrix_world@pb.matrix@pb.bone.matrix_local.inverted()@rest
+def eyes(ch,yaw=0,pitch=0):
+    for s in 'LR': rot(ch,'eye.'+s,pitch,0,yaw)
+def blink(t,times,d=.16):
+    return max([max(0,1-abs(t-k)/(d/2)) for k in times]+[0])
+def talk(t,words):
+    """Mouth opening from word timings [(start,end,syllables)]; swapped for the voice's loudness once there is a recording."""
+    for a,b,n in words:
+        if a<=t<=b: f=(t-a)/(b-a); return abs(math.sin(math.pi*n*f))**.8*(.75+.25*math.sin(7*f+a*5))
+    return 0.
+def voice(name,start):
+    """Mouth opening per 1/24 s measured from a recording's loudness (voice/<name>.json)."""
+    import json; e=json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'voice',name+'.json')))
+    def f(t):
+        x=(t-start)*24; i=int(x//1); return 0. if x<0 or i+1>=len(e) else e[i]+(e[i+1]-e[i])*(x-i)
+    return f
+def ease(t,a,b):
+    f=min(1,max(0,(t-a)/(b-a))); return f*f*(3-2*f)
+def express(ch,mouth=0,blinkv=0,fear=0,wide=0,frown=0,smile=0,part=0):
+    face(ch,mouth_open=.27*mouth,mouth_parling=.5*mouth+part,mouth_part_later=.2*mouth,mouth_corner_puller=smile,mouth_depression=.25*fear,eye_left_closure=blinkv,eye_right_closure=blinkv,
+      eye_left_opened_up=wide*(1-blinkv),eye_right_opened_up=wide*(1-blinkv),eyebrows_left_inner_up=fear,eyebrows_right_inner_up=fear,eyebrows_left_up=fear*.3,eyebrows_right_up=fear*.3,eyebrows_left_down=frown,eyebrows_right_down=frown)
