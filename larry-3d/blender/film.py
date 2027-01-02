@@ -99,7 +99,7 @@ def _():
 def _():
     street(True); A=cast('father'); B=cast('mother'); C=cast('friend'); sn=Snow(300,(7,8,5),(1.2,0,-1.4),.012,.008,.6); c=camera()
     def fr(t):
-        for P,x,p,n in((A,1.45,0,-22),(B,2.25,1.4,14),(C,3.05,2.6,24)): y=4.4-.95*t-(.35 if P is B else 0); P.root.location=(x-.05*t,y,0); P.root.rotation_euler=(0,0,0); walk(P,t*5.6+p,neck=(4,0,n*math.sin(t*1.5+p))); P.plant(-.035)
+        for P,x,p,n in((A,1.62,0,-22),(B,2.25,1.4,14),(C,2.88,2.6,24)): y=4.4-.95*t-(.35 if P is B else 0); P.root.location=(x-.05*t,y,0); P.root.rotation_euler=(0,0,0); walk(P,t*5.6+p,neck=(4,0,n*math.sin(t*1.5+p))); P.plant(-.035)
         sn.at(t,*cam(c,[(0,(2.2,-2.6,1.45),(2.2,4,1.5),29),(4.2,(2.2,-2.3,1.45),(2.2,4,1.45),29)],t))
     return fr
 def cutaway(lit=1.,people=True):
@@ -129,9 +129,9 @@ def _():
         cam(c,[(0,(-.7,-12.2,6.6),(-1.15,8,2.75),25),(4.9,(-.75,-9.6,5.6),(-1.15,8,2.15),25)],t)
     return fr
 def holding(M,fr_,t,look=0,dn=18):
-    M.pose(hips=(0,0,-.36),legL=((.07,-1,-.10),(.02,.04,-1)),legR=((-.07,-1,-.10),(-.02,-.02,-1)),armR=((-.30,-.30,-1),(.20,-.97,.05),(.1,-.9,.35)),armL=((.30,-.30,-1),(-.20,-.97,.05),(-.1,-.9,.35)),spine=8+math.sin(t*1.5),neck=(dn-dn*.8*look,2,10*look),curl=.5); M.root.location.z=0; M.plant(0); bpy.context.view_layer.update(); W=M.arm.matrix_world; P=M.arm.pose.bones; m=(W@P['finger3-1.L'].head+W@P['finger3-1.R'].head)/2; fr_.rotation_euler=(math.radians(-14),0,M.root.rotation_euler.z); fr_.location=m+V((0,0,.0))
+    M.pose(hips=(0,0,-.36),legL=((.07,-1,-.10),(.02,.04,-1)),legR=((-.07,-1,-.10),(-.02,-.02,-1)),armR=((-.25,-.30,-1),(.20,-.97,.05),(.1,-.9,.35)),armL=((.25,-.30,-1),(-.20,-.97,.05),(-.1,-.9,.35)),spine=8+math.sin(t*1.5),neck=(dn-dn*.8*look,2,10*look),curl=.5); M.root.location.z=0; M.plant(0); bpy.context.view_layer.update(); W=M.arm.matrix_world; P=M.arm.pose.bones; m=(W@P['finger3-1.L'].head+W@P['finger3-1.R'].head)/2; fr_.rotation_euler=(math.radians(-14),0,M.root.rotation_euler.z); fr_.location=m+V((0,0,.0))
 def momroom(x=.75,y=.95,yaw=-22):
-    room(); chair(x,y,yaw); M=cast('mother').place((x,y+.04,0),yaw); light('AREA',(x-1.2,y-2.0,1.9),15,(1,.80,.60),.6,(x,y,1.1)); return M,frame(TEX+'larry.png'),Snow(160,(5,2.5,4),(.8,0,-1.0),.01,.010,1.),camera()
+    room(); chair(x,y,yaw); M=cast('mother').place((x,y+.04,0),yaw); light('AREA',(x-1.2,y-2.0,1.9),26,(1,.80,.60),.6,(x,y,1.1)); return M,frame(TEX+'larry.png'),Snow(160,(5,2.5,4),(.8,0,-1.0),.01,.010,1.),camera()
 @shot('M1',4.2)
 def _():
     M,F,sn,c=momroom()
@@ -191,4 +191,4 @@ if __name__=='__main__':
     for i,t in enumerate(a.still if a.still is not None else [k/a.fps for k in range(math.ceil(d*a.fps))]):
         q=f'{a.out}/{a.id}_{i:04d}.png'
         if a.still is None and os.path.exists(q): continue
-        fr(t); sc.cycles.seed=i; sc.render.filepath=q; bpy.ops.render.render(write_still=True)
+        fr(t); sc.cycles.seed=i; sc.render.filepath=q[:-4]+'.part.png'; bpy.ops.render.render(write_still=True); os.replace(q[:-4]+'.part.png',q)
