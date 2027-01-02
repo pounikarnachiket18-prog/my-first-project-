@@ -56,3 +56,48 @@ def ease(t,a,b):
 def express(ch,mouth=0,blinkv=0,fear=0,wide=0,frown=0,smile=0,part=0):
     face(ch,mouth_open=.27*mouth,mouth_parling=.5*mouth+part,mouth_part_later=.2*mouth,mouth_corner_puller=smile,mouth_depression=.25*fear,eye_left_closure=blinkv,eye_right_closure=blinkv,
       eye_left_opened_up=wide*(1-blinkv),eye_right_opened_up=wide*(1-blinkv),eyebrows_left_inner_up=fear,eyebrows_right_inner_up=fear,eyebrows_left_up=fear*.3,eyebrows_right_up=fear*.3,eyebrows_left_down=frown,eyebrows_right_down=frown)
+# ---------- hands that really hold things
+def sdf_box(M,half):
+    """Distance to a box with world/armature matrix M and half sizes."""
+    I=np.array(M.inverted()); h=np.array(half)
+    def f(P): q=np.abs(P@I[:3,:3].T+I[:3,3])-h; return np.linalg.norm(np.maximum(q,0),axis=1)+np.minimum(q.max(1),0)
+    return f
+def sdf_rod(a,b,r):
+    a,b=np.array(a),np.array(b); d=b-a; L=d@d
+    def f(P): t=np.clip((P-a)@d/L,0,1)[:,None]; return np.linalg.norm(P-a-t*d,axis=1)-r
+    return f
+def sdf_plane(p,n):
+    p,n=np.array(p),np.array(n); return lambda P:(P-p)@n
+def union(*fs): return lambda P: np.min([f(P) for f in fs],axis=0)
+FR={1:.0095,2:.0078,3:.0082,4:.0076,5:.0066}
+def grip(ch,s,sdf,limits=((72,88,52),(74,90,54),(76,92,56),(78,94,58)),thumb=(30,34,40),opp=18,spread=(5,1,-3,-8),loose=(0,0,0,0)):
+    """Close every finger joint by joint until its skin meets the object, so no two fingers bend alike.
+    Solved once per shot, then held, so the fingers stay still on the object."""
+    key='grip'+s
+    if key in ch:
+        for n,q in ch[key].items(): ch['rig'].pose.bones[n].rotation_quaternion=q
+        return upd()
+    ch[key]={}
+    upd(); r=ch['rig']; B=r.data.bones; P=r.pose.bones; H=hand_rest(ch,s); n=H.col[1]; W=P['wrist.'+s].matrix@B['wrist.'+s].matrix_local.inverted()
+    sg=1 if s=='L' else -1
+    for k in (2,3,4,5,1):
+        nm=[f'finger{k}-{j}.{s}' for j in (1,2,3)]; hd=[B[x].head_local for x in nm]; tip=B[nm[2]].tail_local; d=(tip-hd[0]).normalized(); ax=d.cross(n).normalized(); lim=thumb if k==1 else limits[k-2]; lim=[l*(1-(loose[k-2] if k>1 else 0)) for l in lim]
+        nodes=hd+[tip]; D=W.copy(); rad=FR[k]
+        for j in range(3):
+            pre=Matrix()
+            if j==0: pre=Matrix.Rotation(math.radians(opp),4,(hd[1]-hd[0]).normalized()*-sg) if k==1 else Matrix.Rotation(math.radians(spread[k-2]*sg),4,n)
+            pts=np.array([nodes[i].lerp(nodes[i+1],u) for i in range(j,3) for u in (.35,.7,1.)]); last=None
+            for a in range(-8 if j==0 else 4,int(lim[j])+1,4):
+                R=Matrix.Rotation(math.radians(a),4,ax)@pre; X=D@Matrix.Translation(hd[j])@R@Matrix.Translation(-hd[j]); N=np.array(X); q=pts@N[:3,:3].T+N[:3,3]
+                if last is not None and sdf(q).min()<rad: break
+                last=(R,X)
+            R,X=last; D=X; pb=P[nm[j]]; rest=pb.bone.matrix_local.to_3x3(); pb.rotation_quaternion=(rest.inverted()@R.to_3x3()@rest).to_quaternion(); ch[key][nm[j]]=pb.rotation_quaternion.copy()
+    upd()
+def elbow(ch,s,target,out=.06,drop=2.5,fwd=.12):
+    """Most natural elbow direction for a raised hand: hanging low, a little outside the shoulder, not poking at the camera."""
+    upd(); B=ch['rig'].data.bones; sg=1 if s=='L' else -1; S=ch['rig'].pose.bones['upperarm01.'+s].head.copy(); u=(B['lowerarm01.'+s].head_local-B['upperarm01.'+s].head_local).length; f=(B['wrist.'+s].head_local-B['lowerarm01.'+s].head_local).length
+    d=Vector(target)-S; L=min(d.length,(u+f)*.995); n=d.normalized(); a=(u*u-f*f+L*L)/(2*L); h=max(u*u-a*a,0)**.5; e1=n.orthogonal().normalized(); e2=n.cross(e1); best=None
+    for k in range(1440):
+        v=e1*math.cos(k*math.pi/720)+e2*math.sin(k*math.pi/720); E=S+n*a+v*h; c=drop*E.z+1.6*abs(E.x-S.x-sg*out)+.9*max(0,S.y-fwd-E.y)+2*max(0,E.y-S.y)
+        if best is None or c<best[0]: best=(c,v)
+    return best[1]

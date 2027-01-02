@@ -5,6 +5,64 @@ def trim_hair(ch, keep):
     """Delete hair vertices that fail keep(co), e.g. to drop a ponytail before adding a bun or braid."""
     import bmesh
     o=ch['hair']; bm=bmesh.new(); bm.from_mesh(o.data); bmesh.ops.delete(bm,geom=[v for v in bm.verts if not keep(v.co)],context='VERTS'); bm.to_mesh(o.data); bm.free()
+TEX=os.path.join(os.path.dirname(os.path.abspath(__file__)),'tex')
+def hands(ch, mehndi=True, nail=None):
+    """Henna pattern and nail colour, laid out along each hand so they move with the skin."""
+    from pose import hand_rest
+    b=ch['body']; B=ch['rig'].data.bones; co=keys_np(b.data.shape_keys.key_blocks[0]); vg={g.index:g.name for g in b.vertex_groups}; uv=np.zeros((len(co),3)); mk=np.zeros(len(co)); nl=np.zeros(len(co))
+    for s in 'LR':
+        H=np.array(hand_rest(ch,s)); w=np.array(B['wrist.'+s].head_local); q=(co-w)@H; x=(co[:,0]>0)==(s=='L')
+        ok=x&(q[:,0]>-.06)&(np.abs(q[:,2])<.09)&(np.abs(q[:,1])<.09)&(np.abs(co[:,0])>abs(w[0])-.07); uv[ok,0]=(q[ok,0]+.05)/.24; uv[ok,1]=q[ok,2]/.1+.5; mk[ok]=1
+    for v in b.data.vertices:
+        if any(vg[g.group]=='fingernails' and g.weight>.5 for g in v.groups): nl[v.index]=1
+    a=b.data.attributes.new('mh','FLOAT_VECTOR','POINT'); a.data.foreach_set('vector',uv.ravel()); a=b.data.attributes.new('mhm','FLOAT','POINT'); a.data.foreach_set('value',mk); a=b.data.attributes.new('nail','FLOAT','POINT'); a.data.foreach_set('value',nl)
+    nt=b.data.materials[0].node_tree; L=nt.links.new; p=next(n for n in nt.nodes if n.type=='BSDF_PRINCIPLED'); src=p.inputs['Base Color'].links[0].from_socket
+    def at(n): x=nt.nodes.new('ShaderNodeAttribute'); x.attribute_name=n; return x
+    def mul(x,y):
+        m=nt.nodes.new('ShaderNodeMath'); m.operation='MULTIPLY'; L(x,m.inputs[0])
+        if isinstance(y,float): m.inputs[1].default_value=y
+        else: L(y,m.inputs[1])
+        return m.outputs[0]
+    def mix(f,a,col):
+        m=nt.nodes.new('ShaderNodeMix'); m.data_type='RGBA'; L(f,m.inputs[0]); L(a,m.inputs[6]); m.inputs[7].default_value=(*col,1); return m.outputs[2]
+    if mehndi:
+        t=img(nt,TEX+'/mehndi.png',True); t.extension='CLIP'; L(at('mh').outputs['Vector'],t.inputs[0]); src=mix(mul(mul(t.outputs[0],at('mhm').outputs['Fac']),.86),src,(.075,.014,.006))
+    if nail:
+        f=at('nail').outputs['Fac']; src=mix(f,src,nail); r=nt.nodes.new('ShaderNodeMix'); L(f,r.inputs[0]); r.inputs[2].default_value=.46; r.inputs[3].default_value=.12; L(r.outputs[0],p.inputs['Roughness'])
+    L(src,p.inputs['Base Color'])
+def ring(ch,side,finger,mat,stone=None,r=.0079):
+    a=ch['rig'].data.bones[f'finger{finger}-1.{side}']; h,t=a.head_local,a.tail_local; ax=(t-h).normalized(); p=h.lerp(t,.62)
+    bpy.ops.mesh.primitive_torus_add(major_radius=r,minor_radius=.0012,major_segments=28,minor_segments=8); o=bpy.context.object; o.name='ring'; o.data.transform(Matrix.Translation(p)@ax.to_track_quat('Z','Y').to_matrix().to_4x4()); o.data.materials.append(mat); bind(o,ch['body'],ch['rig'],a.name)
+    if stone:
+        from pose import hand_rest
+        n=-Vector(hand_rest(ch,side).col[1]); bpy.ops.mesh.primitive_uv_sphere_add(segments=14,ring_count=8,radius=.0033); q=bpy.context.object; q.data.transform(Matrix.Translation(p+n*r)); q.data.materials.append(stone); bind(q,ch['body'],ch['rig'],a.name)
+def jhumka(ch,mat,bead,big=1.):
+    """Bell earrings hanging off each ear lobe."""
+    b=ch['body']; co=keys_np(b.data.shape_keys.key_blocks[0]); e=ch['k']['eye']; nz=ch['k']['nose'].z
+    sel=co[(np.abs(co[:,0])>.055)&(co[:,2]>nz-.03)&(co[:,2]<e.z+.03)&(co[:,1]>e.y+.05)&(co[:,1]<e.y+.13)]; ears=sel[np.abs(sel[:,0])>np.abs(sel[:,0]).max()-.016]; lz=ears[:,2].min(); lobe=np.abs(ears[ears[:,2]<lz+.008]*[1,0,0]).mean(0)+(ears[ears[:,2]<lz+.008]*[0,1,1]).mean(0)
+    for s in (1,-1):
+        c=Vector((s*abs(lobe[0])-s*.001,lobe[1]-.003,lobe[2]+.003)); pr=[(0,.004),(.003,.003),(.0035,0),(.002,-.003),(.0016,-.006),(.005,-.008),(.0088,-.013),(.0104,-.019),(.0104,-.021),(.0085,-.02),(0,-.014)]; pr=[(r*big,z*big) for r,z in pr]; S=22
+        V=[c+Vector((r*math.cos(2*math.pi*k/S),r*math.sin(2*math.pi*k/S),z)) for r,z in pr for k in range(S)]; F=[[i*S+k,(i+1)*S+k,(i+1)*S+(k+1)%S,i*S+(k+1)%S] for i in range(len(pr)-1) for k in range(S)]
+        o=mesh_obj('jhumka',V,F,mat); bind(o,b,ch['rig'],'head'); parts=[]
+        for k in range(11): a=2*math.pi*k/11; q=c+Vector((math.cos(a)*.0098*big,math.sin(a)*.0098*big,-.0232*big)); parts.append(tube([q+Vector((0,0,.0015)),q,q-Vector((0,0,.0015))],[.0006,.0017,.0006],6))
+        bind(mesh_obj('jb',*merge(parts),bead),b,ch['rig'],'head')
+def necklace(ch,mat,drop,off=.008,n=70,r=.0032,zoff=0):
+    """String of evenly spaced beads resting on the neck and chest."""
+    bvh=surf(ch); h=head(ch); P=[]
+    for i in range(72):
+        a=2*math.pi*i/72; fr=.5+.5*math.cos(a); x=math.sin(a)*(.062+.02*(1-abs(math.cos(a)))); z=h.z-.03+zoff-drop*max(0,math.cos(a))**1.3+.022*max(0,-math.cos(a)); hit,nr,_,_=bvh.find_nearest(Vector((x,-.02-.1*math.cos(a),z))); P.append(hit+nr*off)
+    for _ in range(6): P=[(P[i-1]+P[i]*2+P[(i+1)%72])/4 for i in range(72)]
+    for i,p in enumerate(P):
+        hit,nr,_,_=bvh.find_nearest(p); d=(p-hit).dot(nr)
+        if d<off: P[i]=p+nr*(off-d)
+    Q=P+[P[0]]; L=[0]
+    for a,b in zip(Q,Q[1:]): L.append(L[-1]+(b-a).length)
+    m=int(L[-1]/(r*2.15)); parts=[]; k=0
+    for i in range(m):
+        s=L[-1]*i/m
+        while L[k+1]<s: k+=1
+        p=Q[k].lerp(Q[k+1],(s-L[k])/(L[k+1]-L[k])); parts.append(tube([p+Vector((0,0,u*r)) for u in (-.95,-.55,0,.55,.95)],[r*.3,r*.84,r,r*.84,r*.3],8))
+    o=mesh_obj('mala',*merge(parts),mat); bind(o,ch['body'],ch['rig'],skip=('upperarm','shoulder')); return o
 def head(ch): return ch['rig'].data.bones['head'].head_local.copy()
 def ananya():
     c=make('Ananya',dict(gender=0.,age=.45,muscle=.42,weight=.44,height=.45,cupsize=.4,race=dict(asian=.12,caucasian=.74,african=.14)),
@@ -21,7 +79,10 @@ def ananya():
     hc=h+Vector((0,-.02,.07)); c['hair'].data.transform(Matrix.Translation(hc+Vector((0,-.0065,-.0075)))@Matrix.Diagonal((1.055,1.05,1.07,1))@Matrix.Translation(-hc))
     hs=hair_solid((.012,.009,.009)); trim_hair(c,lambda p:not(p.z<h.z+.02 and p.y>.03))
     br=braid([(.0,.085,h.z+.07),(.03,.1,h.z+.0),(.075,.06,h.z-.07),(.1,-.045,z+.06),(.09,-.16,z-.05),(.085,-.2,z-.17),(.09,-.19,z-.33)],.018,hs); bind(br,b,r)
-    k=marks(c); dot(c,0,k['eye'].z+.024,.0034,simple_mat('bindi',(.01,.004,.006),.35)); dot(c,.0145,k['nose'].z+.003,.002,simple_mat('stud',(.9,.7,.35),.2,1),flat=.8)
+    c['k']=k=marks(c); gold=simple_mat('gold',(.85,.55,.18),.2,1); hands(c,True,(.16,.006,.012)); jhumka(c,gold,simple_mat('pearl',(.75,.7,.6),.2),1.15); ring(c,'R',4,gold,simple_mat('ruby',(.35,.005,.02),.05)); ring(c,'L',4,gold)
+    rg,gg=simple_mat('glassred',(.28,.006,.014),.07),simple_mat('glassgreen',(.0,.14,.05),.07)
+    for s in 'LR': bangles(c,s,[gold,rg,rg,gg,rg,rg],count=9,r=.0285,gap=.0062,thick=.0021)
+    dot(c,0,k['eye'].z+.024,.0034,simple_mat('bindi',(.01,.004,.006),.35)); dot(c,.0145,k['nose'].z+.003,.002,simple_mat('stud',(.9,.7,.35),.2,1),flat=.8)
     return c
 def aaji():
     c=make('Aaji',dict(gender=0.,age=.93,muscle=.35,weight=.58,height=.34,cupsize=.5,race=dict(asian=.12,caucasian=.74,african=.14)),
@@ -45,7 +106,8 @@ def aaji():
     wm=simple_mat('gajra',(.8,.78,.68),.7)
     for f in fl:
         f.data.transform(f.matrix_world); f.matrix_world=Matrix(); f.data.materials.append(wm); bind(f,b,r,'head')
-    k=marks(c); dot(c,0,k['eye'].z+.026,.0062,simple_mat('kumkum',(.3,.005,.012),.5),flat=.2)
+    c['k']=k=marks(c); gold=simple_mat('gold',(.85,.55,.18),.2,1); pearl=simple_mat('pearl',(.75,.7,.6),.2); hands(c,False); jhumka(c,gold,pearl,.8); ring(c,'R',4,gold); necklace(c,gold,.045,off=.013,r=.0036); necklace(c,simple_mat('mblack',(.008,.007,.007),.2),.09,off=.015,r=.0026)
+    dot(c,0,k['eye'].z+.026,.0062,simple_mat('kumkum',(.3,.005,.012),.5),flat=.2)
     dot(c,.016,k['nose'].z+.002,.0027,simple_mat('nath',(.9,.62,.25),.2,1),flat=.8)
     gr=simple_mat('bgreen',(.0,.16,.05),.12); go=simple_mat('bgold',(.85,.55,.18),.2,1)
     for s in 'LR': bangles(c,s,[go,gr,gr,gr,gr],count=7)
@@ -168,6 +230,15 @@ def intruder(mask=True):
     c['k']=marks(c); h=head(c); R=c['rig'].data.bones; z=R['upperarm01.L'].head_local.z
     outfit(c,'male_casualsuit05',(.5,.46,.4),.72,.7)
     stubble(c,simple_mat('stub',(.012,.01,.009),.6)); scar(c); wet_locks(c,hair_solid((.01,.008,.007),.22)); g=gamcha_mat()
+    hands(c,False); w=R['wrist.R'].head_local; e2=R['lowerarm01.R'].head_local; bangles(c,'R',[simple_mat('copper',(.5,.18,.07),.3,1)],count=1,r=.036,start=.03,thick=.0032); bangles(c,'L',[simple_mat('dhaga',(.01,.008,.008),.9)],count=3,r=.034,start=.02,gap=.003,thick=.0016)
     if mask: face_wrap(c,g)
     else: drape(c,'gamcha',[(-.1,-.16,z-.22,1),(-.09,-.14,z-.08,.95),(-.085,-.07,z+.03,.8),(-.07,.02,z+.075,.7),(-.03,.07,z+.085,.7),(.03,.07,z+.085,.7),(.07,.02,z+.075,.7),(.085,-.07,z+.03,.8),(.095,-.14,z-.08,.95),(.1,-.16,z-.3,1)],.13,g,off=.05,pleats=3,amp=.006,n=76)
     return c
+def ajoba():
+    c=make('Ajoba',dict(gender=1.,age=.92,muscle=.4,weight=.45,height=.45,race=dict(asian=.1,caucasian=.74,african=.16)),{'head/head-oval':.5},'in_mid_m','short04',brow='eyebrow012',hair_args=dict(grey=6,brow=(.3,.3,.3)))
+    h=head(c); b,r=c['body'],c['rig']; c['k']=marks(c); c['mz']=c['k']['philtrum'].z-.001; ku=cloth_mat('k',(.6,.58,.54),neck=(h.z-.05,.07,.03),placket=(h.z-.08,h.z-.3)); extract(b,'k',lambda g,p:'helper-tights' in g and p[2]>.7,ku,r,offset=.011,smooth=8,wrinkle=.01)
+    moustache(c,simple_mat('m',(.55,.55,.55),.6),h); e=c['k']['eye']; V=[];S=40
+    for hgt,w in ((.052,1.06),(.085,1.02),(.118,.9)):
+        for k in range(S): a=2*math.pi*k/S; V.append(Vector((math.cos(a)*.083*w,e.y+.085+math.sin(a)*.107*w,e.z+hgt-.02*math.sin(a))))
+    for k in range(S): a=2*math.pi*k/S; V.append(Vector((math.cos(a)*.012,e.y+.085+math.sin(a)*.085,e.z+.134)))
+    mesh_obj('topi',V,[[i*S+k,i*S+(k+1)%S,(i+1)*S+(k+1)%S,(i+1)*S+k] for i in range(3) for k in range(S)]+[[3*S+k for k in range(S)]],simple_mat('topi',(.7,.68,.63),.9)); return c

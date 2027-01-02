@@ -16,7 +16,7 @@ for s in 'ABC':
         ov=Image.new('RGBA',im.size,(0,0,0,0));d=ImageDraw.Draw(ov)
         d.text((540,96),'JUST KNOW IT',font=F(26),fill=(255,255,255,150),anchor='mm')
         if s=='A' and t>.35:
-            a=int(255*min(1,(t-.35)*4));txt='Pune, 2:47 AM'[:int((t-.35)*20)];d.text((540,1400),txt,font=F(60),fill=(255,255,255,a),stroke_width=5,stroke_fill=(0,0,0,a),anchor='mm')
+            a=int(255*min(1,(t-.35)*4));txt='Pune, 2:47 AM'[:int((t-.35)*20)];d.text((540,230),txt,font=F(60),fill=(255,255,255,a),stroke_width=5,stroke_fill=(0,0,0,a),anchor='mm')
         for a,b,p in CAP:
             if a<=t<b: line(d,p,1400,int(66*(.86+.14*min(1,(t-a)*9))))
         im.paste(ov,(0,0),ov);im.save(f'out/{i:04d}.jpg',quality=95);i+=1

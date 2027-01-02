@@ -100,3 +100,60 @@ def wada_room():
         box('leaf',(1.25+sx,1.985,1.03),(.36,.05,2.05),wv)
         for z in (.35,.85,1.35,1.8): box('panel',(1.25+sx,1.955,z),(.25,.03,.36),wv,.012)
     box('bolt',(1.25,1.93,1.25),(.2,.02,.025),simple_mat('brass2',(.5,.3,.1),.35,1))
+
+def picture(name):
+    m,nt,b=node_mat('pic_'+name); t=img(nt,os.path.join(os.path.dirname(os.path.abspath(__file__)),'tex',name+'.png')); tc=nt.nodes.new('ShaderNodeTexCoord'); mp=nt.nodes.new('ShaderNodeSeparateXYZ'); cb=nt.nodes.new('ShaderNodeCombineXYZ'); L=nt.links.new
+    L(tc.outputs['Generated'],mp.inputs[0]); L(mp.outputs[0],cb.inputs[0]); L(mp.outputs[2],cb.inputs[1]); L(cb.outputs[0],t.inputs[0]); L(t.outputs[0],b.inputs['Base Color']); b.inputs['Roughness'].default_value=.45; return m
+def toran(x0,x1,y,z,sag=.06,n=9):
+    """Door garland: marigolds with mango leaves."""
+    import random; rn=random.Random(2); mg=[simple_mat('mg1',(.85,.22,.01),.8),simple_mat('mg2',(.85,.42,.02),.8)]; lf=simple_mat('aam',(.03,.14,.025),.4); N=52; balls=([],[]); leaves=[]
+    def zz(u): return z-sag*4*(u%1)*(1-u%1)
+    for i in range(N):
+        u=i/(N-1)*3; x=x0+(x1-x0)*u/3; balls[i%2].append((x,y-.015,zz(u) if u<3 else z))
+    for k in range(n*2):
+        u=(k+.5)/(n*2)*3; x=x0+(x1-x0)*u/3; zt=zz(u)-.008
+        if k%2:
+            for q in range(4): balls[q%2].append((x,y-.018,zt-.022*(q+1)))
+        else:
+            L=rn.uniform(.11,.13); a=rn.uniform(-.12,.12); pts=[(0,0),(.016,.25),(.02,.5),(.013,.78),(0,1)]
+            V=[];F=[]
+            for w,t in pts: V+=[Vector((x+math.sin(a)*L*t-w,y-.008-.01*t,zt-L*t)),Vector((x+math.sin(a)*L*t,y-.014-.014*t,zt-L*t)),Vector((x+math.sin(a)*L*t+w,y-.008-.01*t,zt-L*t))]
+            for i in range(4): F+=[[i*3,i*3+1,i*3+4,i*3+3],[i*3+1,i*3+2,i*3+5,i*3+4]]
+            leaves.append((V,F))
+    mesh_obj('leaves',*merge(leaves),lf)
+    bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=3,radius=.0135); s=bpy.context.object; me=s.data; bpy.data.objects.remove(s)
+    for v in me.vertices: v.co*=1+.16*math.sin(v.co.x*1900)*math.sin(v.co.y*1700+v.co.z*1500)
+    for i in (0,1):
+        m=me.copy(); m.materials.append(mg[i])
+        for p in balls[i]: o=bpy.data.objects.new('mgold',m); o.location=p; o.rotation_euler=(rn.random()*6,rn.random()*6,0); bpy.context.collection.objects.link(o)
+def niche(loc,e):
+    """Arched wall niche (deoli) with a lit diya and a little brass bell."""
+    x,y,z=loc; wd=wood('deoli',light=(.24,.1,.04)); W=.13; H=.2; path=[(-W,0)]+[(-W,H*.5)]+[(-W*math.cos(a),H*.5+W*math.sin(a)*1.1+(.02 if abs(a-math.pi/2)<.1 else 0)) for a in (math.pi*k/12 for k in range(1,12))]+[(W,H*.5),(W,0)]
+    V=[Vector((x+px,y-.008,z+pz)) for px,pz in path]; mesh_obj('hollow',V,[list(range(len(V)))],plaster('nich',(.16,.07,.025),(.3,.14,.05)),False)
+    mesh_obj('arch',*tube([Vector((x+px,y-.02,z+pz)) for px,pz in path],.014,8),wd); box('sill',(x,y-.07,z-.012),(W*2+.07,.16,.026),wd); br=simple_mat('bell',(.65,.38,.1),.25,1)
+    mesh_obj('chain',*tube([(x,y-.045,z+.255),(x,y-.045,z+.19)],.0015,6),br); lathe('ghanti',(x,y-.045,z+.15),[(.024,0),(.021,.006),(.016,.022),(.012,.034),(.004,.042),(0,.043)],br); return diya((x,y-.08,z),e)
+def lota(loc):
+    br=simple_mat('lotab',(.62,.33,.1),.24,1); return lathe('lota',loc,[(0,0),(.034,0),(.036,.006),(.05,.022),(.06,.045),(.058,.066),(.042,.086),(.031,.098),(.031,.106),(.045,.12),(.047,.124),(.042,.124),(.028,.108),(.028,.09),(0,.08)],br,40)
+def chappals(x,y,rot):
+    """A pair of Kolhapuri chappals kicked off by the bed."""
+    le=simple_mat('leather',(.2,.075,.025),.5); dk=simple_mat('leatherd',(.07,.02,.008),.45); rd=simple_mat('pompom',(.45,.02,.02),.8)
+    for s in (-1,1):
+        M=Matrix.Translation((x+s*.058,y+(.03 if s>0 else 0),0))@Matrix.Rotation(math.radians(rot*s*.8+6),4,'Z'); ol=[]
+        for k in range(40):
+            a=2*math.pi*k/40; yy=-.118*math.cos(a); wd=.043 if yy<0 else .034; ol.append(Vector((wd*math.sin(a)*(1+.1*math.cos(2*a)),yy,0)))
+        n=len(ol); V=[M@(p+Vector((0,0,h))) for h in (0,.011) for p in ol]; mesh_obj('sole',V,[list(range(n))[::-1],list(range(n,2*n))]+[[i,(i+1)%n,n+(i+1)%n,n+i] for i in range(n)],le,False)
+        st=[]
+        for q in (-.035,-.018,0): st.append(tube([M@Vector((.041*math.cos(a),q+.012*math.sin(a),.011+.034*math.sin(a))) for a in (math.pi*i/12 for i in range(13))],.0052,6))
+        st.append(tube([M@Vector(p) for p in ((0,-.085,.011),(0,-.066,.028),(0,-.035,.045))],.0042,6)); mesh_obj('strap',*merge(st),dk); bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=2,radius=.009,location=M@Vector((0,-.03,.052))); bpy.context.object.data.materials.append(rd)
+def trunk(loc):
+    """Painted steel trunk pushed to the back under the bed."""
+    x,y,z=loc; g=simple_mat('trunk',(.02,.1,.07),.35,.4); e=simple_mat('trunke',(.3,.24,.12),.35,.9); box('trunk',(x,y,z+.15),(.8,.36,.3),g,.01)
+    for sx in (-.4,.4): box('te',(x+sx,y-.18,z+.15),(.03,.012,.3),e,.003)
+    box('tl',(x,y-.182,z+.24),(.8,.01,.014),e,.002); rd=simple_mat('tflower',(.5,.04,.03),.5)
+    for cx in (-.2,.2):
+        for k in range(6): a=math.pi*k/3; bpy.ops.mesh.primitive_uv_sphere_add(segments=12,ring_count=6,radius=.022,location=(x+cx+math.cos(a)*.03,y-.181,z+.13+math.sin(a)*.03)); o=bpy.context.object; o.scale=(1,.1,1); o.data.materials.append(rd)
+def samai(loc):
+    """Tall standing brass lamp."""
+    br=simple_mat('samai',(.68,.4,.11),.22,1); x,y,z=loc; lathe('samai',loc,[(0,0),(.05,0),(.05,.008),(.02,.02),(.009,.04),(.014,.055),(.008,.07),(.008,.16),(.014,.17),(.008,.185),(.008,.27),(.02,.285),(.045,.3),(.05,.308),(.045,.308),(.02,.296),(.006,.298),(.006,.34),(.011,.35),(.004,.37),(0,.385)],br,36)
+    for a in (-2.5,-1.57,-.6): lathe('fl',(x+math.cos(a)*.04,y+math.sin(a)*.04,z+.308),[(0,0),(.005,.007),(.006,.013),(.003,.024),(0,.034)],simple_mat('flame2',(1,.5,.12),.5,emit=35))
+    point((x,y-.09,z+.36),1.6,(1,.5,.18),.03)
