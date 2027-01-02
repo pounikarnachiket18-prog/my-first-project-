@@ -83,7 +83,7 @@ class Person:
         pb=s.arm.pose.bones[b]; h=pb.head.copy(); pb.matrix=Matrix.Translation(h)@M.to_4x4()@Matrix.Translation(-h)@pb.matrix; bpy.context.view_layer.update()
     def turn(s,b,x=0,y=0,z=0): s.rot(b,Matrix.Rotation(math.radians(z),3,'Z')@Matrix.Rotation(math.radians(x),3,'X')@Matrix.Rotation(math.radians(y),3,'Y'))
     def point(s,a,b,d): P=s.arm.pose.bones; s.rot(a,(P[b].head-P[a].head).rotation_difference(V(d)).to_matrix())
-    def pose(s,armL=None,armR=None,legL=None,legR=None,spine=0,neck=(0,0,0),curl=.35,hips=(0,0,0),twist=0):
+    def pose(s,armL=None,armR=None,legL=None,legR=None,spine=0,neck=(0,0,0),curl=.35,hips=(0,0,0),twist=0,jaw=0):
         """arm/leg = (upper dir, lower dir) in body space; L is the person's left (+X). neck=(pitch down, tilt, yaw)."""
         for b in s.arm.pose.bones: b.matrix_basis=Matrix()
         bpy.context.view_layer.update(); 
@@ -99,11 +99,21 @@ class Person:
             for f in range(2,6):
                 for k in(1,2,3): s.rot(f'finger{f}-{k}.{q}',Matrix.Rotation(-sg*curl*(.7+.12*f),3,lat))
         for b,w in(('neck01',.3),('neck02',.3),('head',.4)): s.turn(b,x=neck[0]*w,y=neck[1]*w,z=neck[2]*w)
+        if jaw: s.turn('jaw',x=jaw)
         return s
+    def plant(s,z=0):
+        """Shift root so the lowest foot touches height z."""
+        bpy.context.view_layer.update(); M=s.arm.matrix_world; P=s.arm.pose.bones; lo=min((M@p).z for q in'LR' for p in(P['foot.'+q].head+V((0,0,-.075)),P['toe2-3.'+q].tail,P['toe2-1.'+q].head+V((0,0,-.02)))); s.root.location.z+=z-lo+.004; return s
+    def show(s,on):
+        for o in s.arm.children: o.hide_render=not on
 def cast(who):
     C=dict(caucasian=1)
     if who=='mother': return Person('mother',macro('female',0,dict(caucasian=.75,asian=.25),ht=-.3,extra=face('caucasian',brow_in=.9,frown=.5)),'skin_old_caucasian_female.jpg','outfit_female_elegantsuit01',(.33,.06,.06),(.07,.07,.09),'hair_rehmanpolanski_hair_bun_brown',(.35,.32,.30),skint=(.93,.82,.74),solid=True,brow='eyebrows_eyebrow001',wool=.6)
     if who=='larry': return Person('larry',macro('male',.9,dict(caucasian=.6,asian=.2,african=.2),muscle='maxmuscle',ht=-.1,extra=face('caucasian',brow_in=1,wide=1,open=.9)),'skin_young_caucasian_male2.jpg','outfit_male_casualsuit01',(.85,.42,.04),(.10,.13,.20),'hair_short04',(.05,.04,.035),shoes=None,skint=(.86,.70,.60),eyes='eyes_darkbrown.png')
     if who=='shopA': return Person('shopA',macro('female',.85,dict(african=1)),'skin_young_african_female.jpg','outfit_female_casualsuit01',(.75,.72,.62),(.10,.14,.24),'hair_bob02',(.03,.025,.02),shoes='shoes_shoes04',eyes='eyes_darkbrown.png',brow='eyebrows_eyebrow001')
     if who=='shopB': return Person('shopB',macro('male',.45,C,muscle='maxmuscle',ht=.15),'skin_middleage_caucasian_male.jpg','outfit_male_casualsuit03',(.10,.16,.13),(.22,.19,.14),'hair_short04',(.20,.16,.13))
+    if who=='father': return Person('father',macro('male',.1,dict(caucasian=.8,asian=.2),muscle='maxmuscle',extra=face('caucasian',brow_in=.7,frown=.4)),'skin_old_caucasian_male.jpg','outfit_male_casualsuit03',(.16,.18,.13),(.10,.09,.08),'hair_short04',(.30,.28,.27),solid=True,skint=(.9,.78,.68))
+    if who=='friend': return Person('friend',macro('male',.95,dict(asian=.6,african=.4),muscle='maxmuscle',extra=face('asian',brow_in=.7)),'skin_young_asian_male.jpg','outfit_male_casualsuit01',(.10,.22,.14),(.08,.08,.09),'hair_short02',(.03,.025,.02),skint=(.8,.65,.55),eyes='eyes_darkbrown.png')
+    if who=='lab1': return Person('lab1',macro('male',.4,C,muscle='maxmuscle',extra=face('caucasian',brow_up=.9,wide=1)),'skin_middleage_caucasian_male.jpg','outfit_male_worksuit01',(.80,.22,.03),(.80,.22,.03),None,(.2,.15,.1))
+    if who=='lab2': return Person('lab2',macro('male',.85,dict(african=1),muscle='maxmuscle',ht=.15,extra=face('african',brow_up=.9,wide=1)),'skin_young_african_male.jpg','outfit_male_worksuit01',(.80,.22,.03),(.80,.22,.03),None,(.03,.02,.02),eyes='eyes_darkbrown.png')
     if who=='staff': return Person('staff',macro('male',.9,dict(asian=.7,caucasian=.3),muscle='maxmuscle'),'skin_young_asian_male.jpg','outfit_male_casualsuit01',(.45,.03,.03),(.05,.05,.06),'hair_short02',(.03,.025,.02),eyes='eyes_darkbrown.png')
