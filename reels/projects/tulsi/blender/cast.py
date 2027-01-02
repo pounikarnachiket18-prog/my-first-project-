@@ -81,21 +81,93 @@ def vinayak():
     moustache(c,simple_mat('mou',(.2,.19,.18),.6),h)
     ey=R['eye.L'].head_local; glasses(c,h,ey.z+.001,ex=ey.x,y=min(v.co.y for v in c['eyes'].data.vertices)-.019)
     return c
-def intruder():
-    c=make('Chor',dict(gender=1.,age=.58,muscle=.62,weight=.5,height=.6,race=dict(asian=.1,caucasian=.65,african=.25)),
-      {'head/head-rectangular':.5,'chin/chin-width-incr':.3},'in_young_m','short01',brow='eyebrow012',hair_args=dict(color=(.5,.45,.45)))
-    h=head(c); R=c['rig'].data.bones; b,r=c['body'],c['rig']
-    rc=cloth_mat('raincoat',(.014,.017,.022),rough=.28,folds=.7,zmin=.05)
-    extract(b,'coat',lambda g,p:'helper-tights' in g and p[2]>.5 and abs(p[0])<R['wrist.L'].head_local.x,rc,r,offset=.02,smooth=8,wrinkle=.02)
-    extract(b,'coatskirt',lambda g,p:'helper-skirt' in g,rc,r,offset=.02,wrinkle=.02)
-    extract(b,'pant',lambda g,p:'helper-tights' in g and p[2]<.8 and p[2]>.05,rc,r,offset=.012)
-    # hood: an open shell around the head, its rim pulled forward over the brow
-    hc=Vector((0,0,h.z+.07)); V=[];F=[];N=36;K=14
+def outfit(ch, name, tint=(1,1,1), rough=.8, sat=1.):
+    """One of the ready-made textured outfits, recoloured."""
+    d=f'{MH}/clothes/{name}'; o=HS.add_mhclo_asset(f'{d}/{name}.mhclo',ch['body'],asset_type='Clothes',subdiv_levels=1,material_type='NONE')
+    m,nt,b=node_mat(name); L=nt.links.new; t=img(nt,f'{d}/{name}_diffuse.png'); hs=nt.nodes.new('ShaderNodeHueSaturation'); hs.inputs['Saturation'].default_value=sat; L(t.outputs[0],hs.inputs['Color'])
+    mx=nt.nodes.new('ShaderNodeMix'); mx.data_type='RGBA'; mx.blend_type='MULTIPLY'; mx.inputs[0].default_value=1; mx.inputs[7].default_value=(*tint,1); L(hs.outputs[0],mx.inputs[6]); L(mx.outputs[2],b.inputs['Base Color']); L(t.outputs[1],b.inputs['Alpha'])
+    n=img(nt,f'{d}/{name}_normal.png',True); nm=nt.nodes.new('ShaderNodeNormalMap'); nm.inputs[0].default_value=1.4; L(n.outputs[0],nm.inputs[1]); L(nm.outputs[0],b.inputs['Normal']); b.inputs['Roughness'].default_value=rough; b.inputs['Specular IOR Level'].default_value=.3
+    o.data.materials.clear(); o.data.materials.append(m); return o
+def gamcha_mat(c1=(.13,.012,.012),c2=(.25,.2,.145)):
+    """Worn red checked cotton; rest.x / rest.z run along the cloth."""
+    m=cloth_mat('gamcha',c1,rough=.92,folds=.5); nt=m.node_tree; L=nt.links.new; b=next(n for n in nt.nodes if n.type=='BSDF_PRINCIPLED'); src=b.inputs['Base Color'].links[0].from_socket
+    at=next(n for n in nt.nodes if n.type=='ATTRIBUTE'); sp=nt.nodes.new('ShaderNodeSeparateXYZ'); L(at.outputs['Vector'],sp.inputs[0]); f=None
+    for k in (0,2):
+        a=nt.nodes.new('ShaderNodeMath'); a.operation='MULTIPLY'; a.inputs[1].default_value=62; L(sp.outputs[k],a.inputs[0]); q=nt.nodes.new('ShaderNodeMath'); q.operation='FLOORED_MODULO'; q.inputs[1].default_value=1; L(a.outputs[0],q.inputs[0])
+        g=nt.nodes.new('ShaderNodeMath'); g.operation='LESS_THAN'; g.inputs[1].default_value=.42; L(q.outputs[0],g.inputs[0])
+        if f is None: f=g.outputs[0]
+        else: s=nt.nodes.new('ShaderNodeMath'); s.operation='ADD'; L(f,s.inputs[0]); L(g.outputs[0],s.inputs[1]); s2=nt.nodes.new('ShaderNodeMath'); s2.operation='MULTIPLY'; s2.inputs[1].default_value=.42; L(s.outputs[0],s2.inputs[0]); f=s2.outputs[0]
+    mx=nt.nodes.new('ShaderNodeMix'); mx.data_type='RGBA'; L(f,mx.inputs[0]); L(src,mx.inputs[6]); mx.inputs[7].default_value=(*c2,1); L(mx.outputs[2],b.inputs['Base Color']); return m
+def stubble(ch,mat,n=15000,seed=5):
+    import random; rn=random.Random(seed); bvh=surf(ch); k=ch['k']; ph=k['philtrum']; e=k['eye']; parts=[]
+    cy=e.y+.075
+    for i in range(n):
+        a=rn.uniform(-1.5,1.5); z=rn.uniform(ph.z-.078,ph.z+.02); d=Vector((math.sin(a),-math.cos(a),0)); o=Vector((0,cy,z)); hit,nr,_,_=bvh.ray_cast(o+d*.3,-d)
+        if not hit: continue
+        x=abs(hit.x); dz=ph.z-hit.z
+        line=.004-.0 if x<.03 else .004-(x-.03)*1.0                       # cheek line: moustache height, climbing to the sideburn
+        if x<.03 and dz<-.003: continue
+        if x>=.03 and hit.z>ph.z-.012+(x-.03)*1.15: continue
+        if x<.027 and .0065<dz<.0265+(-.002): continue                    # lips
+        if hit.y>cy-.015 and hit.z<ph.z-.035: continue
+        if rn.random()<max(0,(ph.z-.055-hit.z)/.023): continue
+        g=(nr*.55+Vector((0,0,-1))+Vector((rn.uniform(-.4,.4),rn.uniform(-.3,.3),0))).normalized(); ln=rn.uniform(.0014,.0034); p=hit-nr*.0002
+        parts.append(tube([p,p+g*ln],[.0002,.00006],3))
+    shadow(ch); o=mesh_obj('stubble',*merge(parts),mat); bind(o,ch['body'],ch['rig']); return o
+def shadow(ch):
+    """Five-o'clock shadow under the stubble, painted into the skin."""
+    b=ch['body']; ph=ch['k']['philtrum']; e=ch['k']['eye']; co=keys_np(b.data.shape_keys.key_blocks[0]); v=[]
+    for x,y,z in co:
+        ax=abs(x); dz=ph.z-z; f=1. if dz>-.006+max(0,ax-.03)*-1.1+(.012 if ax>.03 else 0) else 0.
+        if ax<.025 and .006<dz<.024: f=0.
+        if y>e.y+.07 or dz>.075: f=0.
+        v.append(f*max(0,min(1,(.078-dz)/.02)))
+    a=b.data.attributes.new('beard','FLOAT','POINT'); a.data.foreach_set('value',v)
+    nt=b.data.materials[0].node_tree; p=next(n for n in nt.nodes if n.type=='BSDF_PRINCIPLED'); s=p.inputs['Base Color'].links[0].from_socket
+    at=nt.nodes.new('ShaderNodeAttribute'); at.attribute_name='beard'; m=nt.nodes.new('ShaderNodeMath'); m.operation='MULTIPLY'; m.inputs[1].default_value=.62; nt.links.new(at.outputs['Fac'],m.inputs[0])
+    mx=nt.nodes.new('ShaderNodeMix'); mx.data_type='RGBA'; nt.links.new(m.outputs[0],mx.inputs[0]); nt.links.new(s,mx.inputs[6]); mx.inputs[7].default_value=(.035,.024,.02,1); nt.links.new(mx.outputs[2],p.inputs['Base Color'])
+def wet_locks(ch,mat,n=46,seed=8):
+    """Rain-soaked clumps falling over the forehead."""
+    import random; rn=random.Random(seed); bvh=surf(ch); e=ch['k']['eye']; parts=[]
+    for i in range(n):
+        x0=rn.uniform(-.052,.05); ln=rn.uniform(.03,.066)*(1.15-abs(x0)*7); top=e.z+.083-abs(x0)*.35; pts=[]; drift=rn.uniform(-.014,.014); wob=rn.uniform(0,6)
+        for j in range(9):
+            t=j/8; x=x0+drift*t*t+.0022*math.sin(5*t+wob); z=top-ln*t; h,nr,_,_=bvh.ray_cast(Vector((x*.95,-1,z)),Vector((0,1,0)))
+            if h: pts.append(h+nr*(.0075*(1-t)+.003+.003*math.sin(3.1*t)))
+        if len(pts)>4: w=rn.uniform(.0011,.0026); parts.append(tube(pts,[w*(1-.85*(k/(len(pts)-1))**1.5) for k in range(len(pts))],6))
+    o=mesh_obj('locks',*merge(parts),mat); bind(o,ch['body'],ch['rig'],'head'); return o
+def scar(ch):
+    """Old pale cut through the eyebrow and down the cheek."""
+    bvh=surf(ch); e=ch['k']['eye']; P=[]
+    for i in range(16):
+        t=i/15; x=-e.x-.012+.013*t; z=e.z-.019-.03*t; h,n,_,_=bvh.ray_cast(Vector((x-.004,-1,z)),Vector((0,1,0))); P.append(h-n*.0003)
+    o=mesh_obj('scar',*tube(P,[0.0002+.0009*math.sin(math.pi*min(1,.06+i/15)) for i in range(16)],6),simple_mat('scar',(.42,.2,.15),.38)); bind(o,ch['body'],ch['rig'],'head')
+def face_wrap(ch,mat):
+    """Gamcha tied over nose and mouth, knotted behind, gathered at the neck."""
+    bvh=surf(ch); k=ch['k']; cy=k['eye'].y+.085; top=k['nose'].z+.016; bot=k['philtrum'].z-.125; N=96; K=30; rr=np.zeros((K,N)); 
     for i in range(K):
-        t=i/(K-1); rr=(1-t**2.6)**.5 if t<1 else .02
         for j in range(N):
-            a=2*math.pi*j/N; up=math.sin(a); w=.1*(1+.05*math.sin(5*a+t*4)); ht=.142 if up>0 else .15
-            V.append(hc+Vector((math.cos(a)*w*rr,-.098+.235*t+(-.028*max(0,up)+.03*max(0,-up))*(1-t),up*ht*rr-.035*t)))
+            a=2*math.pi*j/N; d=Vector((math.sin(a),-math.cos(a),0)); z=top+(bot-top)*i/(K-1)-.0*(1-math.cos(a)); h,_,_,_=bvh.ray_cast(Vector((0,cy,z))+d*.16,-d); rr[i,j]=min((h-Vector((0,cy,z))).length if h else .07,.125)
+    r0=rr.copy()
+    for _ in range(10): rr=np.maximum(r0,(np.roll(rr,1,1)+np.roll(rr,-1,1)+np.roll(rr,2,1)+np.roll(rr,-2,1))/4)   # cloth bridges the hollows
+    for _ in range(4): rr[1:-1]=np.maximum(r0[1:-1],(rr[:-2]+rr[2:])/2)
+    V=[];T=[];F=[]
+    for i in range(K):
+        v=i/(K-1)
+        for j in range(N):
+            a=2*math.pi*j/N; fr=.5+.5*math.cos(a); back=1-fr; fold=.0032*math.sin(17*v+3.6*math.cos(a)+2.2*math.sin(2*a))*(1-.45*fr)+.0014*math.sin(31*v-5*math.cos(a+.5))+.003*max(0,v-.55)*math.sin(9*a+14*v)
+            R=rr[i,j]+.0045+fold; z=top+(bot-top)*v+.02*back*(1-v)-.006*fr*math.cos(3*a)*(1-v); V.append((math.sin(a)*R,cy-math.cos(a)*R,z)); T.append((a*.09,0,v*.17+.02*math.sin(a)))
         if i: F+=[[(i-1)*N+j,(i-1)*N+(j+1)%N,i*N+(j+1)%N,i*N+j] for j in range(N)]
-    o=mesh_obj('hood',V,F,rc); set_rest(o,V); bind(o,b,r,'head'); m=o.modifiers.new('s','SUBSURF'); m.levels=m.render_levels=1; m=o.modifiers.new('t','SOLIDIFY'); m.thickness=.005
+    o=mesh_obj('mask',V,F,mat); set_rest(o,T); bind(o,ch['body'],ch['rig'],skip=('upperarm','shoulder')); m=o.modifiers.new('s','SUBSURF'); m.levels=m.render_levels=1; m=o.modifiers.new('t','SOLIDIFY'); m.thickness=.002; return o
+def intruder(mask=True):
+    c=make('Chor',dict(gender=1.,age=.7,muscle=.55,weight=.36,height=.58,race=dict(asian=.08,caucasian=.64,african=.28)),
+      {'head/head-rectangular':.35,'cheek/*-cheek-volume-decr':.75,'cheek/*-cheek-bones-incr':.6,'chin/chin-prominent-incr':.3,'nose/nose-hump-incr':.5,'nose/nose-scale-horiz-incr':.3,'eyebrows/eyebrows-trans-down':.6,'eyebrows/eyebrows-trans-forward':.5,
+       'eyes/*-eye-push1-in':.35,'eyes/*-eye-bag-incr':.7,'mouth/mouth-angles-down':.4,'mouth/mouth-lowerlip-volume-decr':.3,'asym/asym-nose-1-l':.5},'in_rough_m','short04',brow='eyebrow012',hair_args=dict(color=(.2,.17,.16),rough=.26,brow=(.008,.006,.005)),tint=(.84,.76,.72))
+    for kb in c['brow'].data.shape_keys.key_blocks:
+        for p in kb.data: p.co.y-=.0045
+    c['k']=marks(c); h=head(c); R=c['rig'].data.bones; z=R['upperarm01.L'].head_local.z
+    outfit(c,'male_casualsuit05',(.5,.46,.4),.72,.7)
+    stubble(c,simple_mat('stub',(.012,.01,.009),.6)); scar(c); wet_locks(c,hair_solid((.01,.008,.007),.22)); g=gamcha_mat()
+    if mask: face_wrap(c,g)
+    else: drape(c,'gamcha',[(-.1,-.16,z-.22,1),(-.09,-.14,z-.08,.95),(-.085,-.07,z+.03,.8),(-.07,.02,z+.075,.7),(-.03,.07,z+.085,.7),(.03,.07,z+.085,.7),(.07,.02,z+.075,.7),(.085,-.07,z+.03,.8),(.095,-.14,z-.08,.95),(.1,-.16,z-.3,1)],.13,g,off=.05,pleats=3,amp=.006,n=76)
     return c

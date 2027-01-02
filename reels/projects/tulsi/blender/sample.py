@@ -15,9 +15,9 @@ def phone_call(c,ph,s,pole):
     arm(c,s,q.translation-up*.085-inn*.032+Vector((0,-.012,0)),pole,fingers=up+Vector((0,.25,0)),palm=inn); curl(c,s,(24,30,34,38),22)
 def sA():
     wada_room(); palang(.25,0,l=2.3,h=.62); c=intruder(); r=c['rig']; X=head(c).z-.3; r.matrix_world=Matrix.Translation((X,.4,.235))@Matrix.Rotation(math.radians(-90),4,'Y'); world((.01,.016,.03),.6); inv=r.matrix_world.inverted()
-    tc=torch(); cam=camera(33,3.2); beam=spot((0,0,0),(0,0,0),9,(1,.84,.6),80,.7); glow=point((0,0,0),.5,(1,.84,.6),.03); area((-1.6,-1.7,1.6),(0,0,.1),16,MOON,.8); area((-.95,.95,.45),(-.4,.3,.25),5,(.4,.6,1),.3); area((1.5,-1.5,1.9),(0,0,.5),14,WARM,.3)
+    tc=torch(); cam=camera(33,3.2); beam=spot((0,0,0),(0,0,0),11,(1,.84,.6),80,.7); glow=point((0,0,0),.5,(1,.84,.6),.03); area((-1.6,-1.7,1.6),(0,0,.1),16,MOON,.8); area((-.95,.95,.45),(-.4,.3,.25),5,(.4,.6,1),.3); area((1.5,-1.5,1.9),(0,0,.5),14,WARM,.3)
     def f(t):
-        reset(c); g=ease(t,.6,2.5); up=ease(t,2.7,3.05); turn(c,spine01=(3,0,0),neck01=(-3,0,0),head=(-3+5*ease(t,2.6,3.6),-4,-6+6*up)); express(c,frown=.55*up,wide=.2+.3*up,smile=.35*ease(t,3.1,3.9),blinkv=blink(t,(1.3,)))
+        reset(c); g=ease(t,.6,2.5); up=ease(t,2.7,3.05); turn(c,spine01=(3,0,0),neck01=(-3,0,0),head=(-3+5*ease(t,2.6,3.6),-4,-6+6*up)); express(c,frown=.35+.4*up,wide=.25+.35*up,smile=0,blinkv=blink(t,(1.3,)))
         eyes(c,yaw=(1-up)*-14,pitch=0)
         tip=Vector((-.13+.02*g,-.02-.3*g,.021)); a=math.radians(112+9*g); d=Vector((math.cos(a),math.sin(a),0)); side=Vector((-d.y,d.x,0))
         tc.matrix_world=Matrix.Translation(tip)@Matrix((side,Vector((0,0,1)),d)).transposed().to_4x4()@Matrix.Rotation(.9*g,4,'Z'); ln=tip+d*.2+Vector((0,0,.004)); aim(beam,ln,Vector((-.33,.3,.25))); glow.location=ln+Vector((0,0,.05))
