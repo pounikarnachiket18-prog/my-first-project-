@@ -109,12 +109,24 @@ def hang(): L=cast('larry'); trapped(L,0,10); L.root.location=(.22,.35,1.93); L.
 def _(): cutaway(); hang(); c=camera(); return lambda t:cam(c,[(0,(-1.5,-7.0,2.2),(-1.45,.3,1.85),34),(.5,(-1.5,-6.8,2.2),(-1.40,.3,1.85),34),(3.0,(.10,-3.0,1.25),(.12,.35,1.0),34)],t)
 @shot('K1',4.85)
 def _():
-    cutaway(); hang(); PP={n:cast(n) for n in('staff','shopA','shopB')}; c=camera(); Y=[(0,'staff','shopA'),(1.2,'shopA','shopB'),(2.4,'shopB','staff'),(3.6,None,'shopA')]
+    cutaway(); [bpy.data.objects.remove(o) for o in list(bpy.data.objects) if o.type=='MESH' and o.data.materials and o.data.materials[0] and o.data.materials[0].name=='blackf']; megastore(); sky((.75,.82,.95),.25); hang(); PP={n:cast(n) for n in('staff','shopA','shopB')}; c=camera(); Y=[(0,'staff','shopA'),(1.2,'shopA','shopB'),(2.4,'shopB','staff'),(3.6,None,'shopA')]; ct=group('cart',cart)
+    Q=[(cast(n),x,y,yw,v,ct(0,0)) for n,x,y,yw,v in(('friend',-4.3,-3.2,168,.75),('mother',3.75,3.4,-3,.7),('father',-6.75,4.4,2,.65))]
+    for i,(P,x,y,yw) in enumerate(((Q[0][0],3.75,14,0),(Q[1][0],-6.75,13,180),(Q[2][0],7.25,7,0),(Q[0][0],-3.25,17,180),(Q[1][0],7.25,19,180),(Q[2][0],-1,23.1,90))): Q.append((None,x,y,yw,.6,(P,obj(None),ct(0,0))))
+    cols={}
+    for P,*_ in Q[:3]:
+        k=bpy.data.collections.new('p_'+P.arm.name); [k.objects.link(o) for o in [P.arm]+list(P.arm.children_recursive)]; cols[id(P)]=k
+    for q in Q[3:]: P,e,_c=q[5]; e.instance_type='COLLECTION'; e.instance_collection=cols[id(P)]
     def fr(t):
         k=[y for y in Y if t>=y[0]][-1]; [P.show(n in k[1:]) for n,P in PP.items()]
         for n,x,yw,nk in((k[1],-2.05,12,22),(k[2],-1.05,-14,-20)):
             if n: PP[n].place((x,.27,H-.36),yw).pose(armR=((-.24,-.35,-1),(.25,-.9,.15+.12*math.sin(t*4))),armL=((.24,-.32,-1),(-.2,-.9,.05+.1*math.sin(t*3.3))),neck=(4,0,nk),spine=7,**SIT)
-        cam(c,[(0,(-.6,-8.6,2.45),(-1.05,.3,2.25),35),(4.9,(-.6,-7.9,2.4),(-1.05,.3,2.2),35)],t)
+        for i,(P,x,y,yw,v,o) in enumerate(Q):
+            a=math.radians(yw); d=V((math.sin(a),-math.cos(a),0)); p=V((x,y,-.05))+d*v*t
+            if P: P.root.location=p; P.root.rotation_euler=(0,0,a); walk(P,t*5+i,armL=((.14,-.35,-1),(-.05,-1,.05)),armR=((-.14,-.35,-1),(.05,-1,.05)),curl=.7); P.plant(-.05); cr=o; p=V((P.root.location.x,P.root.location.y,-.05))
+            else:
+                S0,e,cr=o; bpy.context.view_layer.update(); e.matrix_world=Matrix.Translation(p)@Matrix.Rotation(a,4,'Z')@S0.root.matrix_world.inverted()
+            cr.location=p+d*.98; cr.rotation_euler=(0,0,a)
+        cam(c,[(0,(-.7,-12.2,6.6),(-1.15,8,2.75),25),(4.9,(-.75,-9.6,5.6),(-1.15,8,2.15),25)],t)
     return fr
 def holding(M,fr_,t,look=0,dn=18):
     M.pose(hips=(0,0,-.36),legL=((.07,-1,-.10),(.02,.04,-1)),legR=((-.07,-1,-.10),(-.02,-.02,-1)),armR=((-.30,-.30,-1),(.20,-.97,.05),(.1,-.9,.35)),armL=((.30,-.30,-1),(-.20,-.97,.05),(-.1,-.9,.35)),spine=8+math.sin(t*1.5),neck=(dn-dn*.8*look,2,10*look),curl=.5); M.root.location.z=0; M.plant(0); bpy.context.view_layer.update(); W=M.arm.matrix_world; P=M.arm.pose.bones; m=(W@P['finger3-1.L'].head+W@P['finger3-1.R'].head)/2; fr_.rotation_euler=(math.radians(-14),0,M.root.rotation_euler.z); fr_.location=m+V((0,0,.0))

@@ -142,3 +142,49 @@ def pile(x,y,z=0):
             for i in range(n): a=2*math.pi*i/n; e=math.pi/2*j/k; p=V((math.cos(a)*math.cos(e),math.sin(a)*math.cos(e),math.sin(e))); f=1+.34*noise.noise(p*1.6+V((sd,0,0)))+.22*abs(noise.noise(p*4.2+V((0,sd,0))))-.16*abs(noise.noise(p*8+V((0,0,sd)))); v.append((c[0]+p.x*s[0]*f,c[1]+p.y*s[1]*f,c[2]+max(0,p.z*s[2]*f)))
         mesh(v,[(j*n+i,j*n+(i+1)%n,(j+1)*n+(i+1)%n,(j+1)*n+i) for j in range(k) for i in range(n)],m,True)
     ja=mat('pj',(.55,.27,.035),.9,bump=.4,scale=260,var=.25); je=mat('pd',(.07,.10,.17),.9,bump=.4,scale=320,var=.25); lump((x,y,z),(.30,.16,.16),ja,1); lump((x-.26,y-.05,z),(.17,.08,.09),ja,4); lump((x+.34,y+.01,z),(.28,.14,.13),je,7); lump((x+.16,y-.09,z),(.15,.08,.11),ja,9)
+def group(name,fn,at=(0,0,-60)):
+    """Build fn() once into its own collection and return a function that places cheap copies."""
+    k0=set(bpy.data.objects); fn(); c=bpy.data.collections.new(name)
+    for o in [o for o in bpy.data.objects if o not in k0]:
+        [q.objects.unlink(o) for q in list(o.users_collection)]; c.objects.link(o)
+    def put(x,y,z=0,rz=0): e=obj(None); e.instance_type='COLLECTION'; e.instance_collection=c; e.location=(x,y,z); e.rotation_euler=(0,0,rz); return e
+    return put
+def cart():
+    ch=mat('chrome',(.75,.75,.76),.2,1); rd=mat('hnd',(.6,.02,.02),.4); k=mat('kick',(.05,.05,.055),.5); a,b=.27,.45
+    for z,w in((1.0,1.),(.8,.95),(.6,.9)): wire([(-a*w,b,z),(a*w,b,z),(a*w*.8,-b,z),(-a*w*.8,-b,z)],.008,ch,True)
+    for i in range(9): t=i/8; y=b-2*b*t; w=a*(1-.2*t); wire([(-w,y,1),(-w*.9,y,.55),(w*.9,y,.55),(w,y,1)],.004,ch)
+    wire([(-a,b+.07,1.03),(a,b+.07,1.03)],.016,rd)
+    for s in(-1,1): wire([(s*a*.9,b,.55),(s*a*.9,b-.1,.14),(s*a*.7,-b,.14)],.011,ch); [lathe((s*a*.8,y,.06),[(0,-.015,0),(.06,-.015,0),(.06,.015,0),(0,.015,0)],[k],14,(0,math.pi/2,0)) for y in(b-.1,-b+.05)]
+    for i in range(6): box((-.12+.24*(i%2),-.25+.25*(i//2),.70),(.20,.20,.28),mat(f'bx{i}',img=T+f'box{i}.png',rough=.38))
+def gondola(seed,L=4.8,h=2.3):
+    rnd=random.Random(seed); sh=mat('shelfm',(.80,.79,.75),.38,.1); tg=mat('ptag',(.95,.70,.05),.5); box((0,0,h/2),(.06,L,h),sh); box((0,0,.06),(1.0,L,.12),mat('kick',(.05,.05,.055),.5))
+    for s in(-1,1):
+        for k in range(5):
+            z=.14+.44*k; box((s*.27,0,z),(.48,L,.03),sh); box((s*.515,0,z),(.012,L,.026),tg); y=-L/2+.05
+            while y<L/2-.2:
+                i=rnd.randrange(10); pc=rnd.randrange(8) if rnd.random()<.55 else None; M=mat(f'bx{i}',img=T+f'box{i}.png',rough=.38) if pc is None else mat(f'pc{pc}',((.02,.12,.42),(.03,.30,.12),(.70,.72,.72),(.45,.03,.05),(.05,.38,.50),(.30,.08,.35),(.75,.30,.05),(.10,.10,.13))[pc],.4); w=rnd.uniform(.16,.26); hh=rnd.uniform(.26,.36); n=rnd.randint(2,5)
+                for q in range(n):
+                    if y<L/2-.15: box((s*.33,y+w/2,z+.015+hh/2),(.30,w*.94,hh),M); y+=w
+                y+=.02
+def endcap(seed):
+    rnd=random.Random(seed); i=rnd.randrange(10); box((0,.2,.9),(1.0,.05,1.8),mat('shelfm',(.80,.79,.75),.38,.1)); box((0,-.02,2.02),(1.0,.05,.42),mat('esign',((.75,.03,.03),(.95,.62,.03),(.02,.16,.55))[seed%3],.5,emit=.35))
+    for k in range(4): z=.1+.44*k; box((0,0,z),(1.0,.42,.03),mat('shelfm',(.80,.79,.75),.38,.1)); [box((-.4+.2*q,-.05,z+.19),(.185,.28,.33),mat(f'bx{i}',img=T+f'box{i}.png',rough=.38)) for q in range(5)]
+def megastore():
+    """Big-box store around the cooler cutaway: x -24..24, y -14..62, ceiling 9.6 m."""
+    Z=9.6; box((0,24,-.10),(50,78,.1),mat('tile2',(.70,.69,.66),.13,bump=.02,scale=3)); wl=mat('mwall',(.60,.60,.57),.8); box((0,62,Z/2),(50,.2,Z),wl); [box((s*24.5,24,Z/2),(.2,78,Z),wl) for s in(-1,1)]; box((0,24,Z+.05),(50,78,.1),mat('mceil',(.55,.56,.58),.85,bump=.4,scale=1,stretch=(20,1,1)))
+    bl=mat('mblue',(.02,.13,.50),.45,emit=.25); wt=mat('swhite',(.85,.86,.85),.5,emit=.5); box((0,61.8,8.0),(50,.1,3.0),bl); text('SUPERMARKET',(-1.2,61.7,8.0),2.9,mat('neon',(1,.05,.04),emit=5),ex=.05)
+    st=mat('truss',(.62,.63,.65),.45,.4)
+    for i in range(11):
+        y=-10+7*i; [box((0,y,z),(49,.10,.10),st) for z in(Z-.15,Z-1.0)]
+        for j in range(32): x=-24+1.5*j; wire([(x,y,Z-1.0),(x+.75,y,Z-.15),(x+1.5,y,Z-1.0)],.025,st)
+    em=mat('strip',(.94,.97,1),emit=7)
+    for i in range(11): box((-20+4*i,25,Z-1.15),(.22,70,.07),em)
+    for y in(2,17,32,47): light('AREA',(-11,y,Z-1.3),900,(.95,.97,1),13,(-11,y,0)); light('AREA',(11,y,Z-1.3),900,(.95,.97,1),13,(11,y,0))
+    G_=[group('gon%d'%s,lambda s=s:gondola(s)) for s in range(3)]; E_=[group('end%d'%s,lambda s=s:endcap(s)) for s in range(3)]; rnd=random.Random(7)
+    for i in range(-6,7):
+        x=-1.5+3.5*i; y0=7. if -4<x<2 else 1.5
+        for r in range(5):
+            a=y0+(0 if r==0 else r*11.2-(y0-1.5)); E_[(i+r)%3](x,a-.25)
+            for k in range(2): (r==0 and y0>2 and k==1) or G_[rnd.randrange(3)](x,a+2.4+4.8*k)
+    for x,y,a in((-5.9,8.5,'DAIRY'),(3.6,8.5,'GROCERY'),(-9.6,20,'BAKERY'),(-9.6,34,'FROZEN'),(7.2,20,'HOME'),(-6,34,'TOYS'),(5,34,'PHARMACY')):
+        box((x,y,5.9),(3.1,.10,1.0),bl,.03); text(a,(x,y-.07,5.9),.58,wt,ex=.01); [wire([(x+s*1.3,y,6.4),(x+s*1.3,y,Z-1)],.012,st) for s in(-1,1)]
