@@ -12,6 +12,7 @@ def body(mix):
     for n,w in mix.items():
         a,l,s=T['targets'][n]; q=slice(a,a+l); i=D['idx'][q]
         for k,c in enumerate('xyz'): X[i,k]+=w*s*(D[c+'lo'][q].astype(np.int32)+256*D[c+'hi'][q].astype(np.int8).astype(np.int32))
+    P=B['positions'].reshape(-1,3); nb=[6757,6,1,4848]; X[0]=P[0]+(X[nb]-P[nb]).mean(0)   # vertex 0 is corrupt in the packed morphs
     return X
 def macro(sex,young,race,muscle='averagemuscle',weight='averageweight',ht=0,extra=None):
     m={}
@@ -102,7 +103,7 @@ class Person:
 def cast(who):
     C=dict(caucasian=1)
     if who=='mother': return Person('mother',macro('female',0,dict(caucasian=.75,asian=.25),ht=-.3,extra=face('caucasian',brow_in=.9,frown=.5)),'skin_old_caucasian_female.jpg','outfit_female_elegantsuit01',(.33,.06,.06),(.07,.07,.09),'hair_rehmanpolanski_hair_bun_brown',(.35,.32,.30),skint=(.93,.82,.74),solid=True,brow='eyebrows_eyebrow001',wool=.6)
-    if who=='larry': return Person('larry',macro('male',.9,dict(caucasian=.6,asian=.2,african=.2),muscle='maxmuscle',ht=-.1,extra=face('caucasian',brow_in=.8,wide=.3)),'skin_young_caucasian_male2.jpg','outfit_male_casualsuit01',(.85,.42,.04),(.10,.13,.20),'hair_short04',(.05,.04,.035),shoes=None,skint=(.86,.70,.60),eyes='eyes_darkbrown.png')
+    if who=='larry': return Person('larry',macro('male',.9,dict(caucasian=.6,asian=.2,african=.2),muscle='maxmuscle',ht=-.1,extra=face('caucasian',brow_in=1,wide=1,open=.9)),'skin_young_caucasian_male2.jpg','outfit_male_casualsuit01',(.85,.42,.04),(.10,.13,.20),'hair_short04',(.05,.04,.035),shoes=None,skint=(.86,.70,.60),eyes='eyes_darkbrown.png')
     if who=='shopA': return Person('shopA',macro('female',.85,dict(african=1)),'skin_young_african_female.jpg','outfit_female_casualsuit01',(.75,.72,.62),(.10,.14,.24),'hair_bob02',(.03,.025,.02),shoes='shoes_shoes04',eyes='eyes_darkbrown.png',brow='eyebrows_eyebrow001')
     if who=='shopB': return Person('shopB',macro('male',.45,C,muscle='maxmuscle',ht=.15),'skin_middleage_caucasian_male.jpg','outfit_male_casualsuit03',(.10,.16,.13),(.22,.19,.14),'hair_short04',(.20,.16,.13))
     if who=='staff': return Person('staff',macro('male',.9,dict(asian=.7,caucasian=.3),muscle='maxmuscle'),'skin_young_asian_male.jpg','outfit_male_casualsuit01',(.45,.03,.03),(.05,.05,.06),'hair_short02',(.03,.025,.02),eyes='eyes_darkbrown.png')
