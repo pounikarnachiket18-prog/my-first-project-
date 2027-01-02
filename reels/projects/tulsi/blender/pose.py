@@ -101,3 +101,9 @@ def elbow(ch,s,target,out=.06,drop=2.5,fwd=.12):
         v=e1*math.cos(k*math.pi/720)+e2*math.sin(k*math.pi/720); E=S+n*a+v*h; c=drop*E.z+1.6*abs(E.x-S.x-sg*out)+.9*max(0,S.y-fwd-E.y)+2*max(0,E.y-S.y)
         if best is None or c<best[0]: best=(c,v)
     return best[1]
+def leg(ch,s,ankle,pole=(0,-1,0),pitch=0,yaw=0):
+    """Two-bone IK for a leg; pitch>0 points the toes down."""
+    r=ch['rig']; P=r.pose.bones; B=r.data.bones; upd(); S=P['upperleg01.'+s].head.copy(); s0,e0,w0=(B[n+s].head_local for n in ('upperleg01.','lowerleg01.','foot.')); u0=e0-s0; f0=w0-e0; d=Vector(ankle)-S; L=min(d.length,(u0.length+f0.length)*.998); dn=d.normalized(); a=(u0.length**2-f0.length**2+L*L)/(2*L); h=max(u0.length**2-a*a,0)**.5
+    p=Vector(pole); p=(p-dn*p.dot(dn)).normalized(); E=S+dn*a+p*h; W=S+dn*L; R1=u0.rotation_difference(E-S).to_matrix(); _set(P['upperleg01.'+s],R1,S); fd=R1@f0; R2=fd.rotation_difference(W-E).to_matrix()@R1; _set(P['lowerleg01.'+s],R2,P['lowerleg01.'+s].head.copy())
+    _set(P['foot.'+s],Matrix.Rotation(math.radians(yaw),3,'Z')@Matrix.Rotation(math.radians(pitch),3,'X'),P['foot.'+s].head.copy())
+def ankle_rest(ch,s): return ch['rig'].data.bones['foot.'+s].head_local.copy()

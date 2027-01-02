@@ -157,3 +157,78 @@ def samai(loc):
     br=simple_mat('samai',(.68,.4,.11),.22,1); x,y,z=loc; lathe('samai',loc,[(0,0),(.05,0),(.05,.008),(.02,.02),(.009,.04),(.014,.055),(.008,.07),(.008,.16),(.014,.17),(.008,.185),(.008,.27),(.02,.285),(.045,.3),(.05,.308),(.045,.308),(.02,.296),(.006,.298),(.006,.34),(.011,.35),(.004,.37),(0,.385)],br,36)
     for a in (-2.5,-1.57,-.6): lathe('fl',(x+math.cos(a)*.04,y+math.sin(a)*.04,z+.308),[(0,0),(.005,.007),(.006,.013),(.003,.024),(0,.034)],simple_mat('flame2',(1,.5,.12),.5,emit=35))
     point((x,y-.09,z+.36),1.6,(1,.5,.18),.03)
+# ---------- rest of the wada
+def door_leaf(cx,y,z0,w,h,wd,iron,face=-1,cols=2,rows=5):
+    """Heavy carved leaf with brass bosses; returns its parts so the whole door can shake."""
+    P=[box('leaf',(cx,y,z0+h/2),(w,.05,h),wd,.006)]
+    for r in range(rows):
+        for c in range(cols):
+            x=cx+(c-(cols-1)/2)*w/cols; z=z0+(r+.5)*h/rows; P.append(box('pnl',(x,y+face*.032,z),(w/cols*.72,.03,h/rows*.7),wd,.014)); P.append(lathe('boss',(x,y+face*.046,z),[(.022,0),(.02,.006),(.01,.013),(0,.015)],iron,18)); P[-1].rotation_euler=(math.pi/2 if face<0 else -math.pi/2,0,0)
+    return P
+def corridor():
+    """Landing outside the bedroom: ochre wall, the double door (front face at y=0), iron bolt."""
+    oc=plaster('ochre',(.13,.07,.022),(.25,.145,.05)); wd=wood('doorw',axis=2,dark=(.03,.012,.006),light=(.13,.055,.022)); iron=simple_mat('iron',(.09,.08,.075),.42,.9); br=simple_mat('bbr',(.5,.29,.09),.3,1)
+    for sx in (-1,1): box('w',(sx*1.56,.1,1.5),(2.1,.2,3),oc,0); box('jamb',(sx*.55,-.0,1.06),(.12,.16,2.12),wd)
+    box('wt',(0,.1,2.7),(1.1,.2,1),oc,0); box('lint',(0,-.01,2.17),(1.3,.2,.14),wd); bpy.ops.mesh.primitive_plane_add(size=8); bpy.context.object.data.materials.append(tiles('sh2',(.05,.045,.04),(.08,.07,.06)))
+    return door_leaf(-.245,.03,.02,.485,2.08,wd,br)+door_leaf(.245,.03,.02,.485,2.08,wd,br),iron
+def stairs(n=13,rise=.2,run=.27,broken=8,width=.95):
+    """Steep teak flight going down towards +x; tread k has its top at z=-k*rise. The broken one is a splintered gap."""
+    wd=wood('tread',axis=1,dark=(.03,.013,.006),light=(.17,.08,.032)); dk=wood('treadd',axis=0,dark=(.012,.006,.003),light=(.05,.022,.01)); import random; rn=random.Random(4)
+    for k in range(n):
+        x=(k+.5)*run; z=-k*rise-.02
+        if k==broken:
+            box('stub',(x,.37,z),(run+.02,.2,.04),wd); b=box('stub2',(x-.02,-.36,z-.035),(run,.17,.04),wd); b.rotation_euler=(.28,.06,0)
+            for i in range(13): s=box('spl',(x+rn.uniform(-.12,.12),.27+rn.uniform(-.07,-.01),z+rn.uniform(-.012,.01)),(.012,rn.uniform(.05,.15),.008),wd,0); s.rotation_euler=(rn.uniform(-.35,.1),0,rn.uniform(-.2,.2))
+        else:
+            box('tr',(x,0,z),(run+.03,width,.04),wd)
+            if k!=broken-1: box('ri',(x+run/2-.01,0,z-rise/2),(.02,width,rise-.03),dk,0)
+    L=(run**2+rise**2)**.5
+    for sy in (.49,-.52):
+        s=box('str',(n*run/2,sy,-n*rise/2-.06),(L*n+.1,.045,.26),dk); s.rotation_euler=(0,math.atan2(rise,run),0)
+    box('sw',(n*run/2,.6,-n*rise/2+.5),(7,.1,6),plaster('stw',(.1,.055,.02),(.2,.115,.045)),0)
+def hall(z):
+    """Ground-floor hall behind Ananya: carved pillars, hanging brass lamp, niche."""
+    oc=plaster('ochreh',(.1,.055,.02),(.2,.115,.045)); wd=wood('pillar',axis=2); box('hw',(0,2.6,1.5),(8,.1,3.2),oc,0)
+    for x in (-.52,.95): lathe('pil',(x,2.05,0),[(.11,0),(.11,.25),(.075,.3),(.085,.34),(.07,.4),(.06,1.5),(.085,1.56),(.07,1.62),(.11,1.7),(.13,1.82),(.1,1.86),(.1,2.6)],wd,20)
+    br=simple_mat('lampb',(.66,.38,.1),.22,1); mesh_obj('ch',*tube([(-.18,1.6,z+1.2),(-.18,1.6,z+.43)],.004,6),br); lathe('hang',(-.18,1.6,z+.3),[(0,-.03),(.012,-.02),(.02,0),(.07,.02),(.075,.03),(.05,.032),(.012,.035),(.008,.1),(.02,.12),(0,.14)],br,30)
+    for a in range(5): lathe('hf',(-.18+.06*math.cos(a*1.256),1.6+.06*math.sin(a*1.256),z+.33),[(0,0),(.006,.008),(.007,.016),(.003,.03),(0,.042)],simple_mat('hfl',(1,.5,.12),.5,emit=35))
+    point((-.18,1.45,z+.42),7,(1,.5,.2),.05); return niche((.42,2.54,z-.05),4)
+def tulsi(loc,s=1.):
+    """Tulsi vrindavan: painted masonry planter with the plant."""
+    import random; rn=random.Random(7); x,y,z=loc; w=plaster('vr',(.32,.1,.05),(.45,.17,.09)); c=simple_mat('cream',(.6,.5,.34),.7)
+    for h0,h1,r,m in ((0,.12,.34,w),(.12,.18,.3,c),(.18,.72,.22,w),(.72,.79,.28,c),(.79,.9,.25,w)): box('v',(x,y,z+(h0+h1)/2*s),(2*r*s,2*r*s,(h1-h0)*s),m,.012)
+    box('nich',(x,y-.222*s,z+.42*s),(.15*s,.01,.2*s),simple_mat('dark',(.03,.01,.005),.9),.003); g=simple_mat('tleaf',(.035,.13,.03),.45); st=simple_mat('tst',(.07,.05,.03),.8); S=[];F=[]
+    for i in range(30):
+        a=rn.random()*6.28; r=rn.uniform(.05,.24)*s; h=rn.uniform(.28,.62)*s; b=Vector((x,y,z+.88*s)); tip=b+Vector((math.cos(a)*r,math.sin(a)*r,h)); P=spline([b,b.lerp(tip,.5)+Vector((0,0,.04*s)),tip],8); S.append(tube(P,.004*s,5))
+        for p in P[2:]:
+            for q in range(5):
+                aa=rn.random()*6.28; d=Vector((math.cos(aa),math.sin(aa),rn.uniform(-.2,.6))).normalized(); e=d.cross(Vector((0,0,1))).normalized(); l=rn.uniform(.03,.055)*s; F.append(([p,p+d*l*.5+e*l*.3,p+d*l,p+d*l*.5-e*l*.3],[[0,1,2,3]]))
+    mesh_obj('ts',*merge(S),st); mesh_obj('tl',*merge(F),g); return diya((x,y-.17*s,z+.79*s),2)
+class Rain:
+    """Falling streaks plus splashes on the courtyard floor."""
+    def __init__(s,x0,x1,y0,y1,z0,z1,n=420,seed=3):
+        import random; rn=random.Random(seed); m=simple_mat('rain',(.55,.7,1),.2,emit=1.1); b=next(q for q in m.node_tree.nodes if q.type=='BSDF_PRINCIPLED'); b.inputs['Alpha'].default_value=.42; s.H=z1-z0; s.z0=z0; s.v=7.
+        V=[];F=[]; s.p=[]
+        for i in range(n): x,y,z=rn.uniform(x0,x1),rn.uniform(y0,y1),rn.uniform(0,s.H); s.p.append((x,y,z,rn.uniform(.14,.3),rn.uniform(.0011,.002)))
+        s.o=[]
+        for g in range(6):
+            q=s.p[g::6]; ob=mesh_obj('rain',*merge([tube([(x+.02,y,0+z),(x,y,z-l)],r,3) for x,y,z,l,r in q]),m,False); o2=bpy.data.objects.new('rain2',ob.data); bpy.context.collection.objects.link(o2); s.o.append((ob,o2,g/6))
+        s.sp=[]; sm=simple_mat('splash',(.6,.75,1),.2,emit=.5)
+        for i in range(70): bpy.ops.mesh.primitive_torus_add(major_radius=.03,minor_radius=.0016,major_segments=14,minor_segments=4,location=(rn.uniform(x0,x1),rn.uniform(y0,y1),z0+.004)); o=bpy.context.object; o.data.materials.append(sm); s.sp.append((o,rn.random()))
+    def at(s,t):
+        for a,b,ph in s.o: d=((t*s.v/s.H+ph)%1)*s.H; a.location=(0,0,s.z0-d); b.location=(0,0,s.z0-d+s.H)
+        for o,ph in s.sp: u=(t*3.2+ph*5)%1; k=.2+1.5*u; o.scale=(k,k,1-u)
+def threshold(lat=.58):
+    """Main door seen from inside: frame and open leaf, eave, courtyard with the tulsi, rain. Returns (rain, lightning)."""
+    wd=wood('mdoor',axis=2,dark=(.03,.012,.006),light=(.14,.06,.024)); oc=plaster('ocm',(.1,.055,.02),(.2,.115,.045)); br=simple_mat('mbr',(.55,.32,.1),.28,1)
+    for sx in (-1,1): box('mw',(sx*(lat+1.1),.0,1.5),(2,.25,3.4),oc,0); box('mj',(sx*(lat+.05),-.05,1.08),(.13,.22,2.16),wd)
+    box('ml',(0,-.05,2.2),(2*lat+.4,.24,.15),wd); box('mt',(0,0,2.75),(2*lat+.3,.25,1),oc,0)
+    for p in door_leaf(0,0,.03,.56,2.1,wd,br): p.matrix_world=Matrix.Translation((lat,.1,0))@Matrix.Rotation(math.radians(-98),4,'Z')@Matrix.Translation((-.28,0,0))@p.matrix_world
+    bpy.ops.mesh.primitive_plane_add(size=1,location=(0,-2,0)); o=bpy.context.object; o.scale=(8,4.14,1); o.data.materials.append(tiles('mf',(.07,.05,.035),(.1,.075,.05)))
+    box('otla',(0,.72,-.05),(8,1.3,.1),simple_mat('otla',(.1,.085,.07),.55),.01); bpy.ops.mesh.primitive_plane_add(size=14,location=(0,8.3,-.13)); m=tiles('court',(.03,.032,.035),(.045,.045,.045),.6,.05); bpy.context.object.data.materials.append(m)
+    box('cw',(0,7,1.4),(12,.2,3.2),plaster('cwall',(.06,.06,.06),(.12,.11,.1)),0); toran(-lat,lat,-.2,2.1,.05)
+    for sx in (-1.25,1.25): lathe('op',(sx,1.25,0),[(.08,0),(.08,.2),(.055,.25),(.05,1.8),(.08,1.9),(.1,2.1),(.1,2.6)],wd,16)
+    return Rain(-3,3,1.5,5.5,-.13,3.6),[area((2.2,4.6,3.9),(0,2,.6),0,(.6,.75,1),1.5),area((-2.5,3,3.5),(0,5,.8),55,(.34,.52,1),1.6)]
+def flash(t,times):
+    """Lightning: a double flicker at each time."""
+    return sum(max(0,1-abs(t-k)/.06)+.7*max(0,1-abs(t-k-.17)/.1)+.25*max(0,1-abs(t-k-.3)/.25) for k in times)

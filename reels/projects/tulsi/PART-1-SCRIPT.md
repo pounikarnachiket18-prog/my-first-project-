@@ -24,3 +24,7 @@ Draft script, 9:16, about 70 seconds. Made in Blender, game-style 3D characters 
 - Aaji, 70: warm Marathi-accented Hindi, firm
 - Vinayak, 55: gentle, slow, too calm
 - Narrator: one line in Part 1
+
+## How Part 1 is built
+- `blender/shots.py`: every shot (s01 to s17). `blender/part1_edit.py`: sound, captions, end card, join.
+- Current voices are temporary. To swap in real recordings, put them in `blender/voice/wav/` under the same names (v01 to v14), remake the mouth data with `blender/voice_prep.py`, then render the speaking shots again.
